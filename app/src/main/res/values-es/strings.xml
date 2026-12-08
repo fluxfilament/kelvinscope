@@ -117,6 +117,8 @@
     <!-- calibration screen -->
     <string name="calibration_title">Calibración</string>
     <string name="unit_celsius">°C</string>
+    <string name="unit_fahrenheit">°F</string>
+    <string name="field_units">Unidad de temperatura</string>
     <string name="consts_section">Constantes de la cámara</string>
     <string name="consts_built_in_status">Integradas: la unidad con la que se desarrolló esta app</string>
     <string name="consts_imported_status">De una captura de %1$s · %2$s</string>

@@ -52,7 +52,7 @@ object ScaleTicks {
 
     /**
      * Calls [action] once per mark with its position along the strip, 0 at [rawLo] and
-     * 1 at [rawHi], and the whole degrees it stands for. Nothing is emitted if the
+     * 1 at [rawHi], and the whole degrees it stands for, in the display unit ([TempUnit]). Nothing is emitted if the
      * window is empty or the calibration cannot resolve it.
      *
      * Inline so the live view can call it from onDraw without allocating a lambda per
@@ -66,14 +66,15 @@ object ScaleTicks {
     ) {
         val span = rawHi - rawLo
         if (span <= 0f) return
-        val loC = planck.rawToCelsius(rawLo.toInt())
-        val hiC = planck.rawToCelsius(rawHi.toInt())
-        if (loC.isNaN() || hiC.isNaN() || hiC <= loC) return
+        // Marks fall on round numbers of the unit shown, so they are chosen in it.
+        val lo = TempUnit.of(planck.rawToCelsius(rawLo.toInt()))
+        val hi = TempUnit.of(planck.rawToCelsius(rawHi.toInt()))
+        if (lo.isNaN() || hi.isNaN() || hi <= lo) return
 
-        val step = stepFor(loC, hiC)
-        var value = ceil(loC / step).toInt() * step
-        while (value < hiC) {
-            val raw = planck.celsiusToRaw(value.toDouble())
+        val step = stepFor(lo, hi)
+        var value = ceil(lo / step).toInt() * step
+        while (value < hi) {
+            val raw = planck.celsiusToRaw(TempUnit.toCelsius(value.toDouble()))
             val fraction = ((raw - rawLo) / span).toFloat()
             if (fraction > MARGIN && fraction < 1f - MARGIN) action(fraction, value)
             value += step

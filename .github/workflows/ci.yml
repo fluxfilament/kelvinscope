@@ -49,6 +49,12 @@ jobs:
       - name: Unit tests, Lint, debug build
         run: ./gradlew testDebugUnitTest lintDebug assembleDebug
 
+      - name: Keep the debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: kelvinscope-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+
       - name: Keep the reports
         if: failure()
         uses: actions/upload-artifact@v7
