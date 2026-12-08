@@ -117,6 +117,8 @@
     <!-- calibration screen -->
     <string name="calibration_title">Kalibrierung</string>
     <string name="unit_celsius">°C</string>
+    <string name="unit_fahrenheit">°F</string>
+    <string name="field_units">Temperatureinheit</string>
     <string name="consts_section">Kamerakonstanten</string>
     <string name="consts_built_in_status">Eingebaut: das Gerät, auf dem diese App entwickelt wurde</string>
     <string name="consts_imported_status">Aus einer Aufnahme von %1$s · %2$s</string>

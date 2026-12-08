@@ -269,6 +269,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     private lateinit var spotLogSummary: TextView
     private lateinit var isothermSummary: TextView
     private lateinit var themeOptions: LinearLayout
+    private lateinit var unitOptions: LinearLayout
     private lateinit var paletteStrip: LinearLayout
     private lateinit var areaOptions: LinearLayout
     private val measureAreas = MeasureAreas()
@@ -571,6 +572,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        TempUnit.load(prefs)
         setContentView(R.layout.activity_main)
         bindViews()
         setUpInsets()
@@ -604,6 +606,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         buildPaletteStrip()
         buildRotationOptions()
         buildThemeOptions()
+        buildUnitOptions()
         measureAreas.setCount(prefs.getInt(PREF_AREAS, 0))
         buildAreaOptions()
         buildPresetRows()
@@ -709,6 +712,8 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         insulationOutsideLabel = findViewById(R.id.insulationOutsideLabel)
         insulationOutsideSeek = findViewById(R.id.insulationOutsideSeek)
         themeOptions = findViewById(R.id.themeOptions)
+        unitOptions = findViewById(R.id.unitOptions)
+        findViewById<TextView>(R.id.statSceneLabel).let { it.text = TempUnit.relabel(it.text.toString()) }
         paletteStrip = findViewById(R.id.paletteStrip)
         areaOptions = findViewById(R.id.areaOptions)
         fovSummary = findViewById(R.id.fovSummary)
@@ -1059,13 +1064,13 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         }
         scaleBar.show(renderer.palette, window.lo, window.hi, planck)
         if (rangeFixed) {
-            rangeLowValue.text = getString(R.string.degrees_short, rangeLowC.toString())
-            rangeHighValue.text = getString(R.string.degrees_short, rangeHighC.toString())
+            rangeLowValue.text = getString(R.string.degrees_short, TempUnit.whole(rangeLowC).toString())
+            rangeHighValue.text = getString(R.string.degrees_short, TempUnit.whole(rangeHighC).toString())
         } else {
             val lo = planck.rawToCelsius(window.lo.roundToInt())
             val hi = planck.rawToCelsius(window.hi.roundToInt())
-            rangeLowValue.text = getString(R.string.degrees_short, dec(lo))
-            rangeHighValue.text = getString(R.string.degrees_short, dec(hi))
+            rangeLowValue.text = getString(R.string.degrees_short, temp(lo))
+            rangeHighValue.text = getString(R.string.degrees_short, temp(hi))
         }
     }
 
@@ -1203,12 +1208,12 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         val high = sheetTarget == SheetTarget.HIGH
         val value = if (high) rangeHighC else rangeLowC
         sheetTitle.setText(if (high) R.string.sheet_high else R.string.sheet_low)
-        sheetValue.text = getString(R.string.sheet_celsius, value)
+        sheetValue.text = TempUnit.relabel(getString(R.string.sheet_celsius, TempUnit.whole(value)))
         sheetSeek.progress = value - RANGE_MIN_C
         sheetOther.text = if (high) {
-            getString(R.string.sheet_other_low, rangeLowC)
+            TempUnit.relabel(getString(R.string.sheet_other_low, TempUnit.whole(rangeLowC)))
         } else {
-            getString(R.string.sheet_other_high, rangeHighC)
+            TempUnit.relabel(getString(R.string.sheet_other_high, TempUnit.whole(rangeHighC)))
         }
         sheetStamp.visibility = if (rangeFixed) View.VISIBLE else View.GONE
         sheetHint.visibility = if (rangeFixed) View.GONE else View.VISIBLE
@@ -1584,7 +1589,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     private fun reflectedC(): Int = (planck.reflectedTemperature - 273.15).roundToInt()
 
     private fun updateReflectedLabel() {
-        reflectedValue.text = getString(R.string.reflected_value, reflectedC().toString())
+        reflectedValue.text = TempUnit.relabel(getString(R.string.reflected_value, TempUnit.whole(reflectedC()).toString()))
     }
 
     private fun pickEmissivity(value: Double) {
@@ -1786,12 +1791,49 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
                 area, index + 1,
                 getString(
                     R.string.area_readings,
-                    "${dec(calibration.rawToCelsius(st.maxRaw))}°C",
-                    "${dec(calibration.rawToCelsius(st.meanRaw.roundToInt()))}°C",
-                    "${dec(calibration.rawToCelsius(st.minRaw))}°C",
+                    tempU(calibration.rawToCelsius(st.maxRaw)),
+                    tempU(calibration.rawToCelsius(st.meanRaw.roundToInt())),
+                    tempU(calibration.rawToCelsius(st.minRaw)),
                 ),
             )
         }
+    }
+
+    private fun buildUnitOptions() {
+        unitOptions.removeAllViews()
+        listOf(
+            false to R.string.unit_celsius,
+            true to R.string.unit_fahrenheit,
+        ).forEachIndexed { index, (fahrenheit, label) ->
+            val selected = fahrenheit == TempUnit.fahrenheit
+            val option = TextView(this, null, 0, R.style.Ff_Mono).apply {
+                setText(label)
+                textSize = 12f
+                letterSpacing = 0.06f
+                gravity = Gravity.CENTER
+                minHeight = dp(48)
+                setBackgroundResource(if (selected) R.drawable.bg_opt_on else R.drawable.bg_opt)
+                if (selected) setTextColor(getColor(R.color.ff_accent))
+                isClickable = true
+                setOnClickListener { pickUnit(fahrenheit) }
+            }
+            unitOptions.addView(
+                option,
+                LinearLayout.LayoutParams(0, WRAP, 1f).apply {
+                    if (index > 0) marginStart = dp(8)
+                },
+            )
+        }
+    }
+
+    @android.annotation.SuppressLint("ApplySharedPref") // read back at once by onCreate
+    private fun pickUnit(fahrenheit: Boolean) {
+        if (fahrenheit == TempUnit.fahrenheit) return
+        prefs.edit().putString(TempUnit.PREF, if (fahrenheit) TempUnit.FAHRENHEIT else TempUnit.CELSIUS).commit()
+        TempUnit.fahrenheit = fahrenheit
+        // Every label, summary and the scale are built from the unit: rebuilding the
+        // screen is the one way none of them is left behind in the old one.
+        recreate()
     }
 
     private fun buildThemeOptions() {
@@ -2051,8 +2093,8 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         statSceneValue.text = if (stats != null && stats.rawMax > 0) {
             getString(
                 R.string.stat_scene_range,
-                dec(planck.rawToCelsius(stats.rawMin)),
-                dec(planck.rawToCelsius(stats.rawMax)),
+                temp(planck.rawToCelsius(stats.rawMin)),
+                temp(planck.rawToCelsius(stats.rawMax)),
             )
         } else {
             getString(R.string.stat_none)
@@ -2290,10 +2332,10 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         } else {
             val (lo, hi) = iso.celsiusBand()
             when (isothermMode) {
-                IsothermMode.ABOVE -> getString(R.string.isotherm_on, lo.toString())
-                IsothermMode.BELOW -> getString(R.string.isotherm_on_below, hi.toString())
-                IsothermMode.BETWEEN -> getString(R.string.isotherm_on_between, lo.toString(), hi.toString())
-            }
+                IsothermMode.ABOVE -> getString(R.string.isotherm_on, wholeT(lo))
+                IsothermMode.BELOW -> getString(R.string.isotherm_on_below, wholeT(hi))
+                IsothermMode.BETWEEN -> getString(R.string.isotherm_on_between, wholeT(lo), wholeT(hi))
+            }.let(TempUnit::relabel)
         }
     }
 
@@ -2303,16 +2345,16 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         isothermC?.let { c ->
             val (lo, hi) = Isotherm(isothermMode, c, isothermC2).celsiusBand()
             val band = when (isothermMode) {
-                IsothermMode.ABOVE -> getString(R.string.card_iso_above, lo.toString())
-                IsothermMode.BELOW -> getString(R.string.card_iso_below, hi.toString())
-                IsothermMode.BETWEEN -> getString(R.string.card_iso_between, lo.toString(), hi.toString())
-            }
+                IsothermMode.ABOVE -> getString(R.string.card_iso_above, wholeT(lo))
+                IsothermMode.BELOW -> getString(R.string.card_iso_below, wholeT(hi))
+                IsothermMode.BETWEEN -> getString(R.string.card_iso_between, wholeT(lo), wholeT(hi))
+            }.let(TempUnit::relabel)
             // The same band, said without the green when it is shown as heat on the photo.
             notes += if (renderer.fusion) {
                 val range = when (isothermMode) {
-                    IsothermMode.ABOVE -> "> $lo °C"
-                    IsothermMode.BELOW -> "< $hi °C"
-                    IsothermMode.BETWEEN -> "$lo…$hi °C"
+                    IsothermMode.ABOVE -> "> ${wholeT(lo)} ${TempUnit.symbol}"
+                    IsothermMode.BELOW -> "< ${wholeT(hi)} ${TempUnit.symbol}"
+                    IsothermMode.BETWEEN -> "${wholeT(lo)}…${wholeT(hi)} ${TempUnit.symbol}"
                 }
                 getString(R.string.card_fusion, range)
             } else {
@@ -2321,12 +2363,16 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         }
         if (moistureLimit != 0) {
             val limitC = Humidity.surfaceLimit(moistureAirC.toDouble(), moistureRh.toDouble(), moistureLimit.toDouble())
-            notes += getString(R.string.card_moisture, moistureLimit, dec(limitC), moistureAirC.toString(), moistureRh)
+            notes += TempUnit.relabel(
+                getString(R.string.card_moisture, moistureLimit, temp(limitC), wholeT(moistureAirC), moistureRh),
+            )
         }
         insulationLimitC()?.let { limitC ->
-            notes += getString(
-                R.string.card_insulation, insulationIndex, dec(limitC),
-                moistureAirC.toString(), outsideC.toString(),
+            notes += TempUnit.relabel(
+                getString(
+                    R.string.card_insulation, insulationIndex, temp(limitC),
+                    wholeT(moistureAirC), wholeT(outsideC),
+                ),
             )
         }
         return notes
@@ -2427,7 +2473,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     }
 
     private fun applyInsulation() {
-        insulationOutsideLabel.text = getString(R.string.insulation_outside, outsideC.toString())
+        insulationOutsideLabel.text = TempUnit.relabel(getString(R.string.insulation_outside, wholeT(outsideC)))
         val outsideVisibility = if (insulationIndex == 0) View.GONE else View.VISIBLE
         insulationOutsideLabel.visibility = outsideVisibility
         insulationOutsideSeek.visibility = outsideVisibility
@@ -2444,12 +2490,12 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         }
         val raw = planck.celsiusToRaw(limitC)
         renderer.insulation = if (raw.isNaN()) null else IsothermBand(null, raw.toFloat())
-        insulationSummary.text = getString(R.string.insulation_on, insulationIndex, dec(limitC))
+        insulationSummary.text = TempUnit.relabel(getString(R.string.insulation_on, insulationIndex, temp(limitC)))
     }
 
     /** Works out the limit surface temperature and hands it to the renderer as counts. */
     private fun applyMoisture() {
-        moistureAirLabel.text = getString(R.string.moisture_air, moistureAirC.toString())
+        moistureAirLabel.text = TempUnit.relabel(getString(R.string.moisture_air, wholeT(moistureAirC)))
         moistureRhLabel.text = getString(R.string.moisture_rh, moistureRh)
         // Room air serves both checks; humidity only the damp one, outdoors only insulation.
         moistureInputs.visibility =
@@ -2470,19 +2516,19 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         val raw = planck.celsiusToRaw(limitC)
         renderer.moisture = if (raw.isNaN()) null else IsothermBand(null, raw.toFloat())
         moistureSummary.text = if (moistureLimit == 100) {
-            getString(R.string.moisture_on_condensation, dec(dew))
+            TempUnit.relabel(getString(R.string.moisture_on_condensation, temp(dew)))
         } else {
-            getString(R.string.moisture_on_mould, dec(dew), dec(limitC))
+            TempUnit.relabel(getString(R.string.moisture_on_mould, temp(dew), temp(limitC)))
         }
     }
 
     private fun refreshAlarmSummary() {
-        val limit = alarm.limitC.toInt().toString()
+        val limit = wholeT(alarm.limitC.toInt())
         alarmSummary.text = when (alarm.mode) {
             TemperatureAlarm.Mode.OFF -> getString(R.string.alarm_off)
             TemperatureAlarm.Mode.MAX_ABOVE -> getString(R.string.alarm_on_max, limit)
             TemperatureAlarm.Mode.MIN_BELOW -> getString(R.string.alarm_on_min, limit)
-        }
+        }.let(TempUnit::relabel)
         alarmSeek.visibility = if (alarm.mode == TemperatureAlarm.Mode.OFF) View.GONE else View.VISIBLE
     }
 
@@ -2783,15 +2829,14 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     private fun feedSpotLog(frame: ThermalFrame) {
         val log = spotLog ?: return
         val calibration = planck
-        val spots = spotMeter.positions().map { calibration.rawToCelsius(frame.rawAt(it.u, it.v)) }
+        // In the display unit, both the CSV and the trend graph drawn from it.
+        val spots = spotMeter.positions().map { TempUnit.of(calibration.rawToCelsius(frame.rawAt(it.u, it.v))) }
         val e = Extremes.of(frame)
-        val added = log.offer(
-            System.currentTimeMillis(), spots,
-            calibration.rawToCelsius(e.hotRaw), calibration.rawToCelsius(e.coldRaw),
-            calibration.emissivity,
-        )
+        val hot = TempUnit.of(calibration.rawToCelsius(e.hotRaw))
+        val cold = TempUnit.of(calibration.rawToCelsius(e.coldRaw))
+        val added = log.offer(System.currentTimeMillis(), spots, hot, cold, calibration.emissivity)
         if (added) {
-            trendBuffer.add(calibration.rawToCelsius(e.hotRaw), calibration.rawToCelsius(e.coldRaw), spots)
+            trendBuffer.add(hot, cold, spots)
             // Copied once a row, not once a frame: the graph only changes that often.
             trendSnapshot = trendBuffer.snapshot()
         }
@@ -2807,8 +2852,8 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         val e = Extremes.of(frame)
         val calibration = planck
         return listOf(
-            ExtremeLabel(e.cold.u, e.cold.v, hot = false, "${dec(calibration.rawToCelsius(e.coldRaw))}°C"),
-            ExtremeLabel(e.hot.u, e.hot.v, hot = true, "${dec(calibration.rawToCelsius(e.hotRaw))}°C"),
+            ExtremeLabel(e.cold.u, e.cold.v, hot = false, tempU(calibration.rawToCelsius(e.coldRaw))),
+            ExtremeLabel(e.hot.u, e.hot.v, hot = true, tempU(calibration.rawToCelsius(e.hotRaw))),
         )
     }
 
@@ -2822,10 +2867,10 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         val spots = spotMeter.positions()
         val celsius = spots.map { calibration.rawToCelsius(frame.rawAt(it.u, it.v)) }
         return spots.mapIndexed { index, spot ->
-            val reading = "${dec(celsius[index])}°C"
+            val reading = tempU(celsius[index])
             // Spot 1 is the reference: "how much hotter is this contact than that one".
             val text = if (showDelta && index > 0) {
-                val d = celsius[index] - celsius[0]
+                val d = TempUnit.delta(celsius[index] - celsius[0])
                 reading + " Δ" + (if (d < 0) "−" else "+") + dec(abs(d))
             } else {
                 reading
@@ -2846,7 +2891,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         val a = lineProfile.start
         val b = lineProfile.end
         val r = LineProfile.sample(frame.raw, frame.width, frame.height, a, b)
-        val profile = FloatArray(r.samples.size) { calibration.rawToCelsius(r.samples[it]).toFloat() }
+        val profile = FloatArray(r.samples.size) { TempUnit.of(calibration.rawToCelsius(r.samples[it])).toFloat() }
         val maxC = calibration.rawToCelsius(r.maxRaw)
         val minC = calibration.rawToCelsius(r.minRaw)
         return LineLabel(
@@ -2855,11 +2900,11 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
             // beside an upright line in a portrait picture.
             getString(
                 R.string.area_readings,
-                "${dec(maxC)}°C", "${dec(calibration.rawToCelsius(r.meanRaw.roundToInt()))}°C", "${dec(minC)}°C",
+                tempU(maxC), tempU(calibration.rawToCelsius(r.meanRaw.roundToInt())), tempU(minC),
             ),
             profile,
-            "${dec(maxC)}°",
-            "${dec(minC)}°",
+            "${temp(maxC)}°",
+            "${temp(minC)}°",
         )
     }
 
@@ -2977,6 +3022,16 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     // --- small helpers ------------------------------------------------------------
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).roundToInt()
+
+    /** A Celsius reading in the display unit, one decimal, no symbol. */
+    private fun temp(celsius: Double): String = dec(TempUnit.of(celsius))
+
+    /** The same with its unit: "21.4°C" or "70.5°F". */
+    private fun tempU(celsius: Double): String = temp(celsius) + TempUnit.symbol
+
+    /** A whole-degree Celsius setting in whole display degrees. */
+    private fun wholeT(celsius: Int?): String = celsius?.let { TempUnit.whole(it).toString() } ?: ""
+
 
     private fun dec(value: Double, digits: Int = 1): String =
         if (value.isNaN()) getString(R.string.stat_none)

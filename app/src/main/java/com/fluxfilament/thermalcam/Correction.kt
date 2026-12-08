@@ -137,6 +137,9 @@ sealed interface FitResult {
 fun Correction.label(locale: java.util.Locale): String {
     fun signed(value: Double) =
         (if (value < 0) "−" else "+") + String.format(locale, "%.1f", abs(value))
-    return if (gain == 1.0) "${signed(offset)} °C"
-    else "×${String.format(locale, "%.3f", gain)} ${signed(offset)} °C"
+    // The same line in Fahrenheit: F' = gain·F + (1.8·offset + 32·(1 − gain)).
+    val shown = TempUnit.delta(offset) + (if (TempUnit.fahrenheit) 32.0 * (1.0 - gain) else 0.0)
+    val unit = TempUnit.symbol
+    return if (gain == 1.0) "${signed(shown)} $unit"
+    else "×${String.format(locale, "%.3f", gain)} ${signed(shown)} $unit"
 }

@@ -119,6 +119,8 @@
     <!-- calibration screen -->
     <string name="calibration_title">Calibration</string>
     <string name="unit_celsius">°C</string>
+    <string name="unit_fahrenheit">°F</string>
+    <string name="field_units">Temperature unit</string>
     <string name="consts_section">Camera constants</string>
     <string name="consts_built_in_status">Built-in: the unit this app was developed on</string>
     <string name="consts_imported_status">From a %1$s snapshot · %2$s</string>

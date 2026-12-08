@@ -401,7 +401,9 @@ object SnapshotCard {
         // Only when moved off the room default: it is part of what the numbers mean.
         val reflectedC = (scene.planck.reflectedTemperature - 273.15).roundToInt()
         if (reflectedC != Materials.DEFAULT_REFLECTED_C) {
-            tokens += context.getString(R.string.card_reflected, reflectedC.toString())
+            tokens += TempUnit.relabel(
+                context.getString(R.string.card_reflected, TempUnit.whole(reflectedC).toString()),
+            )
         }
         if (!scene.planck.correction.isIdentity) {
             tokens += context.getString(R.string.card_correction, scene.planck.correction.label(locale))
@@ -442,7 +444,7 @@ object SnapshotCard {
     }
 
     private fun celsius(value: Double): String =
-        if (value.isNaN()) EMPTY else String.format(locale, "%.1f°C", value)
+        if (value.isNaN()) EMPTY else String.format(locale, "%.1f", TempUnit.of(value)) + TempUnit.symbol
 
     /** Stands in for a window auto-gain has not settled on yet. */
     private const val EMPTY = "—"
