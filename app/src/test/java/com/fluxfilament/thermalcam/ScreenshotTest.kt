@@ -16,14 +16,19 @@
  */
 package com.fluxfilament.thermalcam
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
+import android.view.View
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -39,13 +44,17 @@ import kotlin.math.hypot
  * way the camera would, and write what the window draws to
  * `app/build/screenshots/<name>.png`. Open the files to see the result.
  *
- * The manifest locks the activity to portrait, so there is no landscape picture. Until
- * the camera can be faked, the live screen shows the frame veiled under the "no
- * camera" hint, exactly as a phone does with the camera unplugged.
+ * The manifest locks the activity to portrait, so there is no landscape picture.
  *
- * They assert only that the window drew something, so a picture that looks wrong does
- * not fail the build: there is no reference image to compare against yet. What they do
- * catch is a screen that crashes on start or on its first frame.
+ * The camera is faked from the test side: [FakeCamera] marks the activity's
+ * [FlirOneCamera] as running and reports the sensor's geometry, which is all the
+ * screen asks before it drops the "no camera" hint. Nothing in `main` knows about it,
+ * so the app on a phone behaves exactly as before.
+ *
+ * They assert only that the window drew something and that the live screen is not
+ * veiled, so a picture that looks wrong does not fail the build: there is no reference
+ * image to compare against yet. What they do catch is a screen that crashes on start
+ * or on its first frame.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -61,6 +70,38 @@ class ScreenshotTest {
 
     @Test
     @Config(qualifiers = "en-w400dp-h860dp-port-xhdpi")
+    fun settingsEnglish() = shootScreen("settings-en")
+
+    @Test
+    @Config(qualifiers = "ru-w400dp-h860dp-port-xhdpi")
+    fun settingsRussian() = shootScreen("settings-ru")
+
+    @Test
+    @Config(qualifiers = "en-w400dp-h860dp-port-xhdpi")
+    fun logEnglish() = shootScreen("log-en", R.id.rowLog)
+
+    @Test
+    @Config(qualifiers = "ru-w400dp-h860dp-port-xhdpi")
+    fun logRussian() = shootScreen("log-ru", R.id.rowLog)
+
+    @Test
+    @Config(qualifiers = "en-w400dp-h860dp-port-xhdpi")
+    fun fovEnglish() = shootScreen("fov-en", R.id.rowFov)
+
+    @Test
+    @Config(qualifiers = "ru-w400dp-h860dp-port-xhdpi")
+    fun fovRussian() = shootScreen("fov-ru", R.id.rowFov)
+
+    @Test
+    @Config(qualifiers = "en-w400dp-h860dp-port-xhdpi")
+    fun calibrationEnglish() = shootScreen("calibration-en", R.id.rowCalibration)
+
+    @Test
+    @Config(qualifiers = "ru-w400dp-h860dp-port-xhdpi")
+    fun calibrationRussian() = shootScreen("calibration-ru", R.id.rowCalibration)
+
+    @Test
+    @Config(qualifiers = "en-w400dp-h860dp-port-xhdpi")
     fun palettes() {
         val frame = scene()
         val renderer = ThermalRenderer()
@@ -71,14 +112,59 @@ class ScreenshotTest {
     }
 
     private fun shootLive(name: String) {
+        enableOverlays()
+        val activity = startWithCamera()
+        assertEquals(
+            "the live screen still says why it is empty",
+            View.GONE, activity.findViewById<View>(R.id.emptyHint).visibility,
+        )
+        assertFalse(
+            "the live picture is still veiled",
+            activity.findViewById<ThermalView>(R.id.thermalView).stale,
+        )
+        save(draw(activity), name)
+    }
+
+    /** Settings, then the row [row] leads to if there is one, with frames coming in. */
+    private fun shootScreen(name: String, row: Int? = null) {
+        val activity = startWithCamera()
+        activity.findViewById<View>(R.id.settingsButton).performClick()
+        if (row != null) activity.findViewById<View>(row).performClick()
+        // A screen that shows the picture redraws it from the next frame.
+        FakeCamera.frame(activity, scene())
+        save(draw(activity), name)
+    }
+
+    private fun startWithCamera(): MainActivity {
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
-        activity.onFrame(scene())
+        FakeCamera.attach(activity, scene())
+        return activity
+    }
+
+    private fun draw(activity: MainActivity): Bitmap {
         shadowOf(Looper.getMainLooper()).idle()
         val root = activity.window.decorView
         assertTrue("window was not laid out", root.width > 0 && root.height > 0)
         val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
         root.draw(Canvas(bitmap))
-        save(bitmap, name)
+        return bitmap
+    }
+
+    /**
+     * Turns on everything the live screen can draw over the picture: the Max/Min
+     * markers, one measuring area, the line and an isotherm above 40 °C, which
+     * catches the mug and nothing else. The keys are [MainActivity]'s preference
+     * names, which are private to it, so they are spelled out here.
+     */
+    private fun enableOverlays() {
+        RuntimeEnvironment.getApplication()
+            .getSharedPreferences("flir-one-viewer", Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean("extremes", true)
+            .putInt("areaCount", 1)
+            .putBoolean("lineProfile", true)
+            .putInt("isothermC", 40)
+            .commit()
     }
 
     private fun save(bitmap: Bitmap, name: String) {
