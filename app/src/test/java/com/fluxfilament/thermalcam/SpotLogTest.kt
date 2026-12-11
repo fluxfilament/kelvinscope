@@ -49,4 +49,14 @@ class SpotLogTest {
             java.util.Locale.setDefault(saved)
         }
     }
+
+    @Test
+    fun fahrenheitSaysSoInTheHeader() {
+        val log = SpotLog(startedAtMillis = 0, unit = TempUnit.FAHRENHEIT)
+        log.offer(0, listOf(100.0), 37.0, 0.0, 0.95)
+        val lines = log.csv().lines()
+        assertTrue(lines[0], lines[0].startsWith("seconds,spot1_F,spot2_F,"))
+        assertTrue(lines[0], lines[0].endsWith(",max_F,min_F,emissivity"))
+        assertEquals("0.0,212.00,,,,,,,,,98.60,32.00,0.95", lines[1])
+    }
 }

@@ -27,10 +27,18 @@ import java.util.Locale
  * spot is not placed, so adding or removing a spot mid-recording does not shift the
  * columns under the rows already written. Dots for decimals and commas between
  * fields whatever the phone's language, so a spreadsheet anywhere reads it.
+ *
+ * Temperatures are written in the [unit] shown when the recording started. In
+ * Fahrenheit the temperature columns say so in their names; in Celsius the header
+ * stays as it always was, so a sheet built on older logs still reads new ones.
  */
-class SpotLog(private val startedAtMillis: Long, private val intervalMillis: Long = 1000) {
+class SpotLog(
+    private val startedAtMillis: Long,
+    private val intervalMillis: Long = 1000,
+    private val unit: TempUnit = TempUnit.CELSIUS,
+) {
 
-    private val text = StringBuilder(HEADER)
+    private val text = StringBuilder(header(unit))
     private var lastRowAt = Long.MIN_VALUE
 
     var rows = 0
@@ -58,11 +66,16 @@ class SpotLog(private val startedAtMillis: Long, private val intervalMillis: Lon
     @Synchronized
     fun csv(): String = text.toString()
 
-    private fun degrees(c: Double) = if (c.isNaN()) "" else String.format(Locale.US, "%.2f", c)
+    private fun degrees(c: Double) = if (c.isNaN()) "" else String.format(Locale.US, "%.2f", unit.of(c))
 
     companion object {
         const val MAX_SPOTS = 9
-        val HEADER = (listOf("seconds") + (1..MAX_SPOTS).map { "spot$it" } + listOf("max", "min", "emissivity"))
-            .joinToString(",") + "\n"
+        val HEADER = header(TempUnit.CELSIUS)
+
+        fun header(unit: TempUnit): String {
+            val suffix = if (unit == TempUnit.CELSIUS) "" else "_F"
+            val degrees = (1..MAX_SPOTS).map { "spot$it" } + listOf("max", "min")
+            return (listOf("seconds") + degrees.map { it + suffix } + "emissivity").joinToString(",") + "\n"
+        }
     }
 }

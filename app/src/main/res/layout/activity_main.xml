@@ -132,10 +132,10 @@
                 android:paddingEnd="12dp">
 
                 <TextView
+                    android:id="@+id/sheetMin"
                     style="@style/Ff.Mono"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="−20 °C"
                     android:textColor="@color/ff_muted"
                     android:textSize="10.5sp" />
 
@@ -150,10 +150,10 @@
                     android:textSize="10.5sp" />
 
                 <TextView
+                    android:id="@+id/sheetMax"
                     style="@style/Ff.Mono"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="150 °C"
                     android:textColor="@color/ff_muted"
                     android:textSize="10.5sp" />
             </LinearLayout>
