@@ -339,7 +339,7 @@
     <string name="field_language">Язык</string>
     <string name="language_system">Как в системе</string>
     <string name="field_temp_unit">Единица температуры</string>
-    <string name="temp_unit_system">Как в системе · %1$s</string>
+    <string name="temp_unit_system">Авто · %1$s</string>
     <string name="shift_label">Shift %1$s</string>
     <string name="shift_description">Совмещение слоёв поперёк, постоянное для камеры</string>
     <string name="fov_turn_divider">Повернуть границу</string>
