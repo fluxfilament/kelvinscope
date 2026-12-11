@@ -33,7 +33,7 @@ class ScaleTicksTest {
         val lo = planck.celsiusToRaw(loC).toFloat()
         val hi = planck.celsiusToRaw(hiC).toFloat()
         val out = mutableListOf<Pair<Float, Int>>()
-        ScaleTicks.forEach(planck, lo, hi) { fraction, degrees -> out += fraction to degrees }
+        ScaleTicks.forEach(planck, lo, hi, TempUnit.CELSIUS) { fraction, degrees -> out += fraction to degrees }
         return out
     }
 
@@ -107,11 +107,26 @@ class ScaleTicksTest {
     }
 
     @Test
+    fun fahrenheitMarksFallOnRoundFahrenheit() {
+        // 20..40 C is 68..104 F: marks on tens of F, not converted 25, 30, 35 C. 70 sits in
+        // the margin at the cold end; 100 clears the hot one, where degrees spread out.
+        val lo = unit.celsiusToRaw(20.0).toFloat()
+        val hi = unit.celsiusToRaw(40.0).toFloat()
+        val marks = mutableListOf<Pair<Float, Int>>()
+        ScaleTicks.forEach(unit, lo, hi, TempUnit.FAHRENHEIT) { fraction, degrees -> marks += fraction to degrees }
+        assertEquals(listOf(80, 90, 100), marks.map { it.second })
+        for ((fraction, degrees) in marks) {
+            val celsius = celsiusAt(unit, 20.0, 40.0, fraction)
+            assertEquals("$degrees F", degrees.toDouble(), TempUnit.FAHRENHEIT.of(celsius), 0.1)
+        }
+    }
+
+    @Test
     fun anEmptyWindowDrawsNothing() {
         val raw = unit.celsiusToRaw(30.0).toFloat()
         var calls = 0
-        ScaleTicks.forEach(unit, raw, raw) { _, _ -> calls++ }
-        ScaleTicks.forEach(unit, raw, raw - 100f) { _, _ -> calls++ }
+        ScaleTicks.forEach(unit, raw, raw, TempUnit.CELSIUS) { _, _ -> calls++ }
+        ScaleTicks.forEach(unit, raw, raw - 100f, TempUnit.CELSIUS) { _, _ -> calls++ }
         assertEquals(0, calls)
     }
 }

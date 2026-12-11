@@ -79,6 +79,9 @@ class ThermalView @JvmOverloads constructor(
      */
     var trend: Array<FloatArray?>? = null
 
+    /** The unit the trend graph's ends are labelled in; its series stay in °C. */
+    var unit = TempUnit.CELSIUS
+
     /** The measuring line, or null when it is off. */
     var line: LineLabel? = null
 
@@ -426,8 +429,9 @@ class ThermalView @JvmOverloads constructor(
         val graphH = 72f * density
         val top = pad
         canvas.drawRect(pad, top, width - pad, top + graphH, graphBackground)
-        val hiText = String.format(context.uiLocale(), "%.1f°", hi)
-        val loText = String.format(context.uiLocale(), "%.1f°", lo)
+        // The scale is linear either way, so only the end labels need converting.
+        val hiText = String.format(context.uiLocale(), "%.1f°", unit.of(hi.toDouble()))
+        val loText = String.format(context.uiLocale(), "%.1f°", unit.of(lo.toDouble()))
         val textW = maxOf(areaTextPaint.measureText(hiText), areaTextPaint.measureText(loText))
         val plotLeft = pad + textW + 10f * density
         val plotRight = width - pad - 6f * density

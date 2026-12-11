@@ -64,6 +64,8 @@ class CardScene(
      * limit. A green or blue patch on a card says nothing without them.
      */
     val overlayNotes: List<String> = emptyList(),
+    /** The unit the scale and the settings line are written in, as on screen. */
+    val unit: TempUnit = TempUnit.CELSIUS,
 )
 
 /**
@@ -325,8 +327,8 @@ object SnapshotCard {
             loText = EMPTY
             hiText = EMPTY
         } else {
-            loText = celsius(scene.planck.rawToCelsius(window.lo.toInt()))
-            hiText = celsius(scene.planck.rawToCelsius(window.hi.toInt()))
+            loText = degrees(scene.planck.rawToCelsius(window.lo.toInt()), scene.unit)
+            hiText = degrees(scene.planck.rawToCelsius(window.hi.toInt()), scene.unit)
         }
         val loWidth = endPaint.measureText(loText)
         val hiWidth = endPaint.measureText(hiText)
@@ -361,7 +363,7 @@ object SnapshotCard {
 
         if (window == null) return
         val tickPaint = Paint().apply { color = MUTED }
-        ScaleTicks.forEach(scene.planck, window.lo, window.hi) { fraction, degrees ->
+        ScaleTicks.forEach(scene.planck, window.lo, window.hi, scene.unit) { fraction, degrees ->
             val x = bar.left + fraction * bar.width()
             canvas.drawRect(x, barHeight + 2f * unit, x + unit, barHeight + 6f * unit, tickPaint)
             val text = degrees.toString()
@@ -401,10 +403,12 @@ object SnapshotCard {
         // Only when moved off the room default: it is part of what the numbers mean.
         val reflectedC = (scene.planck.reflectedTemperature - 273.15).roundToInt()
         if (reflectedC != Materials.DEFAULT_REFLECTED_C) {
-            tokens += context.getString(R.string.card_reflected, reflectedC.toString())
+            tokens += context.getString(
+                R.string.card_reflected, "${scene.unit.whole(reflectedC)} ${scene.unit.symbol}",
+            )
         }
         if (!scene.planck.correction.isIdentity) {
-            tokens += context.getString(R.string.card_correction, scene.planck.correction.label(locale))
+            tokens += context.getString(R.string.card_correction, scene.planck.correction.label(locale, scene.unit))
         }
         tokens += scene.overlayNotes
         if (scene.rangeFixed) tokens += context.getString(R.string.card_range_fixed)
@@ -441,8 +445,8 @@ object SnapshotCard {
         return lines
     }
 
-    private fun celsius(value: Double): String =
-        if (value.isNaN()) EMPTY else String.format(locale, "%.1f°C", value)
+    private fun degrees(celsius: Double, unit: TempUnit): String =
+        if (celsius.isNaN()) EMPTY else String.format(locale, "%.1f", unit.of(celsius)) + unit.symbol
 
     /** Stands in for a window auto-gain has not settled on yet. */
     private const val EMPTY = "—"

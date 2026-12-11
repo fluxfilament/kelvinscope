@@ -34,7 +34,7 @@ import kotlin.math.ceil
  */
 object ScaleTicks {
 
-    /** Label spacings worth using, in whole degrees. */
+    /** Label spacings worth using, in whole degrees of the unit shown. */
     private val STEPS = listOf(1, 2, 5, 10, 20, 50)
 
     /**
@@ -52,7 +52,9 @@ object ScaleTicks {
 
     /**
      * Calls [action] once per mark with its position along the strip, 0 at [rawLo] and
-     * 1 at [rawHi], and the whole degrees it stands for. Nothing is emitted if the
+     * 1 at [rawHi], and the whole degrees of [unit] it stands for. The marks fall on
+     * round figures of that unit, so in Fahrenheit they are 70, 80, 90 and not the
+     * 68, 86, 104 a converted Celsius scale would give. Nothing is emitted if the
      * window is empty or the calibration cannot resolve it.
      *
      * Inline so the live view can call it from onDraw without allocating a lambda per
@@ -62,18 +64,19 @@ object ScaleTicks {
         planck: Planck,
         rawLo: Float,
         rawHi: Float,
+        unit: TempUnit,
         action: (fraction: Float, degrees: Int) -> Unit,
     ) {
         val span = rawHi - rawLo
         if (span <= 0f) return
-        val loC = planck.rawToCelsius(rawLo.toInt())
-        val hiC = planck.rawToCelsius(rawHi.toInt())
-        if (loC.isNaN() || hiC.isNaN() || hiC <= loC) return
+        val lo = unit.of(planck.rawToCelsius(rawLo.toInt()))
+        val hi = unit.of(planck.rawToCelsius(rawHi.toInt()))
+        if (lo.isNaN() || hi.isNaN() || hi <= lo) return
 
-        val step = stepFor(loC, hiC)
-        var value = ceil(loC / step).toInt() * step
-        while (value < hiC) {
-            val raw = planck.celsiusToRaw(value.toDouble())
+        val step = stepFor(lo, hi)
+        var value = ceil(lo / step).toInt() * step
+        while (value < hi) {
+            val raw = planck.celsiusToRaw(unit.toCelsius(value.toDouble()))
             val fraction = ((raw - rawLo) / span).toFloat()
             if (fraction > MARGIN && fraction < 1f - MARGIN) action(fraction, value)
             value += step
@@ -81,6 +84,6 @@ object ScaleTicks {
     }
 
     /** Published for [forEach] to inline; not meant to be called directly. */
-    fun stepFor(loC: Double, hiC: Double): Int =
-        STEPS.firstOrNull { (hiC - loC) / it <= MAX_LABELS } ?: STEPS.last()
+    fun stepFor(lo: Double, hi: Double): Int =
+        STEPS.firstOrNull { (hi - lo) / it <= MAX_LABELS } ?: STEPS.last()
 }

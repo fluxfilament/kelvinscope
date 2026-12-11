@@ -47,6 +47,7 @@ class ScaleBarView @JvmOverloads constructor(
     private var rawLo = 0f
     private var rawHi = 1f
     private var planck: Planck? = null
+    private var unit = TempUnit.CELSIUS
 
     private val barRect = RectF()
     private val barPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -65,11 +66,12 @@ class ScaleBarView @JvmOverloads constructor(
     /** Rebuilt only when it would actually differ: a new shader per frame is waste. */
     private var gradientFor: Pair<Palette, Int>? = null
 
-    fun show(palette: Palette, rawLo: Float, rawHi: Float, planck: Planck) {
+    fun show(palette: Palette, rawLo: Float, rawHi: Float, planck: Planck, unit: TempUnit) {
         this.palette = palette
         this.rawLo = rawLo
         this.rawHi = rawHi
         this.planck = planck
+        this.unit = unit
         invalidate()
     }
 
@@ -90,7 +92,7 @@ class ScaleBarView @JvmOverloads constructor(
         canvas.drawRoundRect(barRect, radius, radius, barBorder)
 
         val calibration = planck ?: return
-        ScaleTicks.forEach(calibration, rawLo, rawHi) { fraction, degrees ->
+        ScaleTicks.forEach(calibration, rawLo, rawHi, unit) { fraction, degrees ->
             val x = fraction * width
             canvas.drawRect(x, barHeight + 2f * density, x + 1f, barHeight + 6f * density, tickPaint)
             val text = degrees.toString()

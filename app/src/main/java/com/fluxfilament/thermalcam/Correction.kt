@@ -133,10 +133,16 @@ sealed interface FitResult {
  * The correction as one short figure: "+1,6 °C" for a shift, "×1,012 −1,6 °C" when
  * there is a slope too. Shared by the calibration screen and the snapshot card, so
  * the two never describe the same correction differently.
+ *
+ * In Fahrenheit it is the same correction written for Fahrenheit readings: the slope
+ * stays, and the shift is what `gain * F + shift` needs to land where the Celsius
+ * formula does. That is not just the Celsius shift times 1.8 once there is a slope,
+ * because the two scales put their zero in different places.
  */
-fun Correction.label(locale: java.util.Locale): String {
+fun Correction.label(locale: java.util.Locale, unit: TempUnit = TempUnit.CELSIUS): String {
     fun signed(value: Double) =
         (if (value < 0) "−" else "+") + String.format(locale, "%.1f", abs(value))
-    return if (gain == 1.0) "${signed(offset)} °C"
-    else "×${String.format(locale, "%.3f", gain)} ${signed(offset)} °C"
+    val shift = unit.of(offset) - gain * unit.of(0.0)
+    return if (gain == 1.0) "${signed(shift)} ${unit.symbol}"
+    else "×${String.format(locale, "%.3f", gain)} ${signed(shift)} ${unit.symbol}"
 }
