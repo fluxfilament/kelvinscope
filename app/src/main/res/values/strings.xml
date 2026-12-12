@@ -19,7 +19,7 @@
     <string name="geometry">%1$d×%2$d · LEPTON %3$s</string>
     <string name="geometry_short">%1$d×%2$d</string>
     <string name="geometry_unknown">GEOMETRY UNKNOWN</string>
-    <string name="align_label">Align %1$s</string>
+    <string name="align_label">Offset %1$s %%</string>
     <string name="align_description">Layer alignment by distance</string>
     <string name="mix_label">Mix %1$d %%</string>
     <string name="mix_description">Share of the visible layer</string>
@@ -41,7 +41,7 @@
 
     <!-- blend modes, as they appear under the tool icon -->
     <string name="blend_thermal">IR</string>
-    <string name="blend_mix">IR %1$d</string>
+    <string name="blend_mix">%1$d %%</string>
     <string name="blend_visible">VIS</string>
 
     <!-- scale sheet -->
@@ -53,7 +53,6 @@
     <string name="sheet_fixed">[FIXED]</string>
     <string name="sheet_will_fix">Move it and the scale gets fixed</string>
     <string name="sheet_done">Done</string>
-    <string name="close">Close</string>
     <string name="back">Back</string>
 
     <!-- settings -->
@@ -69,7 +68,7 @@
     <string name="section_alignment">Camera alignment</string>
     <string name="row_fov">Field of view (FOV)</string>
     <string name="fov_summary">%1$s · default 0.77</string>
-    <string name="align_note">Layer offset by distance (Align) is set next to the field of view, and on the main screen while the overlay is on.</string>
+    <string name="align_note">The layer offset by distance is set next to the field of view, and on the main screen while the overlay is on.</string>
     <string name="section_calibration">Calibration</string>
     <string name="row_calibration">Calibration</string>
     <string name="stamp_wip">[IN PROGRESS]</string>
@@ -110,7 +109,7 @@
     <string name="fov_reset">Reset</string>
     <string name="fov_value">FOV</string>
     <string name="fov_default">default 0.77</string>
-    <string name="fov_note">Drag the line onto an edge of the object, then move FOV and Align until the edge lines up on both sides of it. Shift corrects the other axis, if the camera needs it: the line turns to show it.</string>
+    <string name="fov_note">Drag the line onto an edge of the object, then move FOV and Offset until the edge lines up on both sides of it. Across corrects the other axis, if the camera needs it: the line turns to show it.</string>
     <string name="fov_tag_thermal">IR</string>
     <string name="fov_tag_visible">VISIBLE</string>
     <string name="fov_split_description">Camera comparison divider</string>
@@ -221,17 +220,17 @@
     <string name="palette_hint_arctic">Arctic: most of the scale in blues. Made for cold spots, draughts and thermal bridges in a building; poor for hot objects.</string>
     <string name="palette_hint_lava">Lava: black to white through the reds. Hot areas read at a glance (pipes, heaters, stoves); little contrast in the cold end.</string>
     <string name="row_extremes">Max/Min markers</string>
-    <string name="extremes_on">On: the hottest and coldest places are marked on the picture. Tap to turn off.</string>
-    <string name="extremes_off">Off. Tap to mark the hottest and coldest places on the picture.</string>
+    <string name="extremes_on">The hottest and coldest places are marked on the picture.</string>
+    <string name="extremes_off">The hottest and coldest places are marked on the picture.</string>
     <string name="empty_not_plugged">No camera found. Plug the FLIR ONE into the USB-C port and switch it on with its button.</string>
     <string name="empty_no_permission">The camera is plugged in, but the app has no access to it. Tap here and allow USB access.</string>
     <string name="empty_waiting">Camera connected, waiting for the picture. If nothing shows within half a minute, unplug the camera and plug it back in.</string>
     <string name="empty_stopped">The camera stopped sending pictures. Unplug it and plug it back in; the details are in Settings → Log.</string>
     <string name="row_spot_log">Temperature log</string>
-    <string name="spot_log_off">Off. Tap to record every spot, Max and Min once a second to a CSV file.</string>
+    <string name="spot_log_off">Every spot, Max and Min, once a second, to a CSV file.</string>
     <plurals name="spot_log_on">
-        <item quantity="one">Recording · %1$d row. Tap to stop and save.</item>
-        <item quantity="other">Recording · %1$d rows. Tap to stop and save.</item>
+        <item quantity="one">Recording · %1$d row. Turn off to save.</item>
+        <item quantity="other">Recording · %1$d rows. Turn off to save.</item>
     </plurals>
     <string name="spot_log_started">Recording spot temperatures. Stop it in Settings to save the file.</string>
     <string name="spot_log_saved">Log saved · %1$s</string>
@@ -251,7 +250,7 @@
     <string name="open_snapshot_note">Pick a .pgm from Pictures/Kelvinscope/raw to measure it again: spots, areas, palette and emissivity all work on it. Back returns to the camera.</string>
     <string name="review_started">Snapshot open; it was saved with emissivity %1$s. Back returns to the camera.</string>
     <string name="review_failed">Could not open the snapshot: %1$s</string>
-    <string name="isotherm_off">Off. Paints green everything above, below or between chosen temperatures.</string>
+    <string name="isotherm_off">Paints green everything above, below or between chosen temperatures.</string>
     <string name="isotherm_on_below">Everything below %1$s is painted green.</string>
     <string name="isotherm_on_between">Everything between %1$s and %2$s is painted green.</string>
     <string name="isotherm_mode_above">Above</string>
@@ -259,15 +258,15 @@
     <string name="isotherm_mode_between">Between</string>
     <string name="isotherm_upper_description">Upper end of the isotherm band</string>
     <string name="row_alarm">Alarm</string>
-    <string name="alarm_off">Off. Beep when the hottest place gets above a limit, or the coldest below one.</string>
+    <string name="alarm_off">Beeps when the hottest place gets above a limit, or the coldest below one.</string>
     <string name="alarm_on_max">Beeps while the hottest place is at %1$s or above.</string>
     <string name="alarm_on_min">Beeps while the coldest place is at %1$s or below.</string>
-    <string name="alarm_mode_max">Max ≥</string>
-    <string name="alarm_mode_min">Min ≤</string>
+    <string name="alarm_mode_max">Hotter</string>
+    <string name="alarm_mode_min">Colder</string>
     <string name="state_alarm">[ALARM]</string>
     <string name="row_delta">Difference to spot 1</string>
-    <string name="delta_on">On: every other spot also shows Δ, how much hotter or colder it is than spot 1. Tap to turn off.</string>
-    <string name="delta_off">Off. Tap to show on every other spot how far it is from spot 1.</string>
+    <string name="delta_on">Every spot after the first also shows Δ: how much hotter or colder it is than spot 1.</string>
+    <string name="delta_off">Every spot after the first also shows Δ: how much hotter or colder it is than spot 1.</string>
     <string name="row_export_csv">Export a snapshot to CSV</string>
     <string name="export_csv_note">Pick a .pgm: its temperatures in °C, one line per row of the picture, go to Download/Kelvinscope for a spreadsheet.</string>
     <string name="csv_saved">Table saved · %1$s</string>
@@ -293,24 +292,24 @@
     <string name="reflected_note">What the surface sees and mirrors back. Indoors leave it at the room temperature, 22 °C by default. Outdoors under open sky it is much colder, often below zero. The lower ε is, the more it matters.</string>
     <string name="card_reflected">refl. %1$s</string>
     <string name="row_line">Measuring line</string>
-    <string name="line_on">On: a line with Max, Avg and Min along it and a profile graph under the picture. Drag its ends. Tap to turn off.</string>
-    <string name="line_off">Off. Tap for a line that reads Max, Avg and Min along a pipe or a radiator, with a profile graph.</string>
+    <string name="line_on">A line with Max, Avg and Min along it, say on a pipe or a radiator, and a profile graph under the picture. Drag its ends to place it.</string>
+    <string name="line_off">A line with Max, Avg and Min along it, say on a pipe or a radiator, and a profile graph under the picture. Drag its ends to place it.</string>
     <string name="row_moisture">Condensation and mould risk</string>
-    <string name="moisture_off">Off. Give the room\'s temperature and humidity, and surfaces cold enough for damp are painted blue.</string>
+    <string name="moisture_off">From the room\'s temperature and humidity, paints blue the surfaces cold enough for damp.</string>
     <string name="moisture_on_condensation">Dew point %1$s: surfaces at or below it, where water condenses, are painted blue.</string>
     <string name="moisture_on_mould">Dew point %1$s. Surfaces at or below %2$s, where the air at them reaches 80 %% and mould can grow, are painted blue.</string>
     <string name="moisture_air">Room air %1$s</string>
     <string name="moisture_rh">Relative humidity %1$d %%</string>
     <string name="moisture_air_description">Room air temperature</string>
     <string name="moisture_rh_description">Room relative humidity</string>
-    <string name="moisture_mode_condensation">Dew 100 %</string>
-    <string name="moisture_mode_mould">Mould 80 %</string>
+    <string name="moisture_mode_condensation">Condensation</string>
+    <string name="moisture_mode_mould">Mould</string>
     <string name="card_iso_above">GREEN > %1$s</string>
     <string name="card_iso_below">GREEN &lt; %1$s</string>
     <string name="card_iso_between">GREEN %1$s…%2$s</string>
     <string name="card_moisture">BLUE: %1$d %% RH ≤ %2$s (air %3$s, %4$d %%)</string>
     <string name="row_insulation">Insulation (thermal index)</string>
-    <string name="insulation_off">Off. With the room and outdoor temperatures, wall areas that keep too little of the room\'s warmth are painted magenta. Needs a few degrees\' difference for hours.</string>
+    <string name="insulation_off">Paints magenta the wall areas that keep too little of the room\'s warmth. Thermal index: where a wall surface sits between outdoors (0 %) and the room (100 %). Needs a few degrees\' difference for hours.</string>
     <string name="insulation_on">Wall surfaces under %1$d %% of the way from outdoors to the room, %2$s or colder, are painted magenta.</string>
     <string name="insulation_no_difference">The room must be at least 5 °C warmer than outdoors for the index to mean anything.</string>
     <string name="insulation_outside">Outdoors %1$s</string>
@@ -321,7 +320,7 @@
         <item quantity="other">Every %1$d s · %2$d frames so far. Turn off to save.</item>
     </plurals>
     <string name="row_timelapse">Time-lapse</string>
-    <string name="timelapse_off">Off. Keeps a frame at each interval; turning it off saves the run as a GIF on one temperature scale, with every frame\'s counts.</string>
+    <string name="timelapse_off">Keeps a frame at each interval; turning it off saves the run as a GIF on one temperature scale, with every frame\'s counts.</string>
     <string name="timelapse_every">%1$d s</string>
     <string name="timelapse_started">Time-lapse recording. Choose Off in Settings to save it.</string>
     <string name="timelapse_saved">Time-lapse saved · %1$s</string>
@@ -336,10 +335,13 @@
     <string name="language_system">System default</string>
     <string name="field_temp_unit">Temperature unit</string>
     <string name="temp_unit_system">System · %1$s</string>
-    <string name="shift_label">Shift %1$s</string>
+    <string name="shift_label">Across %1$s %%</string>
     <string name="shift_description">Layer alignment across, fixed for the camera</string>
     <string name="fov_turn_divider">Turn the divider</string>
     <string name="timelapse_too_short">Time-lapse not saved: fewer than two frames</string>
     <string name="step_down_description">Lower</string>
     <string name="step_up_description">Higher</string>
+    <string name="hint_drag_spot">Drag a spot to move it.</string>
+    <string name="hint_drag_area">Drag an area to move it, its corner dot to resize it.</string>
+    <string name="hint_drag_line">Drag the line\'s ends to place it.</string>
 </resources>

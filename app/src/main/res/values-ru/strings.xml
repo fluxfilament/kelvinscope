@@ -17,7 +17,7 @@
     <string name="geometry">%1$d×%2$d · LEPTON %3$s</string>
     <string name="geometry_short">%1$d×%2$d</string>
     <string name="geometry_unknown">ГЕОМЕТРИЯ НЕИЗВЕСТНА</string>
-    <string name="align_label">Align %1$s</string>
+    <string name="align_label">Сдвиг %1$s %%</string>
     <string name="align_description">Совмещение слоёв по расстоянию</string>
     <string name="mix_label">Mix %1$d %%</string>
     <string name="mix_description">Доля видимого слоя</string>
@@ -39,7 +39,7 @@
 
     <!-- blend modes, as they appear under the tool icon -->
     <string name="blend_thermal">ИК</string>
-    <string name="blend_mix">ИК %1$d</string>
+    <string name="blend_mix">%1$d %%</string>
     <string name="blend_visible">ВИД</string>
 
     <!-- scale sheet -->
@@ -51,7 +51,6 @@
     <string name="sheet_fixed">[ФИКСАЦИЯ]</string>
     <string name="sheet_will_fix">Сдвиньте — шкала зафиксируется</string>
     <string name="sheet_done">Готово</string>
-    <string name="close">Закрыть</string>
     <string name="back">Назад</string>
 
     <!-- settings -->
@@ -67,7 +66,7 @@
     <string name="section_alignment">Совмещение камер</string>
     <string name="row_fov">Поле зрения (FOV)</string>
     <string name="fov_summary">%1$s · по умолчанию 0,77</string>
-    <string name="align_note">Сдвиг слоёв по расстоянию (Align) — рядом с полем зрения и на главном экране, пока включено наложение.</string>
+    <string name="align_note">Сдвиг слоёв по расстоянию задаётся рядом с полем зрения и на главном экране, пока включено наложение.</string>
     <string name="section_calibration">Калибровка</string>
     <string name="row_calibration">Калибровка</string>
     <string name="stamp_wip">[В РАБОТЕ]</string>
@@ -108,7 +107,7 @@
     <string name="fov_reset">Сброс</string>
     <string name="fov_value">FOV</string>
     <string name="fov_default">по умолчанию 0,77</string>
-    <string name="fov_note">Поставьте линию на край предмета и двигайте FOV и Align, пока край не сойдётся по обе стороны линии. Shift поправляет другую ось, если камере это нужно: линия повернётся, чтобы её было видно.</string>
+    <string name="fov_note">Поставьте линию на край предмета и двигайте FOV и «Сдвиг», пока край не сойдётся по обе стороны линии. «Поперёк» поправляет другую ось, если камере это нужно: линия повернётся, чтобы её было видно.</string>
     <string name="fov_tag_thermal">ИК</string>
     <string name="fov_tag_visible">ВИДИМАЯ</string>
     <string name="fov_split_description">Граница сравнения камер</string>
@@ -217,19 +216,19 @@
     <string name="palette_hint_arctic">Arctic: бо́льшая часть шкалы — синие. Для холодных зон, сквозняков и мостиков холода в доме; горячее различает плохо.</string>
     <string name="palette_hint_lava">Lava: от чёрного к белому через красные. Горячее видно с первого взгляда (трубы, батареи, печи); в холодной части контраста мало.</string>
     <string name="row_extremes">Маркеры Max/Min</string>
-    <string name="extremes_on">Вкл: самое горячее и самое холодное место отмечены на кадре. Нажмите, чтобы выключить.</string>
-    <string name="extremes_off">Выкл. Нажмите, чтобы отмечать на кадре самое горячее и самое холодное место.</string>
+    <string name="extremes_on">Самое горячее и самое холодное места отмечены на кадре.</string>
+    <string name="extremes_off">Самое горячее и самое холодное места отмечены на кадре.</string>
     <string name="empty_not_plugged">Камера не найдена. Вставьте FLIR ONE в разъём USB-C и включите её кнопкой на корпусе.</string>
     <string name="empty_no_permission">Камера подключена, но у приложения нет к ней доступа. Нажмите сюда и разрешите доступ к USB.</string>
     <string name="empty_waiting">Камера подключена, ждём изображение. Если за полминуты ничего не появится, выньте камеру и вставьте снова.</string>
     <string name="empty_stopped">Камера перестала присылать кадры. Выньте её и вставьте снова; подробности — в Настройки → Журнал.</string>
     <string name="row_spot_log">Журнал температуры</string>
-    <string name="spot_log_off">Выкл. Нажмите, чтобы раз в секунду записывать все точки, Max и Min в файл CSV.</string>
+    <string name="spot_log_off">Все точки, Max и Min — раз в секунду в файл CSV.</string>
     <plurals name="spot_log_on">
-        <item quantity="one">Запись · %1$d строка. Нажмите, чтобы остановить и сохранить.</item>
-        <item quantity="few">Запись · %1$d строки. Нажмите, чтобы остановить и сохранить.</item>
-        <item quantity="many">Запись · %1$d строк. Нажмите, чтобы остановить и сохранить.</item>
-        <item quantity="other">Запись · %1$d строки. Нажмите, чтобы остановить и сохранить.</item>
+        <item quantity="one">Запись · %1$d строка. Выключите, чтобы сохранить.</item>
+        <item quantity="few">Запись · %1$d строки. Выключите, чтобы сохранить.</item>
+        <item quantity="many">Запись · %1$d строк. Выключите, чтобы сохранить.</item>
+        <item quantity="other">Запись · %1$d строки. Выключите, чтобы сохранить.</item>
     </plurals>
     <string name="spot_log_started">Идёт запись температуры точек. Остановите её в настройках, чтобы сохранить файл.</string>
     <string name="spot_log_saved">Журнал сохранён · %1$s</string>
@@ -249,7 +248,7 @@
     <string name="open_snapshot_note">Выберите .pgm из Pictures/Kelvinscope/raw, чтобы измерить его заново: точки, области, палитра и излучательная способность работают на нём. «Назад» возвращает к камере.</string>
     <string name="review_started">Снимок открыт; сохранён с ε %1$s. «Назад» возвращает к камере.</string>
     <string name="review_failed">Не удалось открыть снимок: %1$s</string>
-    <string name="isotherm_off">Выкл. Закрашивает зелёным всё выше, ниже или между заданными температурами.</string>
+    <string name="isotherm_off">Закрашивает зелёным всё выше, ниже или между заданными температурами.</string>
     <string name="isotherm_on_below">Всё, что холоднее %1$s, закрашено зелёным.</string>
     <string name="isotherm_on_between">Всё от %1$s до %2$s закрашено зелёным.</string>
     <string name="isotherm_mode_above">Выше</string>
@@ -257,15 +256,15 @@
     <string name="isotherm_mode_between">Между</string>
     <string name="isotherm_upper_description">Верхняя граница изотермы</string>
     <string name="row_alarm">Тревога</string>
-    <string name="alarm_off">Выкл. Сигнал, когда самое горячее место поднимется выше порога или самое холодное опустится ниже.</string>
+    <string name="alarm_off">Сигнал, когда самое горячее место поднимется выше порога или самое холодное опустится ниже.</string>
     <string name="alarm_on_max">Сигнал, пока самое горячее место — %1$s и выше.</string>
     <string name="alarm_on_min">Сигнал, пока самое холодное место — %1$s и ниже.</string>
-    <string name="alarm_mode_max">Max ≥</string>
-    <string name="alarm_mode_min">Min ≤</string>
+    <string name="alarm_mode_max">Горячее</string>
+    <string name="alarm_mode_min">Холоднее</string>
     <string name="state_alarm">[ТРЕВОГА]</string>
     <string name="row_delta">Разница с точкой 1</string>
-    <string name="delta_on">Вкл: у остальных точек показана Δ — насколько они горячее или холоднее точки 1. Нажмите, чтобы выключить.</string>
-    <string name="delta_off">Выкл. Нажмите, чтобы у остальных точек показывалась разница с точкой 1.</string>
+    <string name="delta_on">Каждая точка после первой показывает ещё Δ — насколько она горячее или холоднее точки 1.</string>
+    <string name="delta_off">Каждая точка после первой показывает ещё Δ — насколько она горячее или холоднее точки 1.</string>
     <string name="row_export_csv">Выгрузить снимок в CSV</string>
     <string name="export_csv_note">Выберите .pgm: температуры в °C, по строке на каждый ряд кадра, сохранятся в Download/Kelvinscope для таблицы.</string>
     <string name="csv_saved">Таблица сохранена · %1$s</string>
@@ -291,24 +290,24 @@
     <string name="reflected_note">То, что поверхность «видит» и отражает. В помещении оставьте температуру комнаты, по умолчанию 22 °C. На улице под открытым небом она намного ниже, часто минусовая. Чем ниже ε, тем сильнее она влияет.</string>
     <string name="card_reflected">отр. %1$s</string>
     <string name="row_line">Линия замера</string>
-    <string name="line_on">Вкл: линия с Max, средним и Min вдоль неё и график профиля под кадром. Концы перетаскиваются. Нажмите, чтобы выключить.</string>
-    <string name="line_off">Выкл. Нажмите, чтобы мерить Max, среднее и Min вдоль трубы или радиатора, с графиком профиля.</string>
+    <string name="line_on">Линия с Max, средним и Min вдоль неё — например, по трубе или радиатору — и график профиля под кадром. Концы перетаскиваются.</string>
+    <string name="line_off">Линия с Max, средним и Min вдоль неё — например, по трубе или радиатору — и график профиля под кадром. Концы перетаскиваются.</string>
     <string name="row_moisture">Риск конденсата и плесени</string>
-    <string name="moisture_off">Выкл. Укажите температуру и влажность в комнате — поверхности, достаточно холодные для сырости, закрасятся синим.</string>
+    <string name="moisture_off">По температуре и влажности в комнате закрашивает синим поверхности, достаточно холодные для сырости.</string>
     <string name="moisture_on_condensation">Точка росы %1$s: поверхности с этой температурой и ниже, где выпадет конденсат, закрашены синим.</string>
     <string name="moisture_on_mould">Точка росы %1$s. Поверхности при %2$s и ниже, где влажность у поверхности доходит до 80 %% и может расти плесень, закрашены синим.</string>
     <string name="moisture_air">Воздух в комнате %1$s</string>
     <string name="moisture_rh">Относительная влажность %1$d %%</string>
     <string name="moisture_air_description">Температура воздуха в комнате</string>
     <string name="moisture_rh_description">Относительная влажность в комнате</string>
-    <string name="moisture_mode_condensation">Роса 100 %</string>
-    <string name="moisture_mode_mould">Плесень 80 %</string>
+    <string name="moisture_mode_condensation">Конденсат</string>
+    <string name="moisture_mode_mould">Плесень</string>
     <string name="card_iso_above">ЗЕЛЁНЫМ > %1$s</string>
     <string name="card_iso_below">ЗЕЛЁНЫМ &lt; %1$s</string>
     <string name="card_iso_between">ЗЕЛЁНЫМ %1$s…%2$s</string>
     <string name="card_moisture">СИНИМ: %1$d %% RH ≤ %2$s (воздух %3$s, %4$d %%)</string>
     <string name="row_insulation">Утепление (тепловой индекс)</string>
-    <string name="insulation_off">Выкл. По температуре в комнате и на улице места стены, которые держат слишком мало тепла комнаты, закрашиваются пурпурным. Нужна разница в несколько градусов в течение нескольких часов.</string>
+    <string name="insulation_off">Закрашивает пурпурным места стены, которые держат слишком мало тепла комнаты. Тепловой индекс — где температура поверхности между уличной (0 %) и комнатной (100 %). Нужна разница в несколько градусов в течение нескольких часов.</string>
     <string name="insulation_on">Поверхности стены ниже %1$d %% пути от уличной температуры к комнатной, то есть %2$s и холоднее, закрашены пурпурным.</string>
     <string name="insulation_no_difference">В комнате должно быть хотя бы на 5 °C теплее, чем на улице, иначе индекс ничего не значит.</string>
     <string name="insulation_outside">На улице %1$s</string>
@@ -321,7 +320,7 @@
         <item quantity="other">Каждые %1$d с · %2$d кадра. Выключите, чтобы сохранить.</item>
     </plurals>
     <string name="row_timelapse">Таймлапс</string>
-    <string name="timelapse_off">Выкл. Сохраняет кадр с выбранным интервалом; при выключении серия сохраняется в GIF на одной шкале, вместе с отсчётами каждого кадра.</string>
+    <string name="timelapse_off">Сохраняет кадр с выбранным интервалом; при выключении серия сохраняется в GIF на одной шкале, вместе с отсчётами каждого кадра.</string>
     <string name="timelapse_every">%1$d с</string>
     <string name="timelapse_started">Идёт запись таймлапса. Выберите «Выкл» в настройках, чтобы сохранить.</string>
     <string name="timelapse_saved">Таймлапс сохранён · %1$s</string>
@@ -336,10 +335,13 @@
     <string name="language_system">Как в системе</string>
     <string name="field_temp_unit">Единица температуры</string>
     <string name="temp_unit_system">Авто · %1$s</string>
-    <string name="shift_label">Shift %1$s</string>
+    <string name="shift_label">Поперёк %1$s %%</string>
     <string name="shift_description">Совмещение слоёв поперёк, постоянное для камеры</string>
     <string name="fov_turn_divider">Повернуть границу</string>
     <string name="timelapse_too_short">Таймлапс не сохранён: меньше двух кадров</string>
     <string name="step_down_description">Меньше</string>
     <string name="step_up_description">Больше</string>
+    <string name="hint_drag_spot">Точку можно перетащить пальцем.</string>
+    <string name="hint_drag_area">Область перетаскивается пальцем, точка в углу меняет размер.</string>
+    <string name="hint_drag_line">Концы линии перетаскиваются пальцем.</string>
 </resources>

@@ -154,6 +154,14 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         const val REQUEST_CSV = 43
         const val REVIEW_REFRESH_MS = 120L
 
+        /** Which "you can drag it" hints have been shown, once each. */
+        const val PREF_HINT_SPOT = "hintDragSpot"
+        const val PREF_HINT_AREA = "hintDragArea"
+        const val PREF_HINT_LINE = "hintDragLine"
+
+        /** How long the hint stays, unless tapped away. */
+        const val DRAG_HINT_MS = 5000L
+
         /** How fast a held - or + keeps stepping. */
         const val STEP_REPEAT_MS = 70L
         const val STATE_IN_SETTINGS = "inSettings"
@@ -241,6 +249,9 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     private lateinit var geometryView: TextView
     private lateinit var thermalView: ThermalView
     private lateinit var emptyHint: TextView
+
+    /** Once per kind of thing on the picture: "drag it". */
+    private lateinit var dragHint: TextView
 
     /** Set when the stream stopped by itself, cleared when it starts again. */
     @Volatile
@@ -721,6 +732,8 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         geometryView = findViewById(R.id.geometryView)
         thermalView = findViewById(R.id.thermalView)
         emptyHint = findViewById(R.id.emptyHint)
+        dragHint = findViewById(R.id.dragHint)
+        dragHint.setOnClickListener { dragHint.visibility = View.GONE }
         // In the no-access case the hint is also the way to ask again.
         emptyHint.setOnClickListener { findFlirDevice()?.let { requestPermissionOrStart(it) } }
         flashView = findViewById(R.id.flashView)
@@ -1010,6 +1023,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
             view.visibility = if (key == target) View.VISIBLE else View.GONE
         }
         screen = target
+        if (target == Screen.LIVE) maybeHintDrag()
         when (target) {
             Screen.SETTINGS -> refreshSummaries()
             Screen.EMISSIVITY -> refreshEmissivityScreen()
@@ -1215,8 +1229,32 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         label.setTextColor(getColor(if (on) R.color.ff_accent2 else R.color.ff_muted))
     }
 
+    /**
+     * The first time a spot, an area or the line is on a live picture, says once
+     * that it can be dragged. Nothing on screen shows that they move: the settings
+     * used to say so in a sentence nobody reads on the way to the camera.
+     */
+    private fun maybeHintDrag() {
+        if (screen != Screen.LIVE || !sawFrame || review != null) return
+        if (emptyHint.visibility == View.VISIBLE) return
+        val (key, text) = when {
+            spotMeter.count > 0 && !prefs.getBoolean(PREF_HINT_SPOT, false) -> PREF_HINT_SPOT to R.string.hint_drag_spot
+            measureAreas.count > 0 && !prefs.getBoolean(PREF_HINT_AREA, false) -> PREF_HINT_AREA to R.string.hint_drag_area
+            showLine && !prefs.getBoolean(PREF_HINT_LINE, false) -> PREF_HINT_LINE to R.string.hint_drag_line
+            else -> return
+        }
+        prefs.edit().putBoolean(key, true).apply()
+        dragHint.setText(text)
+        dragHint.visibility = View.VISIBLE
+        dragHint.removeCallbacks(hideDragHint)
+        dragHint.postDelayed(hideDragHint, DRAG_HINT_MS)
+    }
+
+    private val hideDragHint = Runnable { dragHint.visibility = View.GONE }
+
     private fun updateSpotCount() {
         prefs.edit().putInt(PREF_SPOTS, spotMeter.count).apply()
+        if (::dragHint.isInitialized) maybeHintDrag()
         spotCountValue.text = spotMeter.count.toString()
         setEnabled(spotMinusButton, spotMeter.count > 0)
         setEnabled(spotPlusButton, spotMeter.count < 9)
@@ -1238,7 +1276,6 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         updateLockButton()
 
         findViewById<View>(R.id.sheetScrim).setOnClickListener { closeSheet() }
-        findViewById<View>(R.id.sheetClose).setOnClickListener { closeSheet() }
         findViewById<View>(R.id.sheetDone).setOnClickListener { closeSheet() }
         steppable(sheetSeek, object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
@@ -1294,7 +1331,8 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         val high = sheetTarget == SheetTarget.HIGH
         val value = if (high) rangeHighC else rangeLowC
         sheetTitle.setText(if (high) R.string.sheet_high else R.string.sheet_low)
-        sheetValue.text = getString(R.string.sheet_celsius, wholeDegrees(value))
+        // The unit against the figure: at this size a space reads as a gap.
+        sheetValue.text = getString(R.string.sheet_celsius, "${tempUnit.whole(value)}${tempUnit.symbol}")
         findViewById<TextView>(R.id.sheetMin).text = wholeDegrees(RANGE_MIN_C)
         findViewById<TextView>(R.id.sheetMax).text = wholeDegrees(RANGE_MAX_C)
         sheetSeek.progress = value - RANGE_MIN_C
@@ -1636,12 +1674,13 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
                 isClickable = true
                 setOnClickListener { pickEmissivity(material.emissivity) }
             }
+            row.addView(radio(selected), LinearLayout.LayoutParams(dp(20), dp(20)))
             row.addView(
                 TextView(this, null, 0, R.style.Ff_RowTitle).apply {
                     setText(material.nameRes)
                     textSize = 14.5f
                 },
-                LinearLayout.LayoutParams(0, WRAP, 1f),
+                LinearLayout.LayoutParams(0, WRAP, 1f).apply { marginStart = dp(12) },
             )
             row.addView(
                 TextView(this, null, 0, R.style.Ff_Mono).apply {
@@ -2172,10 +2211,10 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
 
     private fun updateFovLabels() {
         fovValue.text = dec(compositor.fovRatio.toDouble(), 2)
-        val align = getString(R.string.align_label, signed(compositor.parallax.toDouble()))
+        val align = getString(R.string.align_label, percent(compositor.parallax.toDouble()))
         alignLabel.text = align
         fovAlignLabel.text = align
-        fovShiftLabel.text = getString(R.string.shift_label, signed(compositor.parallaxY.toDouble()))
+        fovShiftLabel.text = getString(R.string.shift_label, percent(compositor.parallaxY.toDouble()))
         fovShiftSeek.progress = shiftProgress()
         // Whichever of the two Align sliders moved, the other follows. Setting a
         // slider to the position it already has does nothing, so this does not loop.
@@ -2431,7 +2470,10 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         if (reviewing != null && frame !== reviewing) return
         if (!sawFrame) {
             sawFrame = true
-            runOnUiThread { refreshTopBar() }
+            runOnUiThread {
+                refreshTopBar()
+                maybeHintDrag()
+            }
         }
         // Colourising is CPU work on a small array; do it here rather than hopping to
         // the UI thread with raw counts, and coalesce repaints so a slow frame does
@@ -3275,8 +3317,9 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
      */
     private fun phoneLocale(): Locale = Resources.getSystem().configuration.locales[0]
 
-    private fun signed(value: Double): String =
-        (if (value < 0) "−" else "+") + String.format(locale, "%.3f", abs(value))
+    /** A share of the frame's width, signed: "+3.4". The string adds the % sign. */
+    private fun percent(fraction: Double): String =
+        (if (fraction < 0) "−" else "+") + String.format(locale, "%.1f", abs(fraction) * 100)
 
     /** The round choice mark of the lists, filled when [selected]. */
     private fun radio(selected: Boolean): View = FrameLayout(this).apply {

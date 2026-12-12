@@ -17,7 +17,7 @@
     <string name="geometry">%1$d×%2$d · LEPTON %3$s</string>
     <string name="geometry_short">%1$d×%2$d</string>
     <string name="geometry_unknown">SIN RESOLUCIÓN</string>
-    <string name="align_label">Align %1$s</string>
+    <string name="align_label">Desfase %1$s %%</string>
     <string name="align_description">Alineación de capas según la distancia</string>
     <string name="mix_label">Mix %1$d %%</string>
     <string name="mix_description">Proporción de la capa visible</string>
@@ -39,7 +39,7 @@
 
     <!-- blend modes, as they appear under the tool icon -->
     <string name="blend_thermal">IR</string>
-    <string name="blend_mix">IR %1$d</string>
+    <string name="blend_mix">%1$d %%</string>
     <string name="blend_visible">VIS</string>
 
     <!-- scale sheet -->
@@ -51,7 +51,6 @@
     <string name="sheet_fixed">[FIJA]</string>
     <string name="sheet_will_fix">Al moverlo, la escala queda fija</string>
     <string name="sheet_done">Listo</string>
-    <string name="close">Cerrar</string>
     <string name="back">Atrás</string>
 
     <!-- settings -->
@@ -67,7 +66,7 @@
     <string name="section_alignment">Alineación de cámaras</string>
     <string name="row_fov">Campo de visión (FOV)</string>
     <string name="fov_summary">%1$s · por defecto 0,77</string>
-    <string name="align_note">El desplazamiento de capas según la distancia (Align) se ajusta junto al campo de visión, y en la pantalla principal mientras la superposición está activa.</string>
+    <string name="align_note">El desplazamiento de capas según la distancia se ajusta junto al campo de visión, y en la pantalla principal mientras la superposición está activa.</string>
     <string name="section_calibration">Calibración</string>
     <string name="row_calibration">Calibración</string>
     <string name="stamp_wip">[EN CURSO]</string>
@@ -108,7 +107,7 @@
     <string name="fov_reset">Restaurar</string>
     <string name="fov_value">FOV</string>
     <string name="fov_default">por defecto 0,77</string>
-    <string name="fov_note">Arrastra la línea sobre un borde del objeto y mueve FOV y Align hasta que el borde coincida a ambos lados. Shift corrige el otro eje si la cámara lo necesita: la línea gira para mostrarlo.</string>
+    <string name="fov_note">Arrastra la línea sobre un borde del objeto y mueve FOV y Desfase hasta que el borde coincida a ambos lados. Transversal corrige el otro eje si la cámara lo necesita: la línea gira para mostrarlo.</string>
     <string name="fov_tag_thermal">IR</string>
     <string name="fov_tag_visible">VISIBLE</string>
     <string name="fov_split_description">Divisor de comparación de cámaras</string>
@@ -219,18 +218,18 @@
     <string name="palette_hint_arctic">Arctic: casi toda la escala en azules. Para zonas frías, corrientes de aire y puentes térmicos en casa; pobre con objetos calientes.</string>
     <string name="palette_hint_lava">Lava: del negro al blanco pasando por los rojos. Las zonas calientes se ven al instante (tuberías, radiadores, estufas); poco contraste en la zona fría.</string>
     <string name="row_extremes">Marcadores Máx/Mín</string>
-    <string name="extremes_on">Activado: el punto más caliente y el más frío están marcados en la imagen. Toca para desactivar.</string>
-    <string name="extremes_off">Desactivado. Toca para marcar en la imagen el punto más caliente y el más frío.</string>
+    <string name="extremes_on">El punto más caliente y el más frío se marcan en la imagen.</string>
+    <string name="extremes_off">El punto más caliente y el más frío se marcan en la imagen.</string>
     <string name="empty_not_plugged">No se encuentra la cámara. Conecta la FLIR ONE al puerto USB-C y enciéndela con su botón.</string>
     <string name="empty_no_permission">La cámara está conectada, pero la app no tiene acceso. Toca aquí y permite el acceso USB.</string>
     <string name="empty_waiting">Cámara conectada, esperando la imagen. Si no aparece nada en medio minuto, desconecta la cámara y vuelve a conectarla.</string>
     <string name="empty_stopped">La cámara dejó de enviar imágenes. Desconéctala y vuelve a conectarla; los detalles están en Ajustes → Registro.</string>
     <string name="row_spot_log">Registro de temperatura</string>
-    <string name="spot_log_off">Desactivado. Toca para guardar cada segundo todos los puntos, Máx y Mín en un archivo CSV.</string>
+    <string name="spot_log_off">Todos los puntos, Máx y Mín, una vez por segundo en un archivo CSV.</string>
     <plurals name="spot_log_on">
-        <item quantity="one">Grabando · %1$d fila. Toca para detener y guardar.</item>
-        <item quantity="many">Grabando · %1$d filas. Toca para detener y guardar.</item>
-        <item quantity="other">Grabando · %1$d filas. Toca para detener y guardar.</item>
+        <item quantity="one">Grabando · %1$d fila. Desactívalo para guardar.</item>
+        <item quantity="many">Grabando · %1$d filas. Desactívalo para guardar.</item>
+        <item quantity="other">Grabando · %1$d filas. Desactívalo para guardar.</item>
     </plurals>
     <string name="spot_log_started">Registrando las temperaturas de los puntos. Detenlo en Ajustes para guardar el archivo.</string>
     <string name="spot_log_saved">Registro guardado · %1$s</string>
@@ -250,7 +249,7 @@
     <string name="open_snapshot_note">Elige un .pgm de Pictures/Kelvinscope/raw para volver a medirlo: los puntos, las áreas, la paleta y la emisividad funcionan sobre él. Atrás vuelve a la cámara.</string>
     <string name="review_started">Captura abierta; se guardó con emisividad %1$s. Atrás vuelve a la cámara.</string>
     <string name="review_failed">No se pudo abrir la captura: %1$s</string>
-    <string name="isotherm_off">Desactivada. Pinta de verde todo lo que esté por encima, por debajo o entre las temperaturas elegidas.</string>
+    <string name="isotherm_off">Pinta de verde todo lo que esté por encima, por debajo o entre las temperaturas elegidas.</string>
     <string name="isotherm_on_below">Todo lo que está por debajo de %1$s se pinta de verde.</string>
     <string name="isotherm_on_between">Todo lo que está entre %1$s y %2$s se pinta de verde.</string>
     <string name="isotherm_mode_above">Encima</string>
@@ -258,15 +257,15 @@
     <string name="isotherm_mode_between">Entre</string>
     <string name="isotherm_upper_description">Extremo superior de la isoterma</string>
     <string name="row_alarm">Alarma</string>
-    <string name="alarm_off">Desactivada. Pita cuando el punto más caliente supera un límite o el más frío baja de él.</string>
+    <string name="alarm_off">Pita cuando el punto más caliente supera un límite o el más frío baja de él.</string>
     <string name="alarm_on_max">Pita mientras el punto más caliente esté a %1$s o más.</string>
     <string name="alarm_on_min">Pita mientras el punto más frío esté a %1$s o menos.</string>
-    <string name="alarm_mode_max">Máx ≥</string>
-    <string name="alarm_mode_min">Mín ≤</string>
+    <string name="alarm_mode_max">Más caliente</string>
+    <string name="alarm_mode_min">Más frío</string>
     <string name="state_alarm">[ALARMA]</string>
     <string name="row_delta">Diferencia con el punto 1</string>
-    <string name="delta_on">Activado: los demás puntos muestran también Δ, cuánto más calientes o fríos están que el punto 1. Toca para desactivar.</string>
-    <string name="delta_off">Desactivado. Toca para mostrar en los demás puntos su diferencia con el punto 1.</string>
+    <string name="delta_on">Cada punto después del primero muestra también Δ: cuánto más caliente o más frío está que el punto 1.</string>
+    <string name="delta_off">Cada punto después del primero muestra también Δ: cuánto más caliente o más frío está que el punto 1.</string>
     <string name="row_export_csv">Exportar una captura a CSV</string>
     <string name="export_csv_note">Elige un .pgm: sus temperaturas en °C, una línea por fila de la imagen, se guardan en Download/Kelvinscope para una hoja de cálculo.</string>
     <string name="csv_saved">Tabla guardada · %1$s</string>
@@ -292,24 +291,24 @@
     <string name="reflected_note">Lo que la superficie ve y refleja. En interiores deja la temperatura de la habitación, 22 °C por defecto. Al aire libre bajo cielo abierto es mucho más fría, a menudo bajo cero. Cuanto menor es ε, más influye.</string>
     <string name="card_reflected">refl. %1$s</string>
     <string name="row_line">Línea de medida</string>
-    <string name="line_on">Activada: una línea con Máx, media y Mín a lo largo y un gráfico de perfil bajo la imagen. Arrastra sus extremos. Toca para desactivar.</string>
-    <string name="line_off">Desactivada. Toca para una línea que mide Máx, media y Mín a lo largo de una tubería o un radiador, con gráfico de perfil.</string>
+    <string name="line_on">Una línea con Máx, media y Mín a lo largo, por ejemplo en una tubería o un radiador, y un gráfico de perfil bajo la imagen. Arrastra sus extremos para colocarla.</string>
+    <string name="line_off">Una línea con Máx, media y Mín a lo largo, por ejemplo en una tubería o un radiador, y un gráfico de perfil bajo la imagen. Arrastra sus extremos para colocarla.</string>
     <string name="row_moisture">Riesgo de condensación y moho</string>
-    <string name="moisture_off">Desactivado. Indica la temperatura y la humedad de la habitación, y las superficies lo bastante frías para la humedad se pintan de azul.</string>
+    <string name="moisture_off">Con la temperatura y la humedad de la habitación, pinta de azul las superficies lo bastante frías para la humedad.</string>
     <string name="moisture_on_condensation">Punto de rocío %1$s: las superficies a esa temperatura o menos, donde el agua se condensa, se pintan de azul.</string>
     <string name="moisture_on_mould">Punto de rocío %1$s. Las superficies a %2$s o menos, donde el aire junto a ellas llega al 80 %% y puede crecer moho, se pintan de azul.</string>
     <string name="moisture_air">Aire de la habitación %1$s</string>
     <string name="moisture_rh">Humedad relativa %1$d %%</string>
     <string name="moisture_air_description">Temperatura del aire de la habitación</string>
     <string name="moisture_rh_description">Humedad relativa de la habitación</string>
-    <string name="moisture_mode_condensation">Rocío 100 %</string>
-    <string name="moisture_mode_mould">Moho 80 %</string>
+    <string name="moisture_mode_condensation">Condensación</string>
+    <string name="moisture_mode_mould">Moho</string>
     <string name="card_iso_above">VERDE > %1$s</string>
     <string name="card_iso_below">VERDE &lt; %1$s</string>
     <string name="card_iso_between">VERDE %1$s…%2$s</string>
     <string name="card_moisture">AZUL: %1$d %% HR ≤ %2$s (aire %3$s, %4$d %%)</string>
     <string name="row_insulation">Aislamiento (índice térmico)</string>
-    <string name="insulation_off">Desactivado. Con las temperaturas interior y exterior, las zonas de pared que conservan muy poco calor de la habitación se pintan de magenta. Necesita varios grados de diferencia durante horas.</string>
+    <string name="insulation_off">Pinta de magenta las zonas de pared que conservan muy poco calor de la habitación. Índice térmico: dónde queda la superficie entre el exterior (0 %) y la habitación (100 %). Necesita varios grados de diferencia durante horas.</string>
     <string name="insulation_on">Las superficies de pared por debajo del %1$d %% entre la temperatura exterior y la de la habitación, %2$s o menos, se pintan de magenta.</string>
     <string name="insulation_no_difference">La habitación debe estar al menos 5 °C más caliente que el exterior para que el índice signifique algo.</string>
     <string name="insulation_outside">Exterior %1$s</string>
@@ -321,7 +320,7 @@
         <item quantity="other">Cada %1$d s · %2$d fotogramas. Desactívalo para guardar.</item>
     </plurals>
     <string name="row_timelapse">Time-lapse</string>
-    <string name="timelapse_off">Desactivado. Guarda un fotograma en cada intervalo; al desactivarlo, la serie se guarda como GIF en una sola escala de temperatura, con los datos de cada fotograma.</string>
+    <string name="timelapse_off">Guarda un fotograma en cada intervalo; al desactivarlo, la serie se guarda como GIF en una sola escala de temperatura, con los datos de cada fotograma.</string>
     <string name="timelapse_every">%1$d s</string>
     <string name="timelapse_started">Grabando time-lapse. Elige No en Ajustes para guardarlo.</string>
     <string name="timelapse_saved">Time-lapse guardado · %1$s</string>
@@ -336,10 +335,13 @@
     <string name="language_system">Idioma del sistema</string>
     <string name="field_temp_unit">Unidad de temperatura</string>
     <string name="temp_unit_system">Sistema · %1$s</string>
-    <string name="shift_label">Shift %1$s</string>
+    <string name="shift_label">Transversal %1$s %%</string>
     <string name="shift_description">Alineación transversal de capas, fija para la cámara</string>
     <string name="fov_turn_divider">Girar la línea divisoria</string>
     <string name="timelapse_too_short">Time-lapse no guardado: menos de dos fotogramas</string>
     <string name="step_down_description">Menos</string>
     <string name="step_up_description">Más</string>
+    <string name="hint_drag_spot">Arrastra el punto para moverlo.</string>
+    <string name="hint_drag_area">Arrastra el área para moverla y su punto de esquina para cambiar el tamaño.</string>
+    <string name="hint_drag_line">Arrastra los extremos de la línea para colocarla.</string>
 </resources>

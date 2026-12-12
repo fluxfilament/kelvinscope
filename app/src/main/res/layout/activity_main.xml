@@ -61,6 +61,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
+                android:minHeight="48dp"
                 android:orientation="horizontal">
 
                 <TextView
@@ -70,14 +71,6 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:textColor="@color/ff_muted" />
-
-                <ImageButton
-                    android:id="@+id/sheetClose"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:background="?android:attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/close"
-                    android:src="@drawable/ic_close" />
             </LinearLayout>
 
             <LinearLayout

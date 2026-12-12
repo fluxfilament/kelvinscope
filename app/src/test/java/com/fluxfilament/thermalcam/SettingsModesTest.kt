@@ -190,4 +190,19 @@ class SettingsModesTest {
         assertTrue(a.findViewById<View>(R.id.shutterButton).isEnabled)
         assertTrue(a.findViewById<View>(R.id.lockButton).isEnabled)
     }
+
+    @Test
+    fun theDragHintIsSaidOnceAndThenNever() {
+        val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val hint = a.findViewById<android.widget.TextView>(R.id.dragHint)
+        assertEquals(View.GONE, hint.visibility)
+        FakeCamera.attach(a, ScreenshotTest.scene())
+        assertEquals(View.VISIBLE, hint.visibility)
+        assertEquals(a.getString(R.string.hint_drag_spot), hint.text.toString())
+        assertTrue(prefs().getBoolean("hintDragSpot", false))
+
+        val b = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        FakeCamera.attach(b, ScreenshotTest.scene())
+        assertEquals(View.GONE, b.findViewById<View>(R.id.dragHint).visibility)
+    }
 }

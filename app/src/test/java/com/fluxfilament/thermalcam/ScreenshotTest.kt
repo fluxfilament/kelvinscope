@@ -175,12 +175,28 @@ class ScreenshotTest {
     }
 
     /** Settings scrolled so that the row [id] is at the top. */
-    private fun shootSettingsAt(name: String, id: Int, timelapseOn: Boolean = false) {
+    private fun shootSettingsAt(name: String, id: Int, timelapseOn: Boolean = false, open: Boolean = false) {
         val activity = startWithCamera()
         activity.findViewById<View>(R.id.settingsButton).performClick()
         if (timelapseOn) activity.findViewById<View>(R.id.rowTimelapse).performClick()
         FakeCamera.frame(activity, scene())
         shadowOf(Looper.getMainLooper()).idle()
+        if (open) {
+            // The row's own screen, scrolled to its list of materials.
+            activity.findViewById<View>(id).performClick()
+            FakeCamera.frame(activity, scene())
+            save(draw(activity), "$name-1")
+            shadowOf(Looper.getMainLooper()).idle()
+            var m: View = activity.findViewById(R.id.materialRows)
+            var y = 0
+            while (m.parent !is ScrollView) {
+                y += m.top
+                m = m.parent as View
+            }
+            (m.parent as ScrollView).scrollTo(0, y + m.top - 200)
+            save(draw(activity), "$name-2")
+            return
+        }
         var v: View = activity.findViewById(id)
         var y = 0
         while (v.parent !is ScrollView) {
@@ -225,6 +241,22 @@ class ScreenshotTest {
 
     @Test
     @Config(qualifiers = "en-w400dp-h860dp-port-xhdpi")
+    fun emissivityEnglish() = shootSettingsAt("emissivity-en", R.id.rowEmissivity, open = true)
+
+    @Test
+    @Config(qualifiers = "ru-w400dp-h860dp-port-xhdpi")
+    fun emissivityRussian() = shootSettingsAt("emissivity-ru", R.id.rowEmissivity, open = true)
+
+    @Test
+    @Config(qualifiers = "en-w400dp-h860dp-port-xhdpi")
+    fun dragHintEnglish() {
+        val activity = startWithCamera(hints = true)
+        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.dragHint).visibility)
+        save(draw(activity), "drag-hint-en")
+    }
+
+    @Test
+    @Config(qualifiers = "en-w400dp-h860dp-port-xhdpi")
     fun rangeSheetEnglish() {
         val activity = startWithCamera()
         activity.findViewById<View>(R.id.rangeHighButton).performClick()
@@ -249,7 +281,18 @@ class ScreenshotTest {
         save(draw(activity), name)
     }
 
-    private fun startWithCamera(): MainActivity {
+    /**
+     * The "drag it" hints are marked as seen unless [hints]: shown once on a first
+     * frame, they would otherwise sit over the bottom of every live picture here.
+     */
+    private fun startWithCamera(hints: Boolean = false): MainActivity {
+        if (!hints) {
+            prefs().edit()
+                .putBoolean("hintDragSpot", true)
+                .putBoolean("hintDragArea", true)
+                .putBoolean("hintDragLine", true)
+                .commit()
+        }
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         FakeCamera.attach(activity, scene())
         return activity
