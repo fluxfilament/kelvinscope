@@ -244,13 +244,12 @@
     <string name="field_areas">Области замера</string>
     <string name="areas_note">Прямоугольники на кадре: Max, Min и среднее внутри. Перетащите область, чтобы сдвинуть, а точку в углу — чтобы изменить размер.</string>
     <string name="area_readings">Max %1$s\nСр %2$s\nMin %3$s</string>
-    <string name="areas_off">Выкл</string>
     <string name="state_review">[СНИМОК]</string>
     <string name="row_open_snapshot">Открыть снимок</string>
     <string name="open_snapshot_note">Выберите .pgm из Pictures/Kelvinscope/raw, чтобы измерить его заново: точки, области, палитра и излучательная способность работают на нём. «Назад» возвращает к камере.</string>
     <string name="review_started">Снимок открыт; сохранён с ε %1$s. «Назад» возвращает к камере.</string>
     <string name="review_failed">Не удалось открыть снимок: %1$s</string>
-    <string name="isotherm_off">Выкл. Сдвиньте, чтобы закрашивать зелёным всё выше, ниже или между заданными температурами.</string>
+    <string name="isotherm_off">Выкл. Закрашивает зелёным всё выше, ниже или между заданными температурами.</string>
     <string name="isotherm_on_below">Всё, что холоднее %1$s, закрашено зелёным.</string>
     <string name="isotherm_on_between">Всё от %1$s до %2$s закрашено зелёным.</string>
     <string name="isotherm_mode_above">Выше</string>
@@ -261,7 +260,6 @@
     <string name="alarm_off">Выкл. Сигнал, когда самое горячее место поднимется выше порога или самое холодное опустится ниже.</string>
     <string name="alarm_on_max">Сигнал, пока самое горячее место — %1$s и выше.</string>
     <string name="alarm_on_min">Сигнал, пока самое холодное место — %1$s и ниже.</string>
-    <string name="alarm_mode_off">Выкл</string>
     <string name="alarm_mode_max">Max ≥</string>
     <string name="alarm_mode_min">Min ≤</string>
     <string name="state_alarm">[ТРЕВОГА]</string>
@@ -299,7 +297,6 @@
     <string name="moisture_off">Выкл. Укажите температуру и влажность в комнате — поверхности, достаточно холодные для сырости, закрасятся синим.</string>
     <string name="moisture_on_condensation">Точка росы %1$s: поверхности с этой температурой и ниже, где выпадет конденсат, закрашены синим.</string>
     <string name="moisture_on_mould">Точка росы %1$s. Поверхности при %2$s и ниже, где влажность у поверхности доходит до 80 %% и может расти плесень, закрашены синим.</string>
-    <string name="moisture_mode_off">Выкл</string>
     <string name="moisture_air">Воздух в комнате %1$s</string>
     <string name="moisture_rh">Относительная влажность %1$d %%</string>
     <string name="moisture_air_description">Температура воздуха в комнате</string>
@@ -318,18 +315,17 @@
     <string name="insulation_outside_description">Температура на улице</string>
     <string name="card_insulation">ПУРПУРНЫМ: TI &lt; %1$d %% ≤ %2$s (внутри %3$s, снаружи %4$s)</string>
     <plurals name="timelapse_on">
-        <item quantity="one">Каждые %1$d с · %2$d кадр. Выберите «Выкл», чтобы сохранить.</item>
-        <item quantity="few">Каждые %1$d с · %2$d кадра. Выберите «Выкл», чтобы сохранить.</item>
-        <item quantity="many">Каждые %1$d с · %2$d кадров. Выберите «Выкл», чтобы сохранить.</item>
-        <item quantity="other">Каждые %1$d с · %2$d кадра. Выберите «Выкл», чтобы сохранить.</item>
+        <item quantity="one">Каждые %1$d с · %2$d кадр. Выключите, чтобы сохранить.</item>
+        <item quantity="few">Каждые %1$d с · %2$d кадра. Выключите, чтобы сохранить.</item>
+        <item quantity="many">Каждые %1$d с · %2$d кадров. Выключите, чтобы сохранить.</item>
+        <item quantity="other">Каждые %1$d с · %2$d кадра. Выключите, чтобы сохранить.</item>
     </plurals>
     <string name="row_timelapse">Таймлапс</string>
-    <string name="timelapse_off">Выкл. Выберите интервал, и кадр будет сохраняться с этой частотой; выберите «Выкл», чтобы сохранить серию в GIF на одной шкале, вместе с отсчётами каждого кадра.</string>
-    <string name="timelapse_off_chip">Выкл</string>
+    <string name="timelapse_off">Выкл. Сохраняет кадр с выбранным интервалом; при выключении серия сохраняется в GIF на одной шкале, вместе с отсчётами каждого кадра.</string>
     <string name="timelapse_every">%1$d с</string>
     <string name="timelapse_started">Идёт запись таймлапса. Выберите «Выкл» в настройках, чтобы сохранить.</string>
     <string name="timelapse_saved">Таймлапс сохранён · %1$s</string>
-    <string name="timelapse_full">Достигнут предел кадров: %1$d. Выберите «Выкл», чтобы сохранить.</string>
+    <string name="timelapse_full">Достигнут предел кадров: %1$d. Выключите, чтобы сохранить.</string>
     <string name="timelapse_saving">Сохраняю таймлапс, кадров: %1$d…</string>
     <string name="isotherm_show_green">Зелёным</string>
     <string name="isotherm_show_fusion">Тепло на фото</string>
@@ -344,4 +340,6 @@
     <string name="shift_description">Совмещение слоёв поперёк, постоянное для камеры</string>
     <string name="fov_turn_divider">Повернуть границу</string>
     <string name="timelapse_too_short">Таймлапс не сохранён: меньше двух кадров</string>
+    <string name="step_down_description">Меньше</string>
+    <string name="step_up_description">Больше</string>
 </resources>

@@ -245,13 +245,12 @@
     <string name="field_areas">Áreas de medida</string>
     <string name="areas_note">Rectángulos en la imagen con Máx, Mín y la media en su interior. Arrastra uno para moverlo, o el punto de su esquina para cambiar el tamaño.</string>
     <string name="area_readings">Máx %1$s\nMed %2$s\nMín %3$s</string>
-    <string name="areas_off">No</string>
     <string name="state_review">[CAPTURA]</string>
     <string name="row_open_snapshot">Abrir una captura</string>
     <string name="open_snapshot_note">Elige un .pgm de Pictures/Kelvinscope/raw para volver a medirlo: los puntos, las áreas, la paleta y la emisividad funcionan sobre él. Atrás vuelve a la cámara.</string>
     <string name="review_started">Captura abierta; se guardó con emisividad %1$s. Atrás vuelve a la cámara.</string>
     <string name="review_failed">No se pudo abrir la captura: %1$s</string>
-    <string name="isotherm_off">Desactivada. Desliza para pintar de verde todo lo que esté por encima, por debajo o entre temperaturas.</string>
+    <string name="isotherm_off">Desactivada. Pinta de verde todo lo que esté por encima, por debajo o entre las temperaturas elegidas.</string>
     <string name="isotherm_on_below">Todo lo que está por debajo de %1$s se pinta de verde.</string>
     <string name="isotherm_on_between">Todo lo que está entre %1$s y %2$s se pinta de verde.</string>
     <string name="isotherm_mode_above">Encima</string>
@@ -262,7 +261,6 @@
     <string name="alarm_off">Desactivada. Pita cuando el punto más caliente supera un límite o el más frío baja de él.</string>
     <string name="alarm_on_max">Pita mientras el punto más caliente esté a %1$s o más.</string>
     <string name="alarm_on_min">Pita mientras el punto más frío esté a %1$s o menos.</string>
-    <string name="alarm_mode_off">No</string>
     <string name="alarm_mode_max">Máx ≥</string>
     <string name="alarm_mode_min">Mín ≤</string>
     <string name="state_alarm">[ALARMA]</string>
@@ -300,7 +298,6 @@
     <string name="moisture_off">Desactivado. Indica la temperatura y la humedad de la habitación, y las superficies lo bastante frías para la humedad se pintan de azul.</string>
     <string name="moisture_on_condensation">Punto de rocío %1$s: las superficies a esa temperatura o menos, donde el agua se condensa, se pintan de azul.</string>
     <string name="moisture_on_mould">Punto de rocío %1$s. Las superficies a %2$s o menos, donde el aire junto a ellas llega al 80 %% y puede crecer moho, se pintan de azul.</string>
-    <string name="moisture_mode_off">No</string>
     <string name="moisture_air">Aire de la habitación %1$s</string>
     <string name="moisture_rh">Humedad relativa %1$d %%</string>
     <string name="moisture_air_description">Temperatura del aire de la habitación</string>
@@ -319,17 +316,16 @@
     <string name="insulation_outside_description">Temperatura exterior</string>
     <string name="card_insulation">MAGENTA: TI &lt; %1$d %% ≤ %2$s (dentro %3$s, fuera %4$s)</string>
     <plurals name="timelapse_on">
-        <item quantity="one">Cada %1$d s · %2$d fotograma. Elige No para guardar.</item>
-        <item quantity="many">Cada %1$d s · %2$d fotogramas. Elige No para guardar.</item>
-        <item quantity="other">Cada %1$d s · %2$d fotogramas. Elige No para guardar.</item>
+        <item quantity="one">Cada %1$d s · %2$d fotograma. Desactívalo para guardar.</item>
+        <item quantity="many">Cada %1$d s · %2$d fotogramas. Desactívalo para guardar.</item>
+        <item quantity="other">Cada %1$d s · %2$d fotogramas. Desactívalo para guardar.</item>
     </plurals>
     <string name="row_timelapse">Time-lapse</string>
-    <string name="timelapse_off">Desactivado. Elige un intervalo para guardar un fotograma con esa frecuencia; elige No para guardar la serie como GIF en una sola escala de temperatura, con los datos de cada fotograma.</string>
-    <string name="timelapse_off_chip">No</string>
+    <string name="timelapse_off">Desactivado. Guarda un fotograma en cada intervalo; al desactivarlo, la serie se guarda como GIF en una sola escala de temperatura, con los datos de cada fotograma.</string>
     <string name="timelapse_every">%1$d s</string>
     <string name="timelapse_started">Grabando time-lapse. Elige No en Ajustes para guardarlo.</string>
     <string name="timelapse_saved">Time-lapse guardado · %1$s</string>
-    <string name="timelapse_full">Límite de fotogramas alcanzado: %1$d. Elige No para guardar.</string>
+    <string name="timelapse_full">Límite de fotogramas alcanzado: %1$d. Desactívalo para guardar.</string>
     <string name="timelapse_saving">Guardando el time-lapse, fotogramas: %1$d…</string>
     <string name="isotherm_show_green">En verde</string>
     <string name="isotherm_show_fusion">Calor en foto</string>
@@ -344,4 +340,6 @@
     <string name="shift_description">Alineación transversal de capas, fija para la cámara</string>
     <string name="fov_turn_divider">Girar la línea divisoria</string>
     <string name="timelapse_too_short">Time-lapse no guardado: menos de dos fotogramas</string>
+    <string name="step_down_description">Menos</string>
+    <string name="step_up_description">Más</string>
 </resources>

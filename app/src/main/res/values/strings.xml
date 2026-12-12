@@ -246,13 +246,12 @@
     <string name="field_areas">Measurement areas</string>
     <string name="areas_note">Rectangles on the picture with Max, Min and the average inside. Drag one to move it, its corner dot to resize it.</string>
     <string name="area_readings">Max %1$s\nAvg %2$s\nMin %3$s</string>
-    <string name="areas_off">Off</string>
     <string name="state_review">[SNAPSHOT]</string>
     <string name="row_open_snapshot">Open a snapshot</string>
     <string name="open_snapshot_note">Pick a .pgm from Pictures/Kelvinscope/raw to measure it again: spots, areas, palette and emissivity all work on it. Back returns to the camera.</string>
     <string name="review_started">Snapshot open; it was saved with emissivity %1$s. Back returns to the camera.</string>
     <string name="review_failed">Could not open the snapshot: %1$s</string>
-    <string name="isotherm_off">Off. Slide to paint green everything above, below or between temperatures.</string>
+    <string name="isotherm_off">Off. Paints green everything above, below or between chosen temperatures.</string>
     <string name="isotherm_on_below">Everything below %1$s is painted green.</string>
     <string name="isotherm_on_between">Everything between %1$s and %2$s is painted green.</string>
     <string name="isotherm_mode_above">Above</string>
@@ -263,7 +262,6 @@
     <string name="alarm_off">Off. Beep when the hottest place gets above a limit, or the coldest below one.</string>
     <string name="alarm_on_max">Beeps while the hottest place is at %1$s or above.</string>
     <string name="alarm_on_min">Beeps while the coldest place is at %1$s or below.</string>
-    <string name="alarm_mode_off">Off</string>
     <string name="alarm_mode_max">Max ≥</string>
     <string name="alarm_mode_min">Min ≤</string>
     <string name="state_alarm">[ALARM]</string>
@@ -301,7 +299,6 @@
     <string name="moisture_off">Off. Give the room\'s temperature and humidity, and surfaces cold enough for damp are painted blue.</string>
     <string name="moisture_on_condensation">Dew point %1$s: surfaces at or below it, where water condenses, are painted blue.</string>
     <string name="moisture_on_mould">Dew point %1$s. Surfaces at or below %2$s, where the air at them reaches 80 %% and mould can grow, are painted blue.</string>
-    <string name="moisture_mode_off">Off</string>
     <string name="moisture_air">Room air %1$s</string>
     <string name="moisture_rh">Relative humidity %1$d %%</string>
     <string name="moisture_air_description">Room air temperature</string>
@@ -320,16 +317,15 @@
     <string name="insulation_outside_description">Outdoor temperature</string>
     <string name="card_insulation">MAGENTA: TI &lt; %1$d %% ≤ %2$s (in %3$s, out %4$s)</string>
     <plurals name="timelapse_on">
-        <item quantity="one">Every %1$d s · %2$d frame so far. Choose Off to save.</item>
-        <item quantity="other">Every %1$d s · %2$d frames so far. Choose Off to save.</item>
+        <item quantity="one">Every %1$d s · %2$d frame so far. Turn off to save.</item>
+        <item quantity="other">Every %1$d s · %2$d frames so far. Turn off to save.</item>
     </plurals>
     <string name="row_timelapse">Time-lapse</string>
-    <string name="timelapse_off">Off. Choose an interval to keep a frame that often; choose Off to save the run as a GIF on one temperature scale, with every frame\'s counts.</string>
-    <string name="timelapse_off_chip">Off</string>
+    <string name="timelapse_off">Off. Keeps a frame at each interval; turning it off saves the run as a GIF on one temperature scale, with every frame\'s counts.</string>
     <string name="timelapse_every">%1$d s</string>
     <string name="timelapse_started">Time-lapse recording. Choose Off in Settings to save it.</string>
     <string name="timelapse_saved">Time-lapse saved · %1$s</string>
-    <string name="timelapse_full">Frame limit reached: %1$d. Choose Off to save.</string>
+    <string name="timelapse_full">Frame limit reached: %1$d. Turn off to save.</string>
     <string name="timelapse_saving">Saving the time-lapse, frames: %1$d…</string>
     <string name="isotherm_show_green">Paint green</string>
     <string name="isotherm_show_fusion">Heat on photo</string>
@@ -344,4 +340,6 @@
     <string name="shift_description">Layer alignment across, fixed for the camera</string>
     <string name="fov_turn_divider">Turn the divider</string>
     <string name="timelapse_too_short">Time-lapse not saved: fewer than two frames</string>
+    <string name="step_down_description">Lower</string>
+    <string name="step_up_description">Higher</string>
 </resources>

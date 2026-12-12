@@ -412,27 +412,74 @@
                 android:layout_height="1dp"
                 android:background="@color/ff_border" />
 
-            <TextView
-                style="@style/Ff.RowTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:layout_marginBottom="4dp"
-                android:text="@string/field_areas" />
-
-            <TextView
-                style="@style/Ff.RowSub"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp"
-                android:text="@string/areas_note" />
-
             <LinearLayout
-                android:id="@+id/areaOptions"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingBottom="16dp" />
+                android:orientation="vertical"
+                android:paddingTop="10dp"
+                android:paddingBottom="6dp">
+
+                <LinearLayout
+                    android:id="@+id/rowAreas"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:minHeight="56dp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            style="@style/Ff.RowTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/field_areas" />
+
+                        <TextView
+                            android:id="@+id/areasSummary"
+                            style="@style/Ff.RowSub"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:text="@string/areas_note" />
+                    </LinearLayout>
+
+                    <!-- Shows the state; the row takes the tap, so it is not clickable itself. -->
+                    <Switch
+                        android:id="@+id/areasSwitch"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:clickable="false"
+                        android:focusable="false"
+                        android:importantForAccessibility="no"
+                        android:thumbTint="@color/switch_thumb"
+                        android:trackTint="@color/switch_track" />
+                </LinearLayout>
+
+                <!-- What the mode is set to: shown only while it is on. -->
+                <LinearLayout
+                    android:id="@+id/areaParams"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:id="@+id/areaOptions"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="horizontal"
+                        android:paddingBottom="10dp" />
+                </LinearLayout>
+            </LinearLayout>
 
             <View
                 android:layout_width="match_parent"
@@ -497,25 +544,64 @@
                 android:paddingTop="10dp"
                 android:paddingBottom="14dp">
 
-                <TextView
-                    style="@style/Ff.RowTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/row_timelapse" />
-
-                <TextView
-                    android:id="@+id/timelapseSummary"
-                    style="@style/Ff.RowSub"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp" />
-
                 <LinearLayout
-                    android:id="@+id/timelapseOptions"
+                    android:id="@+id/rowTimelapse"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:orientation="horizontal" />
+                    android:background="?android:attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:minHeight="56dp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            style="@style/Ff.RowTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/row_timelapse" />
+
+                        <TextView
+                            android:id="@+id/timelapseSummary"
+                            style="@style/Ff.RowSub"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp" />
+                    </LinearLayout>
+
+                    <!-- Shows the state; the row takes the tap, so it is not clickable itself. -->
+                    <Switch
+                        android:id="@+id/timelapseSwitch"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:clickable="false"
+                        android:focusable="false"
+                        android:importantForAccessibility="no"
+                        android:thumbTint="@color/switch_thumb"
+                        android:trackTint="@color/switch_track" />
+                </LinearLayout>
+
+                <!-- What the mode is set to: shown only while it is on. -->
+                <LinearLayout
+                    android:id="@+id/timelapseParams"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:id="@+id/timelapseOptions"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="horizontal" />
+                </LinearLayout>
             </LinearLayout>
 
             <View
@@ -594,141 +680,360 @@
                 android:paddingTop="10dp"
                 android:paddingBottom="6dp">
 
-                <TextView
-                    style="@style/Ff.RowTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/row_isotherm" />
-
-                <TextView
-                    android:id="@+id/isothermSummary"
-                    style="@style/Ff.RowSub"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp" />
-
                 <LinearLayout
-                    android:id="@+id/isothermModes"
+                    android:id="@+id/rowIsotherm"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:orientation="horizontal" />
+                    android:background="?android:attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:minHeight="56dp"
+                    android:orientation="horizontal">
 
-                <!-- How the band is shown: painted green, or as heat over the photo. -->
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            style="@style/Ff.RowTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/row_isotherm" />
+
+                        <TextView
+                            android:id="@+id/isothermSummary"
+                            style="@style/Ff.RowSub"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp" />
+                    </LinearLayout>
+
+                    <!-- Shows the state; the row takes the tap, so it is not clickable itself. -->
+                    <Switch
+                        android:id="@+id/isothermSwitch"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:clickable="false"
+                        android:focusable="false"
+                        android:importantForAccessibility="no"
+                        android:thumbTint="@color/switch_thumb"
+                        android:trackTint="@color/switch_track" />
+                </LinearLayout>
+
+                <!-- What the mode is set to: shown only while it is on. -->
                 <LinearLayout
-                    android:id="@+id/isothermShow"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:orientation="horizontal" />
-
-                <SeekBar
-                    android:id="@+id/isothermSeek"
-                    style="@style/Ff.Seek"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:contentDescription="@string/row_isotherm"
-                    android:max="171" />
-
-                <!-- The upper end, shown only for "between". -->
-                <SeekBar
-                    android:id="@+id/isothermSeek2"
-                    style="@style/Ff.Seek"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:contentDescription="@string/isotherm_upper_description"
-                    android:max="170"
-                    android:visibility="gone" />
-            </LinearLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="@color/ff_border" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingTop="10dp"
-                android:paddingBottom="6dp">
-
-                <TextView
-                    style="@style/Ff.RowTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/row_alarm" />
-
-                <TextView
-                    android:id="@+id/alarmSummary"
-                    style="@style/Ff.RowSub"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp" />
-
-                <LinearLayout
-                    android:id="@+id/alarmModes"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:orientation="horizontal" />
-
-                <SeekBar
-                    android:id="@+id/alarmSeek"
-                    style="@style/Ff.Seek"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:contentDescription="@string/row_alarm"
-                    android:max="170" />
-            </LinearLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="@color/ff_border" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingTop="10dp"
-                android:paddingBottom="6dp">
-
-                <TextView
-                    style="@style/Ff.RowTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/row_moisture" />
-
-                <TextView
-                    android:id="@+id/moistureSummary"
-                    style="@style/Ff.RowSub"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp" />
-
-                <LinearLayout
-                    android:id="@+id/moistureModes"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:orientation="horizontal" />
-
-                <LinearLayout
-                    android:id="@+id/moistureInputs"
+                    android:id="@+id/isothermParams"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
 
+                    <LinearLayout
+                        android:id="@+id/isothermModes"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="horizontal" />
+
+                    <!-- How the band is shown: painted green, or as heat over the photo. -->
+                    <LinearLayout
+                        android:id="@+id/isothermShow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal" />
+
+                    <SeekBar
+                        android:id="@+id/isothermSeek"
+                        style="@style/Ff.Seek"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:contentDescription="@string/row_isotherm"
+                        android:max="170" />
+
+                    <!-- The upper end, shown only for "between". -->
+                    <SeekBar
+                        android:id="@+id/isothermSeek2"
+                        style="@style/Ff.Seek"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:contentDescription="@string/isotherm_upper_description"
+                        android:max="170"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/ff_border" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingTop="10dp"
+                android:paddingBottom="6dp">
+
+                <LinearLayout
+                    android:id="@+id/rowAlarm"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:minHeight="56dp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            style="@style/Ff.RowTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/row_alarm" />
+
+                        <TextView
+                            android:id="@+id/alarmSummary"
+                            style="@style/Ff.RowSub"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp" />
+                    </LinearLayout>
+
+                    <!-- Shows the state; the row takes the tap, so it is not clickable itself. -->
+                    <Switch
+                        android:id="@+id/alarmSwitch"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:clickable="false"
+                        android:focusable="false"
+                        android:importantForAccessibility="no"
+                        android:thumbTint="@color/switch_thumb"
+                        android:trackTint="@color/switch_track" />
+                </LinearLayout>
+
+                <!-- What the mode is set to: shown only while it is on. -->
+                <LinearLayout
+                    android:id="@+id/alarmParams"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:id="@+id/alarmModes"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="horizontal" />
+
+                    <SeekBar
+                        android:id="@+id/alarmSeek"
+                        style="@style/Ff.Seek"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:contentDescription="@string/row_alarm"
+                        android:max="170" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/ff_border" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingTop="10dp"
+                android:paddingBottom="6dp">
+
+                <LinearLayout
+                    android:id="@+id/rowMoisture"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:minHeight="56dp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            style="@style/Ff.RowTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/row_moisture" />
+
+                        <TextView
+                            android:id="@+id/moistureSummary"
+                            style="@style/Ff.RowSub"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp" />
+                    </LinearLayout>
+
+                    <!-- Shows the state; the row takes the tap, so it is not clickable itself. -->
+                    <Switch
+                        android:id="@+id/moistureSwitch"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:clickable="false"
+                        android:focusable="false"
+                        android:importantForAccessibility="no"
+                        android:thumbTint="@color/switch_thumb"
+                        android:trackTint="@color/switch_track" />
+                </LinearLayout>
+
+                <!-- What the mode is set to: shown only while it is on. -->
+                <LinearLayout
+                    android:id="@+id/moistureParams"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:id="@+id/moistureModes"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="horizontal" />
+
+                    <LinearLayout
+                        android:id="@+id/moistureInputs"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/moistureAirLabel"
+                            style="@style/Ff.RowSub"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp" />
+
+                        <SeekBar
+                            android:id="@+id/moistureAirSeek"
+                            style="@style/Ff.Seek"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:contentDescription="@string/moisture_air_description"
+                            android:max="50" />
+
+                        <TextView
+                            android:id="@+id/moistureRhLabel"
+                            style="@style/Ff.RowSub"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content" />
+
+                        <SeekBar
+                            android:id="@+id/moistureRhSeek"
+                            style="@style/Ff.Seek"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:contentDescription="@string/moisture_rh_description"
+                            android:max="90" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/ff_border" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingTop="10dp"
+                android:paddingBottom="6dp">
+
+                <LinearLayout
+                    android:id="@+id/rowInsulation"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:minHeight="56dp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            style="@style/Ff.RowTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/row_insulation" />
+
+                        <TextView
+                            android:id="@+id/insulationSummary"
+                            style="@style/Ff.RowSub"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp" />
+                    </LinearLayout>
+
+                    <!-- Shows the state; the row takes the tap, so it is not clickable itself. -->
+                    <Switch
+                        android:id="@+id/insulationSwitch"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:clickable="false"
+                        android:focusable="false"
+                        android:importantForAccessibility="no"
+                        android:thumbTint="@color/switch_thumb"
+                        android:trackTint="@color/switch_track" />
+                </LinearLayout>
+
+                <!-- What the mode is set to: shown only while it is on. -->
+                <LinearLayout
+                    android:id="@+id/insulationParams"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:id="@+id/insulationModes"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="horizontal" />
+
                     <TextView
-                        android:id="@+id/moistureAirLabel"
+                        android:id="@+id/insulationAirLabel"
                         style="@style/Ff.RowSub"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp" />
 
+                    <!-- The same room air as above; shown here only while the damp check is off. -->
                     <SeekBar
-                        android:id="@+id/moistureAirSeek"
+                        android:id="@+id/insulationAirSeek"
                         style="@style/Ff.Seek"
                         android:layout_width="match_parent"
                         android:layout_height="48dp"
@@ -736,55 +1041,20 @@
                         android:max="50" />
 
                     <TextView
-                        android:id="@+id/moistureRhLabel"
+                        android:id="@+id/insulationOutsideLabel"
                         style="@style/Ff.RowSub"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content" />
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp" />
 
                     <SeekBar
-                        android:id="@+id/moistureRhSeek"
+                        android:id="@+id/insulationOutsideSeek"
                         style="@style/Ff.Seek"
                         android:layout_width="match_parent"
                         android:layout_height="48dp"
-                        android:contentDescription="@string/moisture_rh_description"
-                        android:max="90" />
+                        android:contentDescription="@string/insulation_outside_description"
+                        android:max="50" />
                 </LinearLayout>
-
-                <TextView
-                    style="@style/Ff.RowTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="@string/row_insulation" />
-
-                <TextView
-                    android:id="@+id/insulationSummary"
-                    style="@style/Ff.RowSub"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp" />
-
-                <LinearLayout
-                    android:id="@+id/insulationModes"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:orientation="horizontal" />
-
-                <TextView
-                    android:id="@+id/insulationOutsideLabel"
-                    style="@style/Ff.RowSub"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp" />
-
-                <SeekBar
-                    android:id="@+id/insulationOutsideSeek"
-                    style="@style/Ff.Seek"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:contentDescription="@string/insulation_outside_description"
-                    android:max="50" />
             </LinearLayout>
 
             <View

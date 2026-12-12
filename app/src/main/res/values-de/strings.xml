@@ -244,13 +244,12 @@
     <string name="field_areas">Messbereiche</string>
     <string name="areas_note">Rechtecke im Bild mit Max, Min und Mittelwert darin. Zum Verschieben ziehen, zum Ändern der Größe den Punkt in der Ecke ziehen.</string>
     <string name="area_readings">Max %1$s\nMittel %2$s\nMin %3$s</string>
-    <string name="areas_off">Aus</string>
     <string name="state_review">[AUFNAHME]</string>
     <string name="row_open_snapshot">Aufnahme öffnen</string>
     <string name="open_snapshot_note">Eine .pgm aus Pictures/Kelvinscope/raw wählen, um sie erneut zu messen: Messpunkte, Bereiche, Palette und Emissionsgrad funktionieren darauf. Zurück kehrt zur Kamera zurück.</string>
     <string name="review_started">Aufnahme geöffnet; gespeichert mit Emissionsgrad %1$s. Zurück kehrt zur Kamera zurück.</string>
     <string name="review_failed">Aufnahme konnte nicht geöffnet werden: %1$s</string>
-    <string name="isotherm_off">Aus. Schieben, um alles über, unter oder zwischen Temperaturen grün zu färben.</string>
+    <string name="isotherm_off">Aus. Färbt alles über, unter oder zwischen gewählten Temperaturen grün.</string>
     <string name="isotherm_on_below">Alles unter %1$s wird grün gefärbt.</string>
     <string name="isotherm_on_between">Alles zwischen %1$s und %2$s wird grün gefärbt.</string>
     <string name="isotherm_mode_above">Über</string>
@@ -261,7 +260,6 @@
     <string name="alarm_off">Aus. Signalton, wenn die heißeste Stelle über eine Grenze steigt oder die kälteste darunter fällt.</string>
     <string name="alarm_on_max">Signalton, solange die heißeste Stelle %1$s oder mehr hat.</string>
     <string name="alarm_on_min">Signalton, solange die kälteste Stelle %1$s oder weniger hat.</string>
-    <string name="alarm_mode_off">Aus</string>
     <string name="alarm_mode_max">Max ≥</string>
     <string name="alarm_mode_min">Min ≤</string>
     <string name="state_alarm">[ALARM]</string>
@@ -299,7 +297,6 @@
     <string name="moisture_off">Aus. Raumtemperatur und Luftfeuchte angeben, dann werden Flächen, die kalt genug für Feuchte sind, blau gefärbt.</string>
     <string name="moisture_on_condensation">Taupunkt %1$s: Flächen auf oder unter ihm, an denen Wasser kondensiert, sind blau gefärbt.</string>
     <string name="moisture_on_mould">Taupunkt %1$s. Flächen bei %2$s oder darunter, an denen die Luft 80 %% erreicht und Schimmel wachsen kann, sind blau gefärbt.</string>
-    <string name="moisture_mode_off">Aus</string>
     <string name="moisture_air">Raumluft %1$s</string>
     <string name="moisture_rh">Relative Luftfeuchte %1$d %%</string>
     <string name="moisture_air_description">Raumlufttemperatur</string>
@@ -318,16 +315,15 @@
     <string name="insulation_outside_description">Außentemperatur</string>
     <string name="card_insulation">MAGENTA: TI &lt; %1$d %% ≤ %2$s (innen %3$s, außen %4$s)</string>
     <plurals name="timelapse_on">
-        <item quantity="one">Alle %1$d s · bisher %2$d Bild. Aus wählen zum Speichern.</item>
-        <item quantity="other">Alle %1$d s · bisher %2$d Bilder. Aus wählen zum Speichern.</item>
+        <item quantity="one">Alle %1$d s · bisher %2$d Bild. Zum Speichern ausschalten.</item>
+        <item quantity="other">Alle %1$d s · bisher %2$d Bilder. Zum Speichern ausschalten.</item>
     </plurals>
     <string name="row_timelapse">Zeitraffer</string>
-    <string name="timelapse_off">Aus. Ein Intervall wählen, um so oft ein Bild zu behalten; Aus wählen, um die Serie als GIF auf einer Temperaturskala zu speichern, mit den Rohdaten jedes Bildes.</string>
-    <string name="timelapse_off_chip">Aus</string>
+    <string name="timelapse_off">Aus. Behält in jedem Intervall ein Bild; beim Ausschalten wird die Serie als GIF auf einer Temperaturskala gespeichert, mit den Rohdaten jedes Bildes.</string>
     <string name="timelapse_every">%1$d s</string>
     <string name="timelapse_started">Zeitraffer läuft. In den Einstellungen Aus wählen, um zu speichern.</string>
     <string name="timelapse_saved">Zeitraffer gespeichert · %1$s</string>
-    <string name="timelapse_full">Bildgrenze erreicht: %1$d. Aus wählen zum Speichern.</string>
+    <string name="timelapse_full">Bildgrenze erreicht: %1$d. Zum Speichern ausschalten.</string>
     <string name="timelapse_saving">Speichere den Zeitraffer, Bilder: %1$d…</string>
     <string name="isotherm_show_green">Grün färben</string>
     <string name="isotherm_show_fusion">Wärme auf Foto</string>
@@ -342,4 +338,6 @@
     <string name="shift_description">Ebenenausrichtung quer dazu, fest für die Kamera</string>
     <string name="fov_turn_divider">Trennlinie drehen</string>
     <string name="timelapse_too_short">Zeitraffer nicht gespeichert: weniger als zwei Bilder</string>
+    <string name="step_down_description">Weniger</string>
+    <string name="step_up_description">Mehr</string>
 </resources>

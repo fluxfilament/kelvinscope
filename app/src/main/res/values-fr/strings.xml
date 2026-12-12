@@ -245,13 +245,12 @@
     <string name="field_areas">Zones de mesure</string>
     <string name="areas_note">Des rectangles sur l\'image avec Max, Min et la moyenne à l\'intérieur. Faites glisser une zone pour la déplacer, et le point dans son coin pour la redimensionner.</string>
     <string name="area_readings">Max %1$s\nMoy %2$s\nMin %3$s</string>
-    <string name="areas_off">Non</string>
     <string name="state_review">[CAPTURE]</string>
     <string name="row_open_snapshot">Ouvrir une capture</string>
     <string name="open_snapshot_note">Choisissez un .pgm dans Pictures/Kelvinscope/raw pour le mesurer à nouveau : points, zones, palette et émissivité fonctionnent dessus. Retour revient à la caméra.</string>
     <string name="review_started">Capture ouverte ; enregistrée avec une émissivité de %1$s. Retour revient à la caméra.</string>
     <string name="review_failed">Impossible d\'ouvrir la capture : %1$s</string>
-    <string name="isotherm_off">Désactivée. Faites glisser pour colorer en vert tout ce qui est au-dessus, en dessous ou entre des températures.</string>
+    <string name="isotherm_off">Désactivée. Colore en vert tout ce qui est au-dessus, en dessous ou entre les températures choisies.</string>
     <string name="isotherm_on_below">Tout ce qui est en dessous de %1$s est coloré en vert.</string>
     <string name="isotherm_on_between">Tout ce qui est entre %1$s et %2$s est coloré en vert.</string>
     <string name="isotherm_mode_above">Au-dessus</string>
@@ -262,7 +261,6 @@
     <string name="alarm_off">Désactivée. Bip quand le point le plus chaud dépasse une limite, ou que le plus froid passe en dessous.</string>
     <string name="alarm_on_max">Bip tant que le point le plus chaud est à %1$s ou plus.</string>
     <string name="alarm_on_min">Bip tant que le point le plus froid est à %1$s ou moins.</string>
-    <string name="alarm_mode_off">Non</string>
     <string name="alarm_mode_max">Max ≥</string>
     <string name="alarm_mode_min">Min ≤</string>
     <string name="state_alarm">[ALARME]</string>
@@ -300,7 +298,6 @@
     <string name="moisture_off">Désactivé. Indiquez la température et l\'humidité de la pièce : les surfaces assez froides pour l\'humidité sont colorées en bleu.</string>
     <string name="moisture_on_condensation">Point de rosée %1$s : les surfaces à cette température ou en dessous, où l\'eau se condense, sont colorées en bleu.</string>
     <string name="moisture_on_mould">Point de rosée %1$s. Les surfaces à %2$s ou moins, où l\'air à leur contact atteint 80 %% et où la moisissure peut se développer, sont colorées en bleu.</string>
-    <string name="moisture_mode_off">Non</string>
     <string name="moisture_air">Air de la pièce %1$s</string>
     <string name="moisture_rh">Humidité relative %1$d %%</string>
     <string name="moisture_air_description">Température de l\'air de la pièce</string>
@@ -319,17 +316,16 @@
     <string name="insulation_outside_description">Température extérieure</string>
     <string name="card_insulation">MAGENTA : TI &lt; %1$d %% ≤ %2$s (int. %3$s, ext. %4$s)</string>
     <plurals name="timelapse_on">
-        <item quantity="one">Toutes les %1$d s · %2$d image. Choisissez Non pour enregistrer.</item>
-        <item quantity="many">Toutes les %1$d s · %2$d images. Choisissez Non pour enregistrer.</item>
-        <item quantity="other">Toutes les %1$d s · %2$d images. Choisissez Non pour enregistrer.</item>
+        <item quantity="one">Toutes les %1$d s · %2$d image. Désactivez pour enregistrer.</item>
+        <item quantity="many">Toutes les %1$d s · %2$d images. Désactivez pour enregistrer.</item>
+        <item quantity="other">Toutes les %1$d s · %2$d images. Désactivez pour enregistrer.</item>
     </plurals>
     <string name="row_timelapse">Time-lapse</string>
-    <string name="timelapse_off">Désactivé. Choisissez un intervalle pour garder une image à ce rythme ; choisissez Non pour enregistrer la série en GIF sur une seule échelle, avec les données de chaque image.</string>
-    <string name="timelapse_off_chip">Non</string>
+    <string name="timelapse_off">Désactivé. Garde une image à chaque intervalle ; à l\'arrêt, la série est enregistrée en GIF sur une seule échelle, avec les données de chaque image.</string>
     <string name="timelapse_every">%1$d s</string>
     <string name="timelapse_started">Time-lapse en cours. Choisissez Non dans les Réglages pour l\'enregistrer.</string>
     <string name="timelapse_saved">Time-lapse enregistré · %1$s</string>
-    <string name="timelapse_full">Limite d\'images atteinte : %1$d. Choisissez Non pour enregistrer.</string>
+    <string name="timelapse_full">Limite d\'images atteinte : %1$d. Désactivez pour enregistrer.</string>
     <string name="timelapse_saving">Enregistrement du time-lapse, images : %1$d…</string>
     <string name="isotherm_show_green">En vert</string>
     <string name="isotherm_show_fusion">Chaleur sur photo</string>
@@ -344,4 +340,6 @@
     <string name="shift_description">Alignement transversal des calques, fixe pour la caméra</string>
     <string name="fov_turn_divider">Tourner la ligne de séparation</string>
     <string name="timelapse_too_short">Time-lapse non enregistré : moins de deux images</string>
+    <string name="step_down_description">Moins</string>
+    <string name="step_up_description">Plus</string>
 </resources>

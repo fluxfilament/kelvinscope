@@ -21,6 +21,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
+import android.widget.ScrollView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -160,6 +161,83 @@ class ScreenshotTest {
     }
 
     private var lastLive: MainActivity? = null
+
+    /** All six modes as settings from before the switches kept them: every one on. */
+    private fun modesOnTheOldWay() {
+        prefs().edit()
+            .putInt("areaCount", 2)
+            .putInt("isothermC", 40)
+            .putString("isothermMode", "BETWEEN")
+            .putString("alarmMode", "MAX_ABOVE")
+            .putInt("moistureLimit", 80)
+            .putInt("insulationIndex", 70)
+            .commit()
+    }
+
+    /** Settings scrolled so that the row [id] is at the top. */
+    private fun shootSettingsAt(name: String, id: Int, timelapseOn: Boolean = false) {
+        val activity = startWithCamera()
+        activity.findViewById<View>(R.id.settingsButton).performClick()
+        if (timelapseOn) activity.findViewById<View>(R.id.rowTimelapse).performClick()
+        FakeCamera.frame(activity, scene())
+        shadowOf(Looper.getMainLooper()).idle()
+        var v: View = activity.findViewById(id)
+        var y = 0
+        while (v.parent !is ScrollView) {
+            y += v.top
+            v = v.parent as View
+        }
+        (v.parent as ScrollView).scrollTo(0, y + v.top)
+        save(draw(activity), name)
+    }
+
+    @Test
+    @Config(qualifiers = "en-w400dp-h860dp-port-xhdpi")
+    fun modesOffEnglish() {
+        shootSettingsAt("modes-off-1-en", R.id.rowAreas)
+        shootSettingsAt("modes-off-2-en", R.id.rowIsotherm)
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w400dp-h860dp-port-xhdpi")
+    fun modesOffRussian() {
+        shootSettingsAt("modes-off-1-ru", R.id.rowAreas)
+        shootSettingsAt("modes-off-2-ru", R.id.rowIsotherm)
+    }
+
+    @Test
+    @Config(qualifiers = "en-w400dp-h860dp-port-xhdpi")
+    fun modesOnEnglish() {
+        modesOnTheOldWay()
+        shootSettingsAt("modes-on-1-en", R.id.rowAreas, timelapseOn = true)
+        shootSettingsAt("modes-on-2-en", R.id.rowIsotherm)
+        shootSettingsAt("modes-on-3-en", R.id.rowMoisture)
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w400dp-h860dp-port-xhdpi")
+    fun modesOnRussian() {
+        modesOnTheOldWay()
+        shootSettingsAt("modes-on-1-ru", R.id.rowAreas, timelapseOn = true)
+        shootSettingsAt("modes-on-2-ru", R.id.rowIsotherm)
+        shootSettingsAt("modes-on-3-ru", R.id.rowMoisture)
+    }
+
+    @Test
+    @Config(qualifiers = "en-w400dp-h860dp-port-xhdpi")
+    fun rangeSheetEnglish() {
+        val activity = startWithCamera()
+        activity.findViewById<View>(R.id.rangeHighButton).performClick()
+        save(draw(activity), "range-sheet-en")
+    }
+
+    @Test
+    @Config(qualifiers = "en-w400dp-h860dp-port-xhdpi")
+    fun noCameraEnglish() {
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        assertFalse("the shutter works without a frame", activity.findViewById<View>(R.id.shutterButton).isEnabled)
+        save(draw(activity), "no-camera-en")
+    }
 
     /** Settings, then the row [row] leads to if there is one, with frames coming in. */
     private fun shootScreen(name: String, row: Int? = null) {

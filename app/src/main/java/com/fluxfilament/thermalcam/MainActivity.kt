@@ -134,9 +134,28 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         const val INSULATION_OUT_FROM_C = -30
         const val PREF_THEME = "theme"
         const val PREF_AREAS = "areaCount"
+
+        // Each mode's switch, apart from what it is set to (see ModeState). Absent in
+        // settings saved before the switches, which ModeState.read still understands.
+        const val PREF_ISOTHERM_ON = "isothermOn"
+        const val PREF_ALARM_ON = "alarmOn"
+        const val PREF_MOISTURE_ON = "moistureOn"
+        const val PREF_INSULATION_ON = "insulationOn"
+        const val PREF_AREAS_ON = "areasOn"
+        const val PREF_TIMELAPSE_INTERVAL = "timelapseInterval"
+
+        /** What each mode is set to the first time it is turned on. */
+        const val DEFAULT_ISOTHERM_C = 40
+        const val DEFAULT_MOISTURE_LIMIT = 100
+        const val DEFAULT_INSULATION_INDEX = 70
+        const val DEFAULT_AREAS = 1
+        const val DEFAULT_TIMELAPSE_MS = 5000L
         const val REQUEST_COUNTS = 42
         const val REQUEST_CSV = 43
         const val REVIEW_REFRESH_MS = 120L
+
+        /** How fast a held - or + keeps stepping. */
+        const val STEP_REPEAT_MS = 70L
         const val STATE_IN_SETTINGS = "inSettings"
         const val THEME_DARK = "dark"
         const val THEME_LIGHT = "light"
@@ -279,8 +298,12 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     private lateinit var areaOptions: LinearLayout
     private val measureAreas = MeasureAreas()
 
+    /** The isotherm's switch, and the threshold it keeps while off. */
+    private var isothermOn = false
+    private var isothermAt = DEFAULT_ISOTHERM_C
+
     /** The isotherm threshold in degrees, or null when off. */
-    private var isothermC: Int? = null
+    private val isothermC: Int? get() = if (isothermOn) isothermAt else null
     private var isothermMode = IsothermMode.ABOVE
 
     /** The other end of the band, for [IsothermMode.BETWEEN]. */
@@ -292,14 +315,22 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     private lateinit var alarmModes: LinearLayout
     private lateinit var alarmSeek: SeekBar
     private val alarm = TemperatureAlarm()
+
+    /** The alarm's switch, and which end it watches while off; [alarm] gets OFF then. */
+    private var alarmOn = false
+    private var alarmChoice = TemperatureAlarm.Mode.MAX_ABOVE
     private lateinit var moistureSummary: TextView
     private lateinit var moistureModes: LinearLayout
     private lateinit var moistureInputs: View
     private lateinit var moistureAirLabel: TextView
     private lateinit var moistureRhLabel: TextView
 
+    /** The damp check's switch, and its limit while off: 100 condensation, 80 mould. */
+    private var moistureOn = false
+    private var moistureChoice = DEFAULT_MOISTURE_LIMIT
+
     /** Surface humidity limit in percent: 0 off, 100 condensation, 80 mould. */
-    private var moistureLimit = 0
+    private val moistureLimit: Int get() = if (moistureOn) moistureChoice else 0
     private var moistureAirC = 20
     private var moistureRh = 50
     private lateinit var insulationSummary: TextView
@@ -307,8 +338,14 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     private lateinit var insulationOutsideLabel: TextView
     private lateinit var insulationOutsideSeek: SeekBar
 
+    /** The insulation check's switch, and its thermal index limit while off. */
+    private var insulationOn = false
+    private var insulationChoice = DEFAULT_INSULATION_INDEX
+
     /** Thermal index limit in percent, 0 when off. */
-    private var insulationIndex = 0
+    private val insulationIndex: Int get() = if (insulationOn) insulationChoice else 0
+    private lateinit var insulationAirLabel: TextView
+    private lateinit var insulationAirSeek: SeekBar
     private var outsideC = -5
 
     /** Made on first use and kept: creating one per beep is slow and can fail. */
@@ -321,6 +358,17 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     @Volatile
     private var timelapse: Timelapse? = null
     private var timelapseStartedAt: Date? = null
+
+    /** The interval the next time-lapse runs at, kept while none is recording. */
+    private var timelapseInterval = DEFAULT_TIMELAPSE_MS
+
+    /** Measurement areas: the switch, and how many there are while it is on. */
+    private var areasOn = false
+    private var areasChoice = DEFAULT_AREAS
+
+    /** A frame has reached the screen, so there is something to save. */
+    @Volatile
+    private var sawFrame = false
 
     /** The log's recent run for the on-screen graph, and the last copy taken of it. */
     private val trendBuffer = TrendBuffer()
@@ -613,7 +661,15 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         buildThemeOptions()
         buildTempUnitOptions()
         applyTempUnit()
-        measureAreas.setCount(prefs.getInt(PREF_AREAS, 0))
+        ModeState.read(flag(PREF_AREAS_ON), prefs.getInt(PREF_AREAS, 0), 0, DEFAULT_AREAS).let {
+            areasOn = it.on
+            areasChoice = it.choice
+        }
+        findViewById<View>(R.id.rowAreas).setOnClickListener {
+            areasOn = !areasOn
+            prefs.edit().putBoolean(PREF_AREAS_ON, areasOn).putInt(PREF_AREAS, areasChoice).apply()
+            buildAreaOptions()
+        }
         buildAreaOptions()
         buildPresetRows()
         buildMaterialRows()
@@ -717,6 +773,8 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         insulationModes = findViewById(R.id.insulationModes)
         insulationOutsideLabel = findViewById(R.id.insulationOutsideLabel)
         insulationOutsideSeek = findViewById(R.id.insulationOutsideSeek)
+        insulationAirLabel = findViewById(R.id.insulationAirLabel)
+        insulationAirSeek = findViewById(R.id.insulationAirSeek)
         themeOptions = findViewById(R.id.themeOptions)
         tempUnitOptions = findViewById(R.id.tempUnitOptions)
         paletteStrip = findViewById(R.id.paletteStrip)
@@ -857,34 +915,51 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         findViewById<View>(R.id.rowEmissivity).setOnClickListener { go(Screen.EMISSIVITY) }
         showExtremes = prefs.getBoolean(PREF_EXTREMES, false)
         refreshExtremesSummary()
-        isothermC = if (prefs.contains(PREF_ISOTHERM)) prefs.getInt(PREF_ISOTHERM, 0) else null
+        val savedIsotherm = if (prefs.contains(PREF_ISOTHERM)) prefs.getInt(PREF_ISOTHERM, 0) else null
+        ModeState.read<Int>(flag(PREF_ISOTHERM_ON), savedIsotherm, null, DEFAULT_ISOTHERM_C).let {
+            isothermOn = it.on
+            isothermAt = it.choice
+        }
         findViewById<SeekBar>(R.id.isothermSeek).apply {
-            progress = isothermC?.let { it - ISOTHERM_FROM_C + 1 } ?: 0
-            setOnSeekBarChangeListener(seekListener({ p ->
-                isothermC = if (p == 0) null else ISOTHERM_FROM_C + p - 1
+            progress = isothermAt - ISOTHERM_FROM_C
+            steppable(this, seekListener({ p ->
+                isothermAt = ISOTHERM_FROM_C + p
                 applyIsotherm()
-            }, {
-                val c = isothermC
-                prefs.edit().apply { if (c == null) remove(PREF_ISOTHERM) else putInt(PREF_ISOTHERM, c) }.apply()
-            }))
+            }, { prefs.edit().putInt(PREF_ISOTHERM, isothermAt).apply() }))
+        }
+        findViewById<View>(R.id.rowIsotherm).setOnClickListener {
+            isothermOn = !isothermOn
+            prefs.edit().putBoolean(PREF_ISOTHERM_ON, isothermOn).putInt(PREF_ISOTHERM, isothermAt).apply()
+            applyIsotherm()
         }
         isothermMode = prefs.getString(PREF_ISOTHERM_MODE, null)
             ?.let { saved -> IsothermMode.entries.firstOrNull { it.name == saved } } ?: IsothermMode.ABOVE
         isothermC2 = prefs.getInt(PREF_ISOTHERM_2, 60)
         isothermSeek2.progress = isothermC2 - ISOTHERM_FROM_C
-        isothermSeek2.setOnSeekBarChangeListener(seekListener({ p ->
+        steppable(isothermSeek2, seekListener({ p ->
             isothermC2 = ISOTHERM_FROM_C + p
             applyIsotherm()
         }, { prefs.edit().putInt(PREF_ISOTHERM_2, isothermC2).apply() }))
         renderer.fusion = prefs.getBoolean(PREF_FUSION, false)
         buildIsothermModes()
         applyIsotherm()
-        alarm.mode = prefs.getString(PREF_ALARM_MODE, null)
+        val savedAlarm = prefs.getString(PREF_ALARM_MODE, null)
             ?.let { saved -> TemperatureAlarm.Mode.entries.firstOrNull { it.name == saved } }
-            ?: TemperatureAlarm.Mode.OFF
+        ModeState.read(flag(PREF_ALARM_ON), savedAlarm, TemperatureAlarm.Mode.OFF, TemperatureAlarm.Mode.MAX_ABOVE).let {
+            alarmOn = it.on
+            alarmChoice = it.choice
+        }
+        alarm.mode = if (alarmOn) alarmChoice else TemperatureAlarm.Mode.OFF
+        findViewById<View>(R.id.rowAlarm).setOnClickListener {
+            alarmOn = !alarmOn
+            alarm.mode = if (alarmOn) alarmChoice else TemperatureAlarm.Mode.OFF
+            prefs.edit().putBoolean(PREF_ALARM_ON, alarmOn).putString(PREF_ALARM_MODE, alarmChoice.name).apply()
+            buildAlarmModes()
+            refreshTopBar()
+        }
         alarm.limitC = prefs.getInt(PREF_ALARM_C, 60).toDouble()
         alarmSeek.progress = alarm.limitC.toInt() - ISOTHERM_FROM_C
-        alarmSeek.setOnSeekBarChangeListener(seekListener({ p ->
+        steppable(alarmSeek, seekListener({ p ->
             alarm.limitC = (ISOTHERM_FROM_C + p).toDouble()
             refreshAlarmSummary()
         }, { prefs.edit().putInt(PREF_ALARM_C, alarm.limitC.toInt()).apply() }))
@@ -892,6 +967,8 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         setUpMoisture()
         refreshSpotLogSummary()
         findViewById<View>(R.id.rowSpotLog).setOnClickListener { toggleSpotLog() }
+        timelapseInterval = prefs.getLong(PREF_TIMELAPSE_INTERVAL, DEFAULT_TIMELAPSE_MS)
+        findViewById<View>(R.id.rowTimelapse).setOnClickListener { toggleTimelapse() }
         buildTimelapseOptions()
         findViewById<View>(R.id.rowOpenSnapshot).setOnClickListener { pickCounts() }
         findViewById<View>(R.id.rowExportCsv).setOnClickListener { pickCounts(REQUEST_CSV) }
@@ -1044,6 +1121,10 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         }
         stateStamp.setText(state)
         refreshEmptyHint()
+        // Nothing to save and no window to pin until a frame has arrived.
+        val hasFrame = sawFrame || review != null || camera.lastFrame != null
+        setEnabled(findViewById(R.id.shutterButton), hasFrame)
+        setEnabled(lockButton, hasFrame)
         stateStamp.setBackgroundResource(stamp)
         stateStamp.setTextColor(getColor(colour))
 
@@ -1159,7 +1240,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         findViewById<View>(R.id.sheetScrim).setOnClickListener { closeSheet() }
         findViewById<View>(R.id.sheetClose).setOnClickListener { closeSheet() }
         findViewById<View>(R.id.sheetDone).setOnClickListener { closeSheet() }
-        sheetSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+        steppable(sheetSeek, object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
                 if (!fromUser) return
                 // Moving an end is what pins the scale: the user has just said which
@@ -1307,7 +1388,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         val saved = prefs.getFloat(PREF_EMISSIVITY, planck.emissivity.toFloat()).toDouble()
         applyEmissivity(saved)
         emissivitySeek.progress = (saved * 100).roundToInt()
-        emissivitySeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+        steppable(emissivitySeek, object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
                 applyEmissivity(progress / 100.0)
             }
@@ -1583,7 +1664,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         planck = planck.copy(reflectedTemperature = saved + 273.15)
         reflectedSeek.progress = saved - REFLECTED_FROM_C
         updateReflectedLabel()
-        reflectedSeek.setOnSeekBarChangeListener(seekListener({ p ->
+        steppable(reflectedSeek, seekListener({ p ->
             planck = planck.copy(reflectedTemperature = (REFLECTED_FROM_C + p) + 273.15)
             updateReflectedLabel()
             applyRange()
@@ -1763,10 +1844,12 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
 
     private fun buildAreaOptions() {
         areaOptions.removeAllViews()
-        for (n in 0..MeasureAreas.MAX) {
-            val selected = measureAreas.count == n
+        measureAreas.setCount(if (areasOn) areasChoice else 0)
+        showMode(R.id.areasSwitch, R.id.areaParams, areasOn)
+        for (n in 1..MeasureAreas.MAX) {
+            val selected = areasChoice == n
             val option = TextView(this, null, 0, R.style.Ff_Mono).apply {
-                text = if (n == 0) getString(R.string.areas_off) else n.toString()
+                text = n.toString()
                 textSize = 12f
                 letterSpacing = 0.06f
                 gravity = Gravity.CENTER
@@ -1775,7 +1858,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
                 if (selected) setTextColor(getColor(R.color.ff_accent))
                 isClickable = true
                 setOnClickListener {
-                    measureAreas.setCount(n)
+                    areasChoice = n
                     prefs.edit().putInt(PREF_AREAS, n).apply()
                     buildAreaOptions()
                 }
@@ -1783,7 +1866,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
             areaOptions.addView(
                 option,
                 LinearLayout.LayoutParams(0, WRAP, 1f).apply {
-                    if (n > 0) marginStart = dp(8)
+                    if (n > 1) marginStart = dp(8)
                 },
             )
         }
@@ -1992,6 +2075,86 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         }
     }
 
+    /** Whether a mode was saved with its own switch; null in settings from before them. */
+    private fun flag(key: String): Boolean? = if (prefs.contains(key)) prefs.getBoolean(key, false) else null
+
+    /** A mode's row: the switch shows [on], and what it is set to shows only while on. */
+    private fun showMode(switchId: Int, paramsId: Int, on: Boolean) {
+        findViewById<Switch>(switchId).isChecked = on
+        findViewById<View>(paramsId).visibility = if (on) View.VISIBLE else View.GONE
+    }
+
+    /**
+     * Gives [seek] its [listener] and puts - and + on either side of it. The
+     * temperature sliders cover 170 degrees across a phone, about 2 dp a degree: too
+     * fine to land on a value with a finger. A tap moves one step, holding repeats,
+     * and both reach the listener as the user's own move, saved when they let go.
+     *
+     * The slider moves into a new row, so hiding it means hiding its parent.
+     */
+    private fun steppable(seek: SeekBar, listener: SeekBar.OnSeekBarChangeListener) {
+        seek.setOnSeekBarChangeListener(listener)
+        val parent = seek.parent as ViewGroup
+        val index = parent.indexOfChild(seek)
+        val params = seek.layoutParams
+        parent.removeViewAt(index)
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            // A slider hidden in the layout hides its whole row from now on.
+            visibility = seek.visibility
+        }
+        seek.visibility = View.VISIBLE
+        row.addView(stepButton(seek, listener, -1, "−", R.string.step_down_description), LinearLayout.LayoutParams(dp(44), dp(44)))
+        row.addView(seek, LinearLayout.LayoutParams(0, params.height, 1f))
+        row.addView(stepButton(seek, listener, 1, "+", R.string.step_up_description), LinearLayout.LayoutParams(dp(44), dp(44)))
+        parent.addView(row, index, ViewGroup.MarginLayoutParams(params.width, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            if (params is ViewGroup.MarginLayoutParams) setMargins(params.leftMargin, params.topMargin, params.rightMargin, params.bottomMargin)
+        })
+    }
+
+    private fun stepButton(
+        seek: SeekBar,
+        listener: SeekBar.OnSeekBarChangeListener,
+        delta: Int,
+        glyph: String,
+        description: Int,
+    ): View = TextView(this, null, 0, R.style.Ff_Mono).apply {
+        text = glyph
+        textSize = 18f
+        gravity = Gravity.CENTER
+        contentDescription = getString(description)
+        setBackgroundResource(R.drawable.bg_opt)
+        isClickable = true
+        // Repeats for as long as the finger stays down, then saves once.
+        val repeat = object : Runnable {
+            override fun run() {
+                if (!isPressed) {
+                    listener.onStopTrackingTouch(seek)
+                    return
+                }
+                step(seek, listener, delta)
+                postDelayed(this, STEP_REPEAT_MS)
+            }
+        }
+        setOnClickListener {
+            step(seek, listener, delta)
+            listener.onStopTrackingTouch(seek)
+        }
+        setOnLongClickListener {
+            post(repeat)
+            true
+        }
+    }
+
+    private fun step(seek: SeekBar, listener: SeekBar.OnSeekBarChangeListener, delta: Int) {
+        val next = (seek.progress + delta).coerceIn(seek.min, seek.max)
+        if (next == seek.progress) return
+        seek.progress = next
+        // setProgress reports fromUser = false, which the range sheet ignores.
+        listener.onProgressChanged(seek, next, true)
+    }
+
     private fun seekListener(
         onChange: (Int) -> Unit,
         onCommit: () -> Unit,
@@ -2161,7 +2324,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     override fun onDestroy() {
         // A log still recording is saved rather than lost with the activity.
         if (spotLog != null) toggleSpotLog()
-        if (timelapse != null) pickTimelapse(0L)
+        stopTimelapse()
         tone?.release()
         tone = null
         super.onDestroy()
@@ -2266,6 +2429,10 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     override fun onFrame(frame: ThermalFrame) {
         val reviewing = review
         if (reviewing != null && frame !== reviewing) return
+        if (!sawFrame) {
+            sawFrame = true
+            runOnUiThread { refreshTopBar() }
+        }
         // Colourising is CPU work on a small array; do it here rather than hopping to
         // the UI thread with raw counts, and coalesce repaints so a slow frame does
         // not queue up behind a backlog of invalidates.
@@ -2346,7 +2513,9 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         val c = isothermC
         val iso = c?.let { Isotherm(isothermMode, it, isothermC2) }
         renderer.isotherm = iso?.rawBand(planck::celsiusToRaw)
-        isothermSeek2.visibility =
+        showMode(R.id.isothermSwitch, R.id.isothermParams, isothermOn)
+        // The upper end's row: the slider sits between its own - and + now.
+        (isothermSeek2.parent as View).visibility =
             if (c != null && isothermMode == IsothermMode.BETWEEN) View.VISIBLE else View.GONE
         buildIsothermShow()
         isothermSummary.text = if (iso == null) {
@@ -2401,27 +2570,47 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     // --- condensation and mould risk --------------------------------------------
 
     private fun setUpMoisture() {
-        moistureLimit = prefs.getInt(PREF_MOISTURE_LIMIT, 0)
+        ModeState.read(flag(PREF_MOISTURE_ON), prefs.getInt(PREF_MOISTURE_LIMIT, 0), 0, DEFAULT_MOISTURE_LIMIT).let {
+            moistureOn = it.on
+            moistureChoice = it.choice
+        }
         moistureAirC = prefs.getInt(PREF_MOISTURE_AIR, 20)
         moistureRh = prefs.getInt(PREF_MOISTURE_RH, 50)
-        findViewById<SeekBar>(R.id.moistureAirSeek).apply {
-            progress = moistureAirC - MOISTURE_AIR_FROM_C
-            setOnSeekBarChangeListener(seekListener({ p ->
-                moistureAirC = MOISTURE_AIR_FROM_C + p
-                applyMoisture()
-            }, { prefs.edit().putInt(PREF_MOISTURE_AIR, moistureAirC).apply() }))
+        // Room air has a slider in both checks; they move the same value.
+        for (id in listOf(R.id.moistureAirSeek, R.id.insulationAirSeek)) {
+            findViewById<SeekBar>(id).apply {
+                progress = moistureAirC - MOISTURE_AIR_FROM_C
+                steppable(this, seekListener({ p ->
+                    moistureAirC = MOISTURE_AIR_FROM_C + p
+                    applyMoisture()
+                }, { prefs.edit().putInt(PREF_MOISTURE_AIR, moistureAirC).apply() }))
+            }
         }
         findViewById<SeekBar>(R.id.moistureRhSeek).apply {
             progress = moistureRh - MOISTURE_RH_FROM
-            setOnSeekBarChangeListener(seekListener({ p ->
+            steppable(this, seekListener({ p ->
                 moistureRh = MOISTURE_RH_FROM + p
                 applyMoisture()
             }, { prefs.edit().putInt(PREF_MOISTURE_RH, moistureRh).apply() }))
         }
-        insulationIndex = prefs.getInt(PREF_INSULATION, 0)
+        ModeState.read(flag(PREF_INSULATION_ON), prefs.getInt(PREF_INSULATION, 0), 0, DEFAULT_INSULATION_INDEX).let {
+            insulationOn = it.on
+            insulationChoice = it.choice
+        }
+        findViewById<View>(R.id.rowMoisture).setOnClickListener {
+            moistureOn = !moistureOn
+            prefs.edit().putBoolean(PREF_MOISTURE_ON, moistureOn).putInt(PREF_MOISTURE_LIMIT, moistureChoice).apply()
+            buildMoistureModes()
+        }
+        findViewById<View>(R.id.rowInsulation).setOnClickListener {
+            insulationOn = !insulationOn
+            prefs.edit().putBoolean(PREF_INSULATION_ON, insulationOn).putInt(PREF_INSULATION, insulationChoice).apply()
+            buildInsulationModes()
+            applyMoisture()
+        }
         outsideC = prefs.getInt(PREF_INSULATION_OUT, -5)
         insulationOutsideSeek.progress = outsideC - INSULATION_OUT_FROM_C
-        insulationOutsideSeek.setOnSeekBarChangeListener(seekListener({ p ->
+        steppable(insulationOutsideSeek, seekListener({ p ->
             outsideC = INSULATION_OUT_FROM_C + p
             applyMoisture()
         }, { prefs.edit().putInt(PREF_INSULATION_OUT, outsideC).apply() }))
@@ -2431,10 +2620,10 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
 
     private fun buildInsulationModes() {
         insulationModes.removeAllViews()
-        listOf(0, 60, 70, 80).forEachIndexed { index, limit ->
-            val selected = limit == insulationIndex
+        listOf(60, 70, 80).forEachIndexed { index, limit ->
+            val selected = limit == insulationChoice
             val option = TextView(this, null, 0, R.style.Ff_Mono).apply {
-                text = if (limit == 0) getString(R.string.moisture_mode_off) else "$limit %"
+                text = "$limit %"
                 textSize = 12f
                 letterSpacing = 0.04f
                 gravity = Gravity.CENTER
@@ -2443,7 +2632,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
                 if (selected) setTextColor(getColor(R.color.ff_accent))
                 isClickable = true
                 setOnClickListener {
-                    insulationIndex = limit
+                    insulationChoice = limit
                     prefs.edit().putInt(PREF_INSULATION, limit).apply()
                     buildInsulationModes()
                     applyMoisture()
@@ -2464,11 +2653,10 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     private fun buildMoistureModes() {
         moistureModes.removeAllViews()
         listOf(
-            0 to R.string.moisture_mode_off,
             100 to R.string.moisture_mode_condensation,
             80 to R.string.moisture_mode_mould,
         ).forEachIndexed { index, (limit, label) ->
-            val selected = limit == moistureLimit
+            val selected = limit == moistureChoice
             val option = TextView(this, null, 0, R.style.Ff_Mono).apply {
                 setText(label)
                 textSize = 12f
@@ -2479,7 +2667,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
                 if (selected) setTextColor(getColor(R.color.ff_accent))
                 isClickable = true
                 setOnClickListener {
-                    moistureLimit = limit
+                    moistureChoice = limit
                     prefs.edit().putInt(PREF_MOISTURE_LIMIT, limit).apply()
                     buildMoistureModes()
                 }
@@ -2494,9 +2682,12 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
 
     private fun applyInsulation() {
         insulationOutsideLabel.text = getString(R.string.insulation_outside, wholeDegrees(outsideC))
-        val outsideVisibility = if (insulationIndex == 0) View.GONE else View.VISIBLE
-        insulationOutsideLabel.visibility = outsideVisibility
-        insulationOutsideSeek.visibility = outsideVisibility
+        showMode(R.id.insulationSwitch, R.id.insulationParams, insulationOn)
+        // Room air is set in the damp check while that is on; here only otherwise.
+        insulationAirLabel.text = getString(R.string.moisture_air, wholeDegrees(moistureAirC))
+        val airHere = if (moistureOn) View.GONE else View.VISIBLE
+        insulationAirLabel.visibility = airHere
+        (insulationAirSeek.parent as View).visibility = airHere
         if (insulationIndex == 0) {
             renderer.insulation = null
             insulationSummary.text = getString(R.string.insulation_off)
@@ -2517,12 +2708,11 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     private fun applyMoisture() {
         moistureAirLabel.text = getString(R.string.moisture_air, wholeDegrees(moistureAirC))
         moistureRhLabel.text = getString(R.string.moisture_rh, moistureRh)
-        // Room air serves both checks; humidity only the damp one, outdoors only insulation.
-        moistureInputs.visibility =
-            if (moistureLimit == 0 && insulationIndex == 0) View.GONE else View.VISIBLE
-        val rhVisibility = if (moistureLimit == 0) View.GONE else View.VISIBLE
-        moistureRhLabel.visibility = rhVisibility
-        findViewById<View>(R.id.moistureRhSeek).visibility = rhVisibility
+        showMode(R.id.moistureSwitch, R.id.moistureParams, moistureOn)
+        // Either slider may have moved the shared value; the other follows.
+        for (id in listOf(R.id.moistureAirSeek, R.id.insulationAirSeek)) {
+            findViewById<SeekBar>(id).progress = moistureAirC - MOISTURE_AIR_FROM_C
+        }
         applyInsulation()
         if (moistureLimit == 0) {
             renderer.moisture = null
@@ -2549,17 +2739,16 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
             TemperatureAlarm.Mode.MAX_ABOVE -> getString(R.string.alarm_on_max, limit)
             TemperatureAlarm.Mode.MIN_BELOW -> getString(R.string.alarm_on_min, limit)
         }
-        alarmSeek.visibility = if (alarm.mode == TemperatureAlarm.Mode.OFF) View.GONE else View.VISIBLE
+        showMode(R.id.alarmSwitch, R.id.alarmParams, alarmOn)
     }
 
     private fun buildAlarmModes() {
         alarmModes.removeAllViews()
         listOf(
-            TemperatureAlarm.Mode.OFF to R.string.alarm_mode_off,
             TemperatureAlarm.Mode.MAX_ABOVE to R.string.alarm_mode_max,
             TemperatureAlarm.Mode.MIN_BELOW to R.string.alarm_mode_min,
         ).forEachIndexed { index, (mode, label) ->
-            val selected = mode == alarm.mode
+            val selected = mode == alarmChoice
             val option = TextView(this, null, 0, R.style.Ff_Mono).apply {
                 setText(label)
                 textSize = 12f
@@ -2570,7 +2759,8 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
                 if (selected) setTextColor(getColor(R.color.ff_accent))
                 isClickable = true
                 setOnClickListener {
-                    alarm.mode = mode
+                    alarmChoice = mode
+                    alarm.mode = if (alarmOn) mode else TemperatureAlarm.Mode.OFF
                     prefs.edit().putString(PREF_ALARM_MODE, mode.name).apply()
                     buildAlarmModes()
                     refreshTopBar()
@@ -2747,19 +2937,18 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
 
     private fun buildTimelapseOptions() {
         timelapseOptions.removeAllViews()
-        val current = timelapse?.intervalMillis ?: 0L
-        listOf(0L, 1000L, 5000L, 30_000L, 60_000L).forEachIndexed { index, interval ->
-            val selected = interval == current
+        showMode(R.id.timelapseSwitch, R.id.timelapseParams, timelapse != null)
+        listOf(1000L, 5000L, 30_000L, 60_000L).forEachIndexed { index, interval ->
+            val selected = interval == timelapseInterval
             val option = TextView(this, null, 0, R.style.Ff_Mono).apply {
-                text = if (interval == 0L) getString(R.string.timelapse_off_chip)
-                else getString(R.string.timelapse_every, (interval / 1000).toInt())
+                text = getString(R.string.timelapse_every, (interval / 1000).toInt())
                 textSize = 12f
                 gravity = Gravity.CENTER
                 minHeight = dp(40)
                 setBackgroundResource(if (selected) R.drawable.bg_opt_on else R.drawable.bg_opt)
                 if (selected) setTextColor(getColor(R.color.ff_accent))
                 isClickable = true
-                setOnClickListener { pickTimelapse(interval) }
+                setOnClickListener { pickTimelapseInterval(interval) }
             }
             timelapseOptions.addView(
                 option,
@@ -2778,19 +2967,36 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         }
     }
 
-    /** Starts at a new interval, or with 0 stops and saves what was recorded. */
-    private fun pickTimelapse(interval: Long) {
-        val running = timelapse
-        if (running != null && running.intervalMillis == interval) return
+    private fun toggleTimelapse() {
+        if (timelapse == null) startTimelapse() else stopTimelapse()
+        buildTimelapseOptions()
+    }
+
+    private fun startTimelapse() {
+        timelapseStartedAt = Date()
+        timelapse = Timelapse(timelapseInterval)
+        toast(getString(R.string.timelapse_started))
+    }
+
+    /** Stops the run and saves it, if it got far enough to be worth a file. */
+    private fun stopTimelapse() {
+        val running = timelapse ?: return
         timelapse = null
-        if (running != null) {
-            if (running.worthSaving) saveTimelapse(running)
-            else toast(getString(R.string.timelapse_too_short))
-        }
-        if (interval > 0) {
-            timelapseStartedAt = Date()
-            timelapse = Timelapse(interval)
-            toast(getString(R.string.timelapse_started))
+        if (running.worthSaving) saveTimelapse(running)
+        else toast(getString(R.string.timelapse_too_short))
+    }
+
+    /**
+     * A new interval for the next run. One that is recording is saved and restarted
+     * at it, as before the switch: frames at two intervals would make a false film.
+     */
+    private fun pickTimelapseInterval(interval: Long) {
+        if (interval == timelapseInterval) return
+        timelapseInterval = interval
+        prefs.edit().putLong(PREF_TIMELAPSE_INTERVAL, interval).apply()
+        if (timelapse != null) {
+            stopTimelapse()
+            startTimelapse()
         }
         buildTimelapseOptions()
     }

@@ -245,13 +245,12 @@
     <string name="field_areas">Áreas de medição</string>
     <string name="areas_note">Retângulos na imagem com Máx, Mín e a média dentro. Arraste um para movê-lo, ou o ponto no canto para mudar o tamanho.</string>
     <string name="area_readings">Máx %1$s\nMéd %2$s\nMín %3$s</string>
-    <string name="areas_off">Não</string>
     <string name="state_review">[CAPTURA]</string>
     <string name="row_open_snapshot">Abrir uma captura</string>
     <string name="open_snapshot_note">Escolha um .pgm em Pictures/Kelvinscope/raw para medi-lo de novo: pontos, áreas, paleta e emissividade funcionam nele. Voltar retorna à câmera.</string>
     <string name="review_started">Captura aberta; foi salva com emissividade %1$s. Voltar retorna à câmera.</string>
     <string name="review_failed">Não foi possível abrir a captura: %1$s</string>
-    <string name="isotherm_off">Desligada. Deslize para pintar de verde tudo acima, abaixo ou entre temperaturas.</string>
+    <string name="isotherm_off">Desligada. Pinta de verde tudo acima, abaixo ou entre as temperaturas escolhidas.</string>
     <string name="isotherm_on_below">Tudo abaixo de %1$s fica pintado de verde.</string>
     <string name="isotherm_on_between">Tudo entre %1$s e %2$s fica pintado de verde.</string>
     <string name="isotherm_mode_above">Acima</string>
@@ -262,7 +261,6 @@
     <string name="alarm_off">Desligado. Apita quando o ponto mais quente passar de um limite ou o mais frio ficar abaixo dele.</string>
     <string name="alarm_on_max">Apita enquanto o ponto mais quente estiver a %1$s ou mais.</string>
     <string name="alarm_on_min">Apita enquanto o ponto mais frio estiver a %1$s ou menos.</string>
-    <string name="alarm_mode_off">Não</string>
     <string name="alarm_mode_max">Máx ≥</string>
     <string name="alarm_mode_min">Mín ≤</string>
     <string name="state_alarm">[ALARME]</string>
@@ -300,7 +298,6 @@
     <string name="moisture_off">Desligado. Informe a temperatura e a umidade do cômodo, e as superfícies frias o bastante para umidade ficam azuis.</string>
     <string name="moisture_on_condensation">Ponto de orvalho %1$s: as superfícies nessa temperatura ou abaixo, onde a água condensa, ficam azuis.</string>
     <string name="moisture_on_mould">Ponto de orvalho %1$s. As superfícies a %2$s ou menos, onde o ar junto a elas chega a 80 %% e pode crescer mofo, ficam azuis.</string>
-    <string name="moisture_mode_off">Não</string>
     <string name="moisture_air">Ar do cômodo %1$s</string>
     <string name="moisture_rh">Umidade relativa %1$d %%</string>
     <string name="moisture_air_description">Temperatura do ar do cômodo</string>
@@ -319,17 +316,16 @@
     <string name="insulation_outside_description">Temperatura externa</string>
     <string name="card_insulation">MAGENTA: TI &lt; %1$d %% ≤ %2$s (dentro %3$s, fora %4$s)</string>
     <plurals name="timelapse_on">
-        <item quantity="one">A cada %1$d s · %2$d quadro. Escolha Não para salvar.</item>
-        <item quantity="many">A cada %1$d s · %2$d quadros. Escolha Não para salvar.</item>
-        <item quantity="other">A cada %1$d s · %2$d quadros. Escolha Não para salvar.</item>
+        <item quantity="one">A cada %1$d s · %2$d quadro. Desligue para salvar.</item>
+        <item quantity="many">A cada %1$d s · %2$d quadros. Desligue para salvar.</item>
+        <item quantity="other">A cada %1$d s · %2$d quadros. Desligue para salvar.</item>
     </plurals>
     <string name="row_timelapse">Time-lapse</string>
-    <string name="timelapse_off">Desligado. Escolha um intervalo para guardar um quadro com essa frequência; escolha Não para salvar a série como GIF em uma só escala de temperatura, com os dados de cada quadro.</string>
-    <string name="timelapse_off_chip">Não</string>
+    <string name="timelapse_off">Desligado. Guarda um quadro a cada intervalo; ao desligar, a série é salva como GIF em uma só escala de temperatura, com os dados de cada quadro.</string>
     <string name="timelapse_every">%1$d s</string>
     <string name="timelapse_started">Gravando time-lapse. Escolha Não nas Configurações para salvar.</string>
     <string name="timelapse_saved">Time-lapse salvo · %1$s</string>
-    <string name="timelapse_full">Limite de quadros atingido: %1$d. Escolha Não para salvar.</string>
+    <string name="timelapse_full">Limite de quadros atingido: %1$d. Desligue para salvar.</string>
     <string name="timelapse_saving">Salvando o time-lapse, quadros: %1$d…</string>
     <string name="isotherm_show_green">Em verde</string>
     <string name="isotherm_show_fusion">Calor na foto</string>
@@ -344,4 +340,6 @@
     <string name="shift_description">Alinhamento transversal das camadas, fixo para a câmera</string>
     <string name="fov_turn_divider">Girar a linha divisória</string>
     <string name="timelapse_too_short">Time-lapse não salvo: menos de dois quadros</string>
+    <string name="step_down_description">Menos</string>
+    <string name="step_up_description">Mais</string>
 </resources>
