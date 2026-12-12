@@ -117,9 +117,12 @@
                 android:layout_marginEnd="12dp"
                 android:max="170" />
 
+            <!-- Under the slider, which sits between its - and +. -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/step_button"
+                android:layout_marginEnd="@dimen/step_button"
                 android:layout_marginTop="-10dp"
                 android:orientation="horizontal"
                 android:paddingEnd="12dp">

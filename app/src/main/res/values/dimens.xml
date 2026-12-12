@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The - and + on either side of a slider (MainActivity.steppable). Rows of marks
+         or labels under such a slider are inset by the same amount to stay under it. -->
+    <dimen name="step_button">44dp</dimen>
+</resources>

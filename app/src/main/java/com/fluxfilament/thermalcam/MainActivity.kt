@@ -1336,15 +1336,21 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         val high = sheetTarget == SheetTarget.HIGH
         val value = if (high) rangeHighC else rangeLowC
         sheetTitle.setText(if (high) R.string.sheet_high else R.string.sheet_low)
-        // The unit against the figure: at this size a space reads as a gap.
-        sheetValue.text = getString(R.string.sheet_celsius, "${tempUnit.whole(value)}${tempUnit.symbol}")
-        findViewById<TextView>(R.id.sheetMin).text = wholeDegrees(RANGE_MIN_C)
-        findViewById<TextView>(R.id.sheetMax).text = wholeDegrees(RANGE_MAX_C)
+        // The unit against the figure: at this size a space reads as a gap. The small
+        // figures under the slider are written the same way, so the sheet agrees with
+        // itself, and below zero with a real minus.
+        fun degrees(celsius: Int): String {
+            val whole = tempUnit.whole(celsius)
+            return (if (whole < 0) "−" else "") + abs(whole) + tempUnit.symbol
+        }
+        sheetValue.text = getString(R.string.sheet_celsius, degrees(value))
+        findViewById<TextView>(R.id.sheetMin).text = degrees(RANGE_MIN_C)
+        findViewById<TextView>(R.id.sheetMax).text = degrees(RANGE_MAX_C)
         sheetSeek.progress = value - RANGE_MIN_C
         sheetOther.text = if (high) {
-            getString(R.string.sheet_other_low, wholeDegrees(rangeLowC))
+            getString(R.string.sheet_other_low, degrees(rangeLowC))
         } else {
-            getString(R.string.sheet_other_high, wholeDegrees(rangeHighC))
+            getString(R.string.sheet_other_high, degrees(rangeHighC))
         }
         sheetStamp.visibility = if (rangeFixed) View.VISIBLE else View.GONE
         sheetHint.visibility = if (rangeFixed) View.GONE else View.VISIBLE
@@ -2067,9 +2073,14 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         alignSeek.progress = alignProgress()
         fovAlignSeek.progress = alignProgress()
         fovShiftSeek.progress = shiftProgress()
+        // Labels in front of sliders take the width of the widest text they can show,
+        // so the rows' - and + line up and do not shift as the value changes.
+        val widest = percent(-ALIGN_RANGE.toDouble())
+        sameWidth(listOf(getString(R.string.align_label, widest), getString(R.string.shift_label, widest)), fovAlignLabel, fovShiftLabel)
+        sameWidth(listOf(getString(R.string.mix_label, 100), getString(R.string.align_label, widest)), mixLabel, alignLabel)
         updateFovLabels()
 
-        fovSeek.setOnSeekBarChangeListener(seekListener({ progress ->
+        steppable(fovSeek, seekListener({ progress ->
             compositor.fovRatio = progress / 100f
         }, { prefs.edit().putFloat(PREF_FOV_RATIO, compositor.fovRatio).apply() }))
 
@@ -2077,13 +2088,13 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         // distance, and beside the field of view, because the first time a camera is
         // set up the two have to be found together.
         for (seek in listOf(alignSeek, fovAlignSeek)) {
-            seek.setOnSeekBarChangeListener(seekListener({ progress ->
+            steppable(seek, seekListener({ progress ->
                 compositor.parallax = (progress / 100f - 1f) * ALIGN_RANGE
             }, { prefs.edit().putFloat(PREF_PARALLAX, compositor.parallax).apply() },
                 // On the comparison screen the line turns to show what this one moves.
                 onStart = { if (seek === fovAlignSeek) splitPreview.showAxis(sensorX = true) }))
         }
-        fovShiftSeek.setOnSeekBarChangeListener(seekListener({ progress ->
+        steppable(fovShiftSeek, seekListener({ progress ->
             compositor.parallaxY = (progress / 100f - 1f) * ALIGN_RANGE
         }, { prefs.edit().putFloat(PREF_PARALLAX_Y, compositor.parallaxY).apply() },
             onStart = { splitPreview.showAxis(sensorX = false) }))
@@ -2093,7 +2104,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
 
         mixPercent = prefs.getInt(PREF_BLEND_MIX, Blend.DEFAULT_MIX).coerceIn(Blend.MIN_MIX, 100)
         mixSeek.progress = mixPercent
-        mixSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+        steppable(mixSeek, object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
                 mixPercent = progress
                 if (!blend.isThermal) blend = Blend.of(progress)
@@ -2131,10 +2142,13 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     /**
      * Gives [seek] its [listener] and puts - and + on either side of it. The
      * temperature sliders cover 170 degrees across a phone, about 2 dp a degree: too
-     * fine to land on a value with a finger. A tap moves one step, holding repeats,
-     * and both reach the listener as the user's own move, saved when they let go.
+     * fine to land on a value with a finger, and the alignment sliders move the layers
+     * by a tenth of a percent a step. A tap moves one step, holding repeats, and both
+     * reach the listener as the user's own move: started, moved, saved when they let go.
      *
-     * The slider moves into a new row, so hiding it means hiding its parent.
+     * The slider moves into a new row, so hiding it means hiding its parent. A slider
+     * that shared a row with its label keeps its share of that row. Marks or labels
+     * under a slider are inset by R.dimen.step_button in the layouts to stay under it.
      */
     private fun steppable(seek: SeekBar, listener: SeekBar.OnSeekBarChangeListener) {
         seek.setOnSeekBarChangeListener(listener)
@@ -2149,24 +2163,34 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
             visibility = seek.visibility
         }
         seek.visibility = View.VISIBLE
-        row.addView(stepButton(seek, listener, -1, "−", R.string.step_down_description), LinearLayout.LayoutParams(dp(44), dp(44)))
+        val size = resources.getDimensionPixelSize(R.dimen.step_button)
+        row.addView(stepButton(seek, listener, -1, R.drawable.ic_minus, R.string.step_down_description), LinearLayout.LayoutParams(size, size))
         row.addView(seek, LinearLayout.LayoutParams(0, params.height, 1f))
-        row.addView(stepButton(seek, listener, 1, "+", R.string.step_up_description), LinearLayout.LayoutParams(dp(44), dp(44)))
-        parent.addView(row, index, ViewGroup.MarginLayoutParams(params.width, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            if (params is ViewGroup.MarginLayoutParams) setMargins(params.leftMargin, params.topMargin, params.rightMargin, params.bottomMargin)
-        })
+        row.addView(stepButton(seek, listener, 1, R.drawable.ic_plus, R.string.step_up_description), LinearLayout.LayoutParams(size, size))
+        val rowParams = if (params is LinearLayout.LayoutParams) {
+            LinearLayout.LayoutParams(params.width, ViewGroup.LayoutParams.WRAP_CONTENT, params.weight)
+        } else {
+            ViewGroup.MarginLayoutParams(params.width, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
+        if (params is ViewGroup.MarginLayoutParams) {
+            rowParams.setMargins(params.leftMargin, params.topMargin, params.rightMargin, params.bottomMargin)
+            // Not resolved into left and right until the first layout, which is later.
+            rowParams.marginStart = params.marginStart
+            rowParams.marginEnd = params.marginEnd
+        }
+        parent.addView(row, index, rowParams)
     }
 
+    /** The same - and + drawings as the spot counter's, so a minus never reads as a hyphen. */
     private fun stepButton(
         seek: SeekBar,
         listener: SeekBar.OnSeekBarChangeListener,
         delta: Int,
-        glyph: String,
+        icon: Int,
         description: Int,
-    ): View = TextView(this, null, 0, R.style.Ff_Mono).apply {
-        text = glyph
-        textSize = 18f
-        gravity = Gravity.CENTER
+    ): View = ImageView(this).apply {
+        setImageResource(icon)
+        scaleType = ImageView.ScaleType.CENTER
         contentDescription = getString(description)
         setBackgroundResource(R.drawable.bg_opt)
         isClickable = true
@@ -2182,10 +2206,12 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
             }
         }
         setOnClickListener {
+            listener.onStartTrackingTouch(seek)
             step(seek, listener, delta)
             listener.onStopTrackingTouch(seek)
         }
         setOnLongClickListener {
+            listener.onStartTrackingTouch(seek)
             post(repeat)
             true
         }
@@ -2212,6 +2238,13 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         override fun onStartTrackingTouch(bar: SeekBar) = onStart()
 
         override fun onStopTrackingTouch(bar: SeekBar) = onCommit()
+    }
+
+    private fun sameWidth(samples: List<String>, vararg labels: TextView) {
+        val first = labels.first()
+        val widest = samples.maxOf { first.paint.measureText(it) }
+        val width = ceil(widest).toInt() + first.paddingStart + first.paddingEnd
+        for (label in labels) label.minWidth = maxOf(label.minWidth, width)
     }
 
     private fun updateFovLabels() {
