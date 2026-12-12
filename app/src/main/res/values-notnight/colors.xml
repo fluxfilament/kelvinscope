@@ -11,8 +11,11 @@
     <color name="ff_text_soft">#3E3833</color>
     <color name="ff_muted">#6B6560</color>
     <color name="ff_border">#DED4C2</color>
-    <color name="ff_accent">#B85E2C</color>
-    <color name="ff_accent2">#1E93B4</color>
+    <!-- Both accents are darker than their dark-theme twins: as text on ff_bg and
+         ff_surface they must clear 4.5:1 (Android accessibility, text under 18 sp).
+         #0C708C gives 4.68 and 5.66, #9A4A1F gives 5.15 and 6.23. -->
+    <color name="ff_accent">#9A4A1F</color>
+    <color name="ff_accent2">#0C708C</color>
     <!-- The picture still sits in a dark well: a thermal image reads against dark,
          and a cream frame around it would glare. -->
     <color name="ff_well">#2A231B</color>
