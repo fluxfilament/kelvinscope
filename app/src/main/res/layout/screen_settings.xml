@@ -99,26 +99,6 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
                 android:layout_marginBottom="10dp"
-                android:text="@string/field_rotation" />
-
-            <LinearLayout
-                android:id="@+id/rotationOptions"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingBottom="16dp" />
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="@color/ff_border" />
-
-            <TextView
-                style="@style/Ff.RowTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:layout_marginBottom="10dp"
                 android:text="@string/field_theme" />
 
             <LinearLayout
@@ -1069,6 +1049,27 @@
                 android:layout_marginTop="28dp"
                 android:paddingBottom="8dp"
                 android:text="@string/section_alignment" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/ff_border" />
+
+            <!-- How the camera sits on the phone: set once, like the field of view. -->
+            <TextView
+                style="@style/Ff.RowTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:layout_marginBottom="10dp"
+                android:text="@string/field_rotation" />
+
+            <LinearLayout
+                android:id="@+id/rotationOptions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingBottom="16dp" />
 
             <View
                 android:layout_width="match_parent"

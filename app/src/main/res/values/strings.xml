@@ -220,8 +220,8 @@
     <string name="palette_hint_arctic">Arctic: most of the scale in blues. Made for cold spots, draughts and thermal bridges in a building; poor for hot objects.</string>
     <string name="palette_hint_lava">Lava: black to white through the reds. Hot areas read at a glance (pipes, heaters, stoves); little contrast in the cold end.</string>
     <string name="row_extremes">Max/Min markers</string>
-    <string name="extremes_on">The hottest and coldest places are marked on the picture.</string>
-    <string name="extremes_off">The hottest and coldest places are marked on the picture.</string>
+    <string name="extremes_on">Marks the hottest and coldest places on the picture.</string>
+    <string name="extremes_off">Marks the hottest and coldest places on the picture.</string>
     <string name="empty_not_plugged">No camera found. Plug the FLIR ONE into the USB-C port and switch it on with its button.</string>
     <string name="empty_no_permission">The camera is plugged in, but the app has no access to it. Tap here and allow USB access.</string>
     <string name="empty_waiting">Camera connected, waiting for the picture. If nothing shows within half a minute, unplug the camera and plug it back in.</string>

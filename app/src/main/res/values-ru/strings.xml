@@ -216,8 +216,8 @@
     <string name="palette_hint_arctic">Arctic: бо́льшая часть шкалы — синие. Для холодных зон, сквозняков и мостиков холода в доме; горячее различает плохо.</string>
     <string name="palette_hint_lava">Lava: от чёрного к белому через красные. Горячее видно с первого взгляда (трубы, батареи, печи); в холодной части контраста мало.</string>
     <string name="row_extremes">Маркеры Max/Min</string>
-    <string name="extremes_on">Самое горячее и самое холодное места отмечены на кадре.</string>
-    <string name="extremes_off">Самое горячее и самое холодное места отмечены на кадре.</string>
+    <string name="extremes_on">Отмечает самое горячее и самое холодное места на кадре.</string>
+    <string name="extremes_off">Отмечает самое горячее и самое холодное места на кадре.</string>
     <string name="empty_not_plugged">Камера не найдена. Вставьте FLIR ONE в разъём USB-C и включите её кнопкой на корпусе.</string>
     <string name="empty_no_permission">Камера подключена, но у приложения нет к ней доступа. Нажмите сюда и разрешите доступ к USB.</string>
     <string name="empty_waiting">Камера подключена, ждём изображение. Если за полминуты ничего не появится, выньте камеру и вставьте снова.</string>

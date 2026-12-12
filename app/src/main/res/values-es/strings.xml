@@ -218,8 +218,8 @@
     <string name="palette_hint_arctic">Arctic: casi toda la escala en azules. Para zonas frías, corrientes de aire y puentes térmicos en casa; pobre con objetos calientes.</string>
     <string name="palette_hint_lava">Lava: del negro al blanco pasando por los rojos. Las zonas calientes se ven al instante (tuberías, radiadores, estufas); poco contraste en la zona fría.</string>
     <string name="row_extremes">Marcadores Máx/Mín</string>
-    <string name="extremes_on">El punto más caliente y el más frío se marcan en la imagen.</string>
-    <string name="extremes_off">El punto más caliente y el más frío se marcan en la imagen.</string>
+    <string name="extremes_on">Marca el punto más caliente y el más frío en la imagen.</string>
+    <string name="extremes_off">Marca el punto más caliente y el más frío en la imagen.</string>
     <string name="empty_not_plugged">No se encuentra la cámara. Conecta la FLIR ONE al puerto USB-C y enciéndela con su botón.</string>
     <string name="empty_no_permission">La cámara está conectada, pero la app no tiene acceso. Toca aquí y permite el acceso USB.</string>
     <string name="empty_waiting">Cámara conectada, esperando la imagen. Si no aparece nada en medio minuto, desconecta la cámara y vuelve a conectarla.</string>

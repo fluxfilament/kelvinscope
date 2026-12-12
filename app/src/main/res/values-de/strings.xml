@@ -218,8 +218,8 @@
     <string name="palette_hint_arctic">Arctic: der größte Teil der Skala in Blau. Für kalte Stellen, Zugluft und Wärmebrücken im Haus; schwach bei heißen Objekten.</string>
     <string name="palette_hint_lava">Lava: von Schwarz über Rot zu Weiß. Heiße Bereiche sind sofort erkennbar (Rohre, Heizkörper, Öfen); wenig Kontrast im kalten Bereich.</string>
     <string name="row_extremes">Max/Min-Markierungen</string>
-    <string name="extremes_on">Die heißeste und die kälteste Stelle sind im Bild markiert.</string>
-    <string name="extremes_off">Die heißeste und die kälteste Stelle sind im Bild markiert.</string>
+    <string name="extremes_on">Markiert die heißeste und die kälteste Stelle im Bild.</string>
+    <string name="extremes_off">Markiert die heißeste und die kälteste Stelle im Bild.</string>
     <string name="empty_not_plugged">Keine Kamera gefunden. Die FLIR ONE in den USB-C-Anschluss stecken und mit ihrer Taste einschalten.</string>
     <string name="empty_no_permission">Die Kamera ist angeschlossen, aber die App hat keinen Zugriff. Hier tippen und den USB-Zugriff erlauben.</string>
     <string name="empty_waiting">Kamera verbunden, warte auf das Bild. Erscheint nach einer halben Minute nichts, die Kamera abziehen und wieder anstecken.</string>
