@@ -63,6 +63,21 @@ object FakeCamera {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
+    /**
+     * The camera unplugged: [FlirOneCamera.stop] clears `running` and the worker's
+     * last word is [MainActivity.onStopped]. The last frame stays on screen, veiled.
+     */
+    fun detach(activity: MainActivity) {
+        val camera = MainActivity::class.java.getDeclaredField("camera")
+            .apply { isAccessible = true }
+            .get(activity) as FlirOneCamera
+        FlirOneCamera::class.java.getDeclaredField("running")
+            .apply { isAccessible = true }
+            .setBoolean(camera, false)
+        activity.onStopped("stopped")
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
     /** One frame, as the camera thread would deliver it, with its repaint run. */
     fun frame(activity: MainActivity, frame: ThermalFrame) {
         activity.onFrame(frame)

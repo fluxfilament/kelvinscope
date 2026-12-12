@@ -192,6 +192,19 @@ class SettingsModesTest {
     }
 
     @Test
+    fun noShutterOnceTheCameraIsUnplugged() {
+        val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        FakeCamera.attach(a, ScreenshotTest.scene())
+        FakeCamera.detach(a)
+        // The last frame is still on screen, veiled, but it is not a picture to save.
+        assertFalse(a.findViewById<View>(R.id.shutterButton).isEnabled)
+        assertFalse(a.findViewById<View>(R.id.lockButton).isEnabled)
+        FakeCamera.attach(a, ScreenshotTest.scene())
+        assertTrue(a.findViewById<View>(R.id.shutterButton).isEnabled)
+        assertTrue(a.findViewById<View>(R.id.lockButton).isEnabled)
+    }
+
+    @Test
     fun theDragHintIsSaidOnceAndThenNever() {
         val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val hint = a.findViewById<android.widget.TextView>(R.id.dragHint)

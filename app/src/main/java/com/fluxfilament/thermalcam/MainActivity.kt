@@ -377,7 +377,11 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     private var areasOn = false
     private var areasChoice = DEFAULT_AREAS
 
-    /** A frame has reached the screen, so there is something to save. */
+    /**
+     * A frame has reached the screen since the camera last started, so there is
+     * something to save. Cleared when the camera stops: the frame left on screen
+     * then is only veiled, not live.
+     */
     @Volatile
     private var sawFrame = false
 
@@ -1135,8 +1139,9 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         }
         stateStamp.setText(state)
         refreshEmptyHint()
-        // Nothing to save and no window to pin until a frame has arrived.
-        val hasFrame = sawFrame || review != null || camera.lastFrame != null
+        // Nothing to save and no window to pin without a live picture: before the
+        // first frame, and once the camera is unplugged or stops.
+        val hasFrame = review != null || (sawFrame && camera.isRunning())
         setEnabled(findViewById(R.id.shutterButton), hasFrame)
         setEnabled(lockButton, hasFrame)
         stateStamp.setBackgroundResource(stamp)
@@ -2543,6 +2548,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
 
     override fun onStopped(reason: String) {
         runOnUiThread {
+            sawFrame = false
             stoppedWithReason = findFlirDevice() != null
             lastStats = null
             refreshTopBar()
