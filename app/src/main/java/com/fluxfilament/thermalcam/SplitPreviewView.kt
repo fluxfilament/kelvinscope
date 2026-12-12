@@ -23,6 +23,7 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
 import android.util.AttributeSet
+import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
 
@@ -85,7 +86,7 @@ class SplitPreviewView @JvmOverloads constructor(
     private val tagBackground = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = TAG_BG }
     private val tagText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = TEXT
-        textSize = 10.5f * density
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12f, resources.displayMetrics)
         typeface = Fonts.mono(context)
     }
     private val gripRect = RectF()

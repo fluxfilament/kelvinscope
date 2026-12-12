@@ -23,7 +23,9 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
 import android.util.AttributeSet
+import android.util.TypedValue
 import android.view.View
+import kotlin.math.ceil
 
 /**
  * The colour scale under the picture: the palette as a strip, with the temperatures
@@ -59,7 +61,8 @@ class ScaleBarView @JvmOverloads constructor(
     private val tickPaint = Paint().apply { color = context.getColor(R.color.ff_muted) }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = context.getColor(R.color.ff_muted)
-        textSize = 10.5f * density
+        // In sp, so the figures follow the system font size; 12 is Android's floor.
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12f, resources.displayMetrics)
         typeface = Fonts.mono(context)
     }
 
@@ -75,9 +78,23 @@ class ScaleBarView @JvmOverloads constructor(
         invalidate()
     }
 
+    private val barHeight get() = 14f * density
+
+    /** Where the labels' baseline sits: under the ticks, by however tall the font is. */
+    private val labelBaseline get() = barHeight + 7f * density - labelPaint.ascent()
+
+    /** Tall enough for the bar, the ticks and labels at whatever the font size is. */
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val wanted = ceil(labelBaseline + labelPaint.descent()).toInt() + paddingTop + paddingBottom
+        setMeasuredDimension(
+            getDefaultSize(suggestedMinimumWidth, widthMeasureSpec),
+            resolveSize(maxOf(wanted, suggestedMinimumHeight), heightMeasureSpec),
+        )
+    }
+
     override fun onDraw(canvas: Canvas) {
         if (width == 0) return
-        val barHeight = 14f * density
+        val barHeight = barHeight
         barRect.set(0f, 0f, width.toFloat(), barHeight)
 
         if (gradientFor != palette to width) {
@@ -98,7 +115,7 @@ class ScaleBarView @JvmOverloads constructor(
             val text = degrees.toString()
             val textWidth = labelPaint.measureText(text)
             val left = (x - textWidth / 2f).coerceIn(0f, width - textWidth)
-            canvas.drawText(text, left, barHeight + 17f * density, labelPaint)
+            canvas.drawText(text, left, labelBaseline, labelPaint)
         }
     }
 

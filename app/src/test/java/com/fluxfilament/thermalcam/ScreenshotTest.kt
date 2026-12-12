@@ -70,6 +70,39 @@ class ScreenshotTest {
 
     @Test
     @Config(qualifiers = "en-w400dp-h860dp-port-xhdpi")
+    fun liveScreenLight() {
+        prefs().edit().putString("theme", "light").commit()
+        shootLive("live-light-en")
+    }
+
+    /**
+     * The live screen with the system font at 130 %. The readings drawn on the picture
+     * must grow with it like the rest of the screen does, so the same screen is
+     * started at 100 % first to have something to compare against.
+     */
+    @Test
+    @Config(qualifiers = "en-w400dp-h860dp-port-xhdpi")
+    fun liveScreenLargeFont() {
+        enableOverlays()
+        val normal = startWithCamera().findViewById<ThermalView>(R.id.thermalView).readingTextSize
+        RuntimeEnvironment.setFontScale(1.3f)
+        shootLive("live-font130-en")
+        val large = lastLive!!.findViewById<ThermalView>(R.id.thermalView).readingTextSize
+        assertTrue("readings on the picture did not grow: $normal -> $large", large > normal * 1.2f)
+        assertEquals(1, lastLive!!.findViewById<android.widget.TextView>(R.id.mirrorLabel).lineCount)
+    }
+
+    /** German has the longest tool caption (SPIEGEL): it must stay on one line. */
+    @Test
+    @Config(qualifiers = "de-w400dp-h860dp-port-xhdpi")
+    fun liveScreenLargeFontGerman() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        shootLive("live-font130-de")
+        assertEquals(1, lastLive!!.findViewById<android.widget.TextView>(R.id.mirrorLabel).lineCount)
+    }
+
+    @Test
+    @Config(qualifiers = "en-w400dp-h860dp-port-xhdpi")
     fun settingsEnglish() = shootScreen("settings-en")
 
     @Test
@@ -123,7 +156,10 @@ class ScreenshotTest {
             activity.findViewById<ThermalView>(R.id.thermalView).stale,
         )
         save(draw(activity), name)
+        lastLive = activity
     }
+
+    private var lastLive: MainActivity? = null
 
     /** Settings, then the row [row] leads to if there is one, with frames coming in. */
     private fun shootScreen(name: String, row: Int? = null) {
@@ -157,15 +193,16 @@ class ScreenshotTest {
      * names, which are private to it, so they are spelled out here.
      */
     private fun enableOverlays() {
-        RuntimeEnvironment.getApplication()
-            .getSharedPreferences("flir-one-viewer", Context.MODE_PRIVATE)
-            .edit()
+        prefs().edit()
             .putBoolean("extremes", true)
             .putInt("areaCount", 1)
             .putBoolean("lineProfile", true)
             .putInt("isothermC", 40)
             .commit()
     }
+
+    private fun prefs() = RuntimeEnvironment.getApplication()
+        .getSharedPreferences("flir-one-viewer", Context.MODE_PRIVATE)
 
     private fun save(bitmap: Bitmap, name: String) {
         val dir = File("build/screenshots").apply { mkdirs() }

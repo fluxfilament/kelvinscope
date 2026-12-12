@@ -86,7 +86,7 @@
                             android:text="@string/stat_frame"
                             android:textAllCaps="true"
                             android:textColor="@color/ff_muted"
-                            android:textSize="10.5sp" />
+                            android:textSize="12sp" />
 
                         <TextView
                             android:id="@+id/statFrameValue"
@@ -116,7 +116,7 @@
                             android:text="@string/stat_lepton"
                             android:textAllCaps="true"
                             android:textColor="@color/ff_muted"
-                            android:textSize="10.5sp" />
+                            android:textSize="12sp" />
 
                         <TextView
                             android:id="@+id/statLeptonValue"
@@ -145,7 +145,7 @@
                             android:text="@string/stat_stream"
                             android:textAllCaps="true"
                             android:textColor="@color/ff_muted"
-                            android:textSize="10.5sp" />
+                            android:textSize="12sp" />
 
                         <TextView
                             android:id="@+id/statStreamValue"
@@ -180,7 +180,7 @@
                             android:text="@string/stat_ffc"
                             android:textAllCaps="true"
                             android:textColor="@color/ff_muted"
-                            android:textSize="10.5sp" />
+                            android:textSize="12sp" />
 
                         <TextView
                             android:id="@+id/statFfcValue"
@@ -209,7 +209,7 @@
                             android:text="@string/stat_resync"
                             android:textAllCaps="true"
                             android:textColor="@color/ff_muted"
-                            android:textSize="10.5sp" />
+                            android:textSize="12sp" />
 
                         <TextView
                             android:id="@+id/statResyncValue"
@@ -237,7 +237,7 @@
                             android:letterSpacing="0.1"
                             android:textAllCaps="true"
                             android:textColor="@color/ff_muted"
-                            android:textSize="10.5sp" />
+                            android:textSize="12sp" />
 
                         <TextView
                             android:id="@+id/statSceneValue"

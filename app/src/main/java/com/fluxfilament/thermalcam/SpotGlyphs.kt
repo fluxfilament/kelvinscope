@@ -29,8 +29,17 @@ import android.graphics.RectF
  * rather than a lookalike. The two draw at wildly different scales - screen density on
  * one side, a file's own pixels on the other - so the scale comes in as [unit], the
  * length everything here is measured in, instead of being read off the display.
+ *
+ * Text can be measured apart from the lines through [textUnit]: on screen the figures
+ * follow the system font size and the crosshair does not. [numberSize] is the spot's
+ * number in text units; the screen keeps it at Android's 12 sp floor, the card keeps
+ * the size it was laid out with.
  */
-class SpotGlyphs(private val unit: Float) {
+class SpotGlyphs(
+    private val unit: Float,
+    textUnit: Float = unit,
+    numberSize: Float = 11f,
+) {
 
     private val markerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -44,26 +53,26 @@ class SpotGlyphs(private val unit: Float) {
     }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
-        textSize = 13f * unit
+        textSize = 13f * textUnit
         isFakeBoldText = true
     }
     private val textShadow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 3f * unit
         color = Color.argb(200, 0, 0, 0)
-        textSize = 13f * unit
+        textSize = 13f * textUnit
         isFakeBoldText = true
     }
     private val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
-        textSize = 11f * unit
+        textSize = numberSize * textUnit
         isFakeBoldText = true
     }
     private val numberShadow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 3f * unit
         color = Color.argb(200, 0, 0, 0)
-        textSize = 11f * unit
+        textSize = numberSize * textUnit
         isFakeBoldText = true
     }
 

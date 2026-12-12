@@ -246,7 +246,7 @@
                         android:text="@string/why_header_eps"
                         android:textAllCaps="true"
                         android:textColor="@color/ff_muted"
-                        android:textSize="11sp" />
+                        android:textSize="12sp" />
 
                     <TextView
                         style="@style/Ff.Mono"
@@ -257,7 +257,7 @@
                         android:text="@string/why_header_hot"
                         android:textAllCaps="true"
                         android:textColor="@color/ff_muted"
-                        android:textSize="11sp" />
+                        android:textSize="12sp" />
                 </LinearLayout>
 
                 <View

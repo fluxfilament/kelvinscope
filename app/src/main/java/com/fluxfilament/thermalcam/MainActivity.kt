@@ -1624,7 +1624,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
             for (preset in glossPresets) {
                 val label = TextView(this, null, 0, R.style.Ff_Mono).apply {
                     text = dec(preset.emissivity, 2)
-                    textSize = 10.5f
+                    textSize = 12f
                     setTextColor(getColor(R.color.ff_muted))
                 }
                 label.measure(0, 0)

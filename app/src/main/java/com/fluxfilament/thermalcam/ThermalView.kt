@@ -24,6 +24,7 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
 import android.util.AttributeSet
+import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
 import kotlin.math.hypot
@@ -156,7 +157,14 @@ class ThermalView @JvmOverloads constructor(
         // a wrong de-interleave has to stay visible as hard banding.
         isFilterBitmap = false
     }
-    private val glyphs = SpotGlyphs(density)
+    /**
+     * One sp in pixels: the readings on the picture follow the system font size like
+     * every other text on screen, while lines and markers stay in dp. Taken through
+     * [TypedValue] rather than `scaledDensity`, which is deprecated and ignores the
+     * non-linear font scaling of Android 14.
+     */
+    private val sp = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12f, resources.displayMetrics) / 12f
+    private val glyphs = SpotGlyphs(density, textUnit = sp, numberSize = 12f)
 
     private val zoneRect = RectF()
     private val zonePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -213,9 +221,12 @@ class ThermalView @JvmOverloads constructor(
     private val handlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     private val areaTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
-        textSize = 11.5f * density
+        textSize = 12f * sp
         isFakeBoldText = true
     }
+
+    /** Size of the area and line readings in pixels; for tests that change the font scale. */
+    internal val readingTextSize: Float get() = areaTextPaint.textSize
 
     fun setImage(bitmap: Bitmap, rotation: Int, mirrored: Boolean) {
         this.bitmap = bitmap

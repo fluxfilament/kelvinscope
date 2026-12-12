@@ -137,7 +137,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:textColor="@color/ff_muted"
-                    android:textSize="10.5sp" />
+                    android:textSize="12sp" />
 
                 <TextView
                     android:id="@+id/sheetOther"
@@ -147,7 +147,7 @@
                     android:layout_weight="1"
                     android:gravity="center_horizontal"
                     android:textColor="@color/ff_muted"
-                    android:textSize="10.5sp" />
+                    android:textSize="12sp" />
 
                 <TextView
                     android:id="@+id/sheetMax"
@@ -155,7 +155,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:textColor="@color/ff_muted"
-                    android:textSize="10.5sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <TextView

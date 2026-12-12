@@ -121,7 +121,7 @@
                 android:letterSpacing="0.04"
                 android:text="@string/fov_res_thermal_none"
                 android:textColor="@color/ff_muted"
-                android:textSize="10sp" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -161,7 +161,7 @@
                 android:letterSpacing="0.04"
                 android:text="@string/fov_res_visible_none"
                 android:textColor="@color/ff_muted"
-                android:textSize="10sp" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -227,7 +227,7 @@
             android:maxLines="1"
             android:letterSpacing="0.06"
             android:textColor="@color/ff_muted"
-            android:textSize="11sp" />
+            android:textSize="12sp" />
 
         <SeekBar
             android:id="@+id/fovAlignSeek"
@@ -258,7 +258,7 @@
             android:maxLines="1"
             android:letterSpacing="0.06"
             android:textColor="@color/ff_muted"
-            android:textSize="11sp" />
+            android:textSize="12sp" />
 
         <SeekBar
             android:id="@+id/fovShiftSeek"
