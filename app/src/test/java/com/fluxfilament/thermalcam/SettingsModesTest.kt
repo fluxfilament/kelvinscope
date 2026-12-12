@@ -205,6 +205,22 @@ class SettingsModesTest {
     }
 
     @Test
+    fun turningTheLineOnSaysItCanBeDraggedOnTheWayBack() {
+        prefs().edit().putBoolean("hintDragSpot", true).putBoolean("hintDragArea", true).commit()
+        val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        FakeCamera.attach(a, ScreenshotTest.scene())
+        val hint = a.findViewById<android.widget.TextView>(R.id.dragHint)
+        assertEquals(View.GONE, hint.visibility)
+        a.findViewById<View>(R.id.settingsButton).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        a.tap(R.id.rowLine)
+        a.findViewById<View>(R.id.settingsBack).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(View.VISIBLE, hint.visibility)
+        assertEquals(a.getString(R.string.hint_drag_line), hint.text.toString())
+    }
+
+    @Test
     fun theDragHintIsSaidOnceAndThenNever() {
         val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val hint = a.findViewById<android.widget.TextView>(R.id.dragHint)
