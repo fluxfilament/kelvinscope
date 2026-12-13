@@ -64,8 +64,10 @@ to be uninstalled first, and its settings go with it.
 3. **Check.** `./gradlew testDebugUnitTest lintDebug`; CI runs the same
    on every push. Install the release build on a phone with the camera
    plugged in and take one snapshot.
-4. **Build.** Enter the password as above, run `./gradlew assembleRelease`,
-   then confirm the certificate
+4. **Build.** Commit everything first: `git status` must show a clean
+   tree, and the commit you build is the one you tag in step 5 (see
+   F-Droid below). Enter the password as above, run
+   `./gradlew assembleRelease`, then confirm the certificate
    is the one above:
 
    ```
@@ -87,9 +89,39 @@ to be uninstalled first, and its settings go with it.
    gh release create v0.1.0 kelvinscope-0.1.0.apk --title "Kelvinscope 0.1.0" --notes-file notes.md
    ```
 
-## F-Droid, later
+## F-Droid
 
-F-Droid builds from source and signs with its own key unless the build
-is reproducible, so its APK and the GitHub one cannot update each other:
-switching between them means reinstalling. The build already leaves out
-AGP's encrypted dependency block, which F-Droid's scanner rejects.
+Every build carries the one key above, F-Droid's included, so a phone can
+move between GitHub, Obtainium and F-Droid without reinstalling. F-Droid
+gets there through a reproducible build: it builds the tag from source,
+without a key, then takes the signature off the APK in our GitHub Release
+and checks that it fits its own build. If it fits, F-Droid publishes our
+APK; if not, it publishes nothing for that version. It cannot fall back to
+its own key, because that would split the users again.
+
+So each release must rebuild to the same bytes anywhere:
+
+- **Build the tagged commit, from a clean tree.** AGP writes the commit
+  into the APK, so even a build of the same files from another commit
+  differs.
+- **Keep the names.** F-Droid fetches
+  `releases/download/v<version>/kelvinscope-<version>.apk`: the tag is
+  `v` plus `versionName`, and the asset is named as in step 6.
+- **Recheck after build changes.** A new AGP or Gradle, R8 turned on, a
+  dependency added: none of these is a problem in itself, but check before
+  releasing. The build already leaves out AGP's encrypted dependency
+  block, which F-Droid's scanner rejects.
+
+To check a release the way F-Droid does, build it again from a fresh clone
+of the tag, with no key named, and let
+[apksigcopier](https://github.com/obfusk/apksigcopier) move the signature
+over (it needs `apksigner` on the PATH):
+
+```
+git clone --branch v0.4.0 https://github.com/fluxfilament/kelvinscope.git /tmp/ks
+cd /tmp/ks && ./gradlew assembleRelease
+apksigcopier compare kelvinscope-0.4.0.apk --unsigned app/build/outputs/apk/release/app-release-unsigned.apk
+```
+
+No output means the two match. 0.4.0 matched this way on 2026-12-13, built
+again on JDK 21 and on JDK 17.
