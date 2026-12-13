@@ -1746,10 +1746,13 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
             emissivityMarks.removeAllViews()
             val width = emissivityMarks.width
             if (width == 0) return@post
-            // The thumb travels between the slider's own end paddings, not the view's
-            // edges, so the marks have to use the same span.
-            val inset = dp(10)
-            val span = width - 2 * inset
+            // The thumb's edges travel between the slider's end paddings, so its
+            // centre stops half a thumb further in at each end (less any thumb
+            // offset). The marks use the same span: with the paddings alone they sat
+            // up to half a thumb off the thumb near the ends.
+            val reach = emissivitySeek.thumb.intrinsicWidth / 2 - emissivitySeek.thumbOffset
+            val start = emissivitySeek.paddingStart + reach
+            val span = width - start - emissivitySeek.paddingEnd - reach
             val low = Planck.MIN_EMISSIVITY
             val range = Planck.MAX_EMISSIVITY - low
             for (preset in glossPresets) {
@@ -1759,7 +1762,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
                     setTextColor(getColor(R.color.ff_muted))
                 }
                 label.measure(0, 0)
-                val centre = inset + ((preset.emissivity - low) / range * span).toInt()
+                val centre = start + ((preset.emissivity - low) / range * span).roundToInt()
                 emissivityMarks.addView(
                     label,
                     FrameLayout.LayoutParams(WRAP, WRAP).apply {

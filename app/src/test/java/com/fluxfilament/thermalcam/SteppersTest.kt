@@ -23,6 +23,8 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.SeekBar
 import android.widget.TextView
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -97,6 +99,27 @@ class SteppersTest {
         val marks = a.findViewById<View>(R.id.emissivityMarks)
         assertEquals(row.left + seek.left, marks.left)
         assertEquals(row.left + seek.right, marks.right)
+    }
+
+    /** Each preset's mark is centred on the thumb when the slider stands at it. */
+    @Test
+    fun theEmissivityMarksPointAtTheThumb() {
+        val a = start()
+        a.tap(R.id.settingsButton)
+        a.tap(R.id.rowEmissivity)
+        val seek = a.findViewById<SeekBar>(R.id.emissivitySeek)
+        val marks = a.findViewById<ViewGroup>(R.id.emissivityMarks)
+        val seekAt = IntArray(2).also(seek::getLocationInWindow)[0]
+        val marksAt = IntArray(2).also(marks::getLocationInWindow)[0]
+        val labels = (0 until marks.childCount).map { marks.getChildAt(it) as TextView }
+        assertEquals(4, labels.size)
+        for (label in labels) {
+            seek.progress = (label.text.toString().toDouble() * 100).roundToInt()
+            shadowOf(Looper.getMainLooper()).idle()
+            val thumb = seekAt + seek.paddingLeft - seek.thumbOffset + seek.thumb.bounds.centerX()
+            val mark = marksAt + label.left + label.width / 2
+            assertTrue("${label.text}: mark at $mark, thumb at $thumb", abs(mark - thumb) <= 1)
+        }
     }
 
     @Test
