@@ -6,6 +6,53 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-13
+
+### Added
+- Temperature unit, in Settings under the language: °C, °F, or the
+  phone's own (Android 14's regional temperature preference, otherwise the
+  region). Only what is shown changes: thresholds, the scale window, the
+  correction and the `.pgm` export stay in Celsius, so switching back and
+  forth never moves a setting. In °F the spot-log CSV's temperature columns
+  get an `_F` suffix. The calibration screen stays in Celsius: its references
+  are ice and boiling water.
+- − and + beside every slider: the range sheet, emissivity, the isotherm's
+  ends, the alarm, room air, humidity, outdoors and reflected temperature,
+  Mix and Offset on the main screen, and FOV, Offset and Across on the Field
+  of view screen. A tap is one step (0.01 of FOV, a tenth of a percent of
+  offset), holding repeats. On the alignment sliders a step turns the
+  comparison line to show its axis, as dragging does.
+- The first time a spot, an area or the line is on a live picture, a plate
+  says once that it can be dragged.
+
+### Changed
+- Every mode in Settings shows whether it is on with a switch in its row,
+  and its options only while it is on: areas, time-lapse, isotherm, alarm,
+  damp and insulation. The "Off" choices are gone, and turning a mode off
+  keeps its variant and value for next time. Settings saved by 0.3.0 carry
+  over. Damp and insulation are separate sections.
+- Image rotation moved into Camera alignment, beside the field of view:
+  both are set once for how the camera sits on the phone.
+- Plainer words, in all six languages: the layer offsets read as a share of
+  the frame, "Offset +3.4 %" and "Across +0.0 %", not "Align +0.034" and
+  "Shift"; the blend button shows the visible share, "35 %"; the alarm
+  picks "Hotter" or "Colder", the damp check "Condensation" or "Mould"; rows
+  with a switch say what the mode does.
+- No text under 12 sp. The readings on the picture and on the scale follow
+  the system font size, and tool captions stay on one line.
+- The light theme's accents are darker, to pass 4.5:1 as text.
+- The range sheet closes with Done alone and writes its figures one way:
+  60°C, −20°C.
+- The materials on the emissivity screen have the round mark the presets
+  above them have, and the calibration row shows its value under the title.
+
+### Fixed
+- The shutter and the lock are dimmed and do nothing while there is no live
+  picture: before the first frame, and after the camera is unplugged, when
+  the last frame, veiled, could still be saved.
+- The emissivity screen's preset marks sit under the slider's thumb; near
+  the ends of the scale they were up to half a thumb off it.
+
 ## [0.3.0] - 2026-11-22
 
 ### Added
@@ -176,7 +223,8 @@ First public release.
   never been run.
 - No gallery yet: snapshots are opened from the phone's own gallery.
 
-[Unreleased]: https://github.com/fluxfilament/kelvinscope/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/fluxfilament/kelvinscope/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/fluxfilament/kelvinscope/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/fluxfilament/kelvinscope/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/fluxfilament/kelvinscope/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/fluxfilament/kelvinscope/compare/v0.1.0...v0.1.1
