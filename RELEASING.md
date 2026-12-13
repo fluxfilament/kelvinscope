@@ -103,7 +103,10 @@ So each release must rebuild to the same bytes anywhere:
 
 - **Build the tagged commit, from a clean tree.** AGP writes the commit
   into the APK, so even a build of the same files from another commit
-  differs.
+  differs. 0.3.0 is the example: its APK was built, then the branch was
+  amended and rebased before tagging. Not a byte of code changed, but the
+  commit did, and 0.3.0 does not rebuild. Anything that rewrites the
+  commit after the build means building again.
 - **Keep the names.** F-Droid fetches
   `releases/download/v<version>/kelvinscope-<version>.apk`: the tag is
   `v` plus `versionName`, and the asset is named as in step 6.
