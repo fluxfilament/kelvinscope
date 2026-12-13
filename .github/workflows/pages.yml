@@ -1,0 +1,41 @@
+# Publishes the screenshot gallery to GitHub Pages whenever the page, the
+# screenshots or the files it borrows change. The site is put together by
+# docs/build-site.sh; nothing here builds the app.
+name: Pages
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - docs/**
+      - fastlane/metadata/android/en-US/images/**
+      - .github/assets/**
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Assemble the site
+        run: sh docs/build-site.sh _site
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v5

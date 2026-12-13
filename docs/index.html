@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kelvinscope — open-source app for the FLIR ONE thermal camera</title>
+<meta name="description" content="Open-source Android app for the FLIR ONE thermal camera (gen 3, USB-C): live view, spot, area and line measurements, isotherm, damp and insulation checks. No FLIR SDK, no network.">
+<style>
+@font-face { font-family: "Golos Text"; src: url("fonts/golos_text.ttf") format("truetype"); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("fonts/jetbrains_mono.ttf") format("truetype"); font-weight: 100 800; font-display: swap; }
+:root {
+  --bg: #211B15; --surface: #2A231B; --well: #0E0B07; --text: #EFE7D8; --soft: #CFC6B6;
+  --muted: #A69A85; --border: #453A2C; --accent: #D97A3D; --accent2: #4FC3E0;
+  --sans: "Golos Text", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); color: var(--text); font: 17px/1.55 var(--sans); }
+body { margin: 0; }
+a { color: var(--accent2); }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 40px 20px 56px; }
+header h1 { margin: 0 0 6px; font-size: 40px; font-weight: 700; letter-spacing: -0.01em; }
+.tag { margin: 0; font-family: var(--mono); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lead { max-width: 46em; margin: 18px 0 0; color: var(--soft); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; margin: 24px 0 0; }
+.button { display: inline-flex; align-items: center; height: 48px; padding: 0 22px; border-radius: 10px;
+  background: var(--accent); color: #1B0F06; font-weight: 600; text-decoration: none; }
+.button:hover { filter: brightness(1.08); }
+.actions img { display: block; height: 48px; width: auto; }
+.grid { list-style: none; margin: 40px 0 0; padding: 0; display: grid; gap: 22px 18px;
+  grid-template-columns: repeat(4, 1fr); }
+.grid a { display: block; border-radius: 12px; overflow: hidden; border: 1px solid var(--border);
+  background: var(--well); transition: border-color .15s, transform .15s; }
+.grid a:hover, .grid a:focus-visible { border-color: var(--accent); transform: translateY(-2px); outline: none; }
+.grid img { display: block; width: 100%; height: auto; aspect-ratio: 1080 / 2400; }
+.grid p { margin: 10px 2px 0; font-size: 14px; line-height: 1.4; color: var(--soft); }
+footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 14px; color: var(--muted); }
+footer p { margin: 0 0 8px; }
+
+/* Viewer */
+.viewer { position: fixed; inset: 0; z-index: 10; display: grid; grid-template-rows: 1fr auto;
+  background: rgba(14, 11, 7, 0.96); touch-action: none; user-select: none; -webkit-user-select: none; }
+.viewer[hidden] { display: none; }
+.stage { position: relative; overflow: hidden; display: grid; place-items: center; cursor: grab; }
+.stage.dragging { cursor: grabbing; }
+.stage img { max-width: 94vw; max-height: calc(100dvh - 96px); width: auto; height: auto; border-radius: 10px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); -webkit-user-drag: none; }
+.stage img.animate { transition: transform .22s ease, opacity .22s ease; }
+.bar { display: flex; justify-content: center; align-items: baseline; gap: 14px; padding: 12px 20px 18px; color: var(--soft); font-size: 15px; text-align: center; }
+.count { font-family: var(--mono); font-size: 13px; color: var(--muted); white-space: nowrap; }
+.viewer button { position: absolute; z-index: 1; display: grid; place-items: center; width: 52px; height: 52px; border: 1px solid var(--border);
+  border-radius: 50%; background: rgba(42, 35, 27, 0.85); color: var(--text); cursor: pointer; }
+.viewer button:hover, .viewer button:focus-visible { border-color: var(--accent); outline: none; }
+.viewer button svg { width: 22px; height: 22px; stroke: currentColor; stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.prev { left: 18px; top: 50%; transform: translateY(-50%); }
+.next { right: 18px; top: 50%; transform: translateY(-50%); }
+.close { right: 18px; top: 18px; }
+@media (max-width: 760px) {
+  .grid { grid-template-columns: repeat(2, 1fr); gap: 16px 12px; }
+}
+@media (max-width: 600px) {
+  header h1 { font-size: 32px; }
+  /* On a phone the buttons get their own room above and below the picture
+     instead of sitting on it. */
+  .stage { padding-top: 64px; }
+  .stage img { max-width: calc(100vw - 24px); max-height: calc(100dvh - 64px - 96px); }
+  .bar { min-height: 96px; padding: 12px 72px 16px; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  .prev, .next { top: auto; bottom: 25px; transform: none; width: 46px; height: 46px; }
+  .prev { left: 12px; } .next { right: 12px; }
+  .close { top: 9px; right: 12px; width: 46px; height: 46px; }
+}
+@media (prefers-reduced-motion: reduce) { .stage img.animate, .grid a { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="tag">For FLIR ONE · gen 3 · USB-C</p>
+    <h1>Kelvinscope</h1>
+    <p class="lead">An open-source Android app for the FLIR ONE thermal camera. It talks to the camera directly over USB,
+      without FLIR's SDK, and reads the sensor at its native resolution: spots, areas and a line to measure with,
+      an isotherm, damp and insulation checks, a temperature log. No network, and a single permission.</p>
+    <div class="actions">
+      <a class="button" href="https://github.com/fluxfilament/kelvinscope/releases/latest">Download the APK</a>
+      <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.fluxfilament.thermalcam%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Ffluxfilament%2Fkelvinscope%22%2C%22author%22%3A%22fluxfilament%22%2C%22name%22%3A%22Kelvinscope%22%7D"><img src="badge_obtainium.png" alt="Get it on Obtainium" width="161" height="48"></a>
+      <a href="https://github.com/fluxfilament/kelvinscope">Source code on GitHub</a>
+    </div>
+  </header>
+
+  <main>
+    <ul class="grid" id="shots">
+      <li><a href="#1"><img src="screenshots/1.png" width="1080" height="2400" alt="A line drawn across a radiator, with the temperature graph along it" loading="lazy"></a><p>A line across a radiator, with the temperature along it</p></li>
+      <li><a href="#2"><img src="screenshots/2.png" width="1080" height="2400" alt="A window corner, with the surfaces at risk of mould painted blue" loading="lazy"></a><p>Mould risk in a window corner, from the room's air and humidity</p></li>
+      <li><a href="#3"><img src="screenshots/3.png" width="1080" height="2400" alt="A glass mug of hot water, heat shown over the visible photo, light theme" loading="lazy"></a><p>Heat on the photo, in the light theme</p></li>
+      <li><a href="#4"><img src="screenshots/4.png" width="1080" height="2400" alt="A circuit board with three spots, an area and the visible layer mixed in" loading="lazy"></a><p>Spots, their difference to spot 1, an area and the visible blend</p></li>
+      <li><a href="#5"><img src="screenshots/5.png" width="1080" height="2400" alt="Chargers on a power strip, the warmest painted green, readings in Fahrenheit" loading="lazy"></a><p>An isotherm over warm chargers, in °F</p></li>
+      <li><a href="#6"><img src="screenshots/6.png" width="1080" height="2400" alt="A 3D-printer bed heating up, with the temperature log graph" loading="lazy"></a><p>The temperature log while a 3D-printer bed heats</p></li>
+      <li><a href="#7"><img src="screenshots/7.png" width="1080" height="2400" alt="A window corner, with wall areas under the insulation threshold painted magenta" loading="lazy"></a><p>The insulation check, from the room and outdoor temperatures</p></li>
+      <li><a href="#8"><img src="screenshots/8.png" width="1080" height="2400" alt="The emissivity screen with a list of materials" loading="lazy"></a><p>Emissivity by material</p></li>
+    </ul>
+  </main>
+
+  <footer>
+    <p>Not affiliated with or endorsed by Teledyne FLIR. FLIR and FLIR ONE are trademarks of Teledyne FLIR,
+      used here only to say which camera the app works with.</p>
+    <p>GPL-3.0-or-later · set in Golos Text and JetBrains Mono, both under the
+      <a href="fonts/">SIL Open Font License</a></p>
+  </footer>
+</div>
+
+<div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Screenshots" hidden>
+  <div class="stage" id="stage"><img id="big" alt="" draggable="false"></div>
+  <div class="bar" aria-live="polite"><span class="count" id="count"></span><span id="caption"></span></div>
+  <button class="prev" id="prev" type="button" aria-label="Previous screenshot"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button class="next" id="next" type="button" aria-label="Next screenshot"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button class="close" id="close" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+
+<script>
+(() => {
+  const links = [...document.querySelectorAll('#shots a')];
+  const shots = links.map(a => ({ src: a.querySelector('img').getAttribute('src'),
+    alt: a.querySelector('img').alt, caption: a.parentElement.querySelector('p').textContent }));
+  const viewer = document.getElementById('viewer'), stage = document.getElementById('stage');
+  const big = document.getElementById('big'), count = document.getElementById('count'), caption = document.getElementById('caption');
+  let index = -1, opener = null;
+
+  // #1 ... #8 open the viewer on that shot, so a link can point straight at one.
+  const fromHash = () => { const n = parseInt(location.hash.slice(1), 10); return n >= 1 && n <= shots.length ? n - 1 : -1; };
+
+  function show(i) {
+    index = (i + shots.length) % shots.length;
+    const s = shots[index];
+    big.src = s.src; big.alt = s.alt;
+    count.textContent = (index + 1) + ' / ' + shots.length;
+    caption.textContent = s.caption;
+    for (const d of [-1, 1]) new Image().src = shots[(index + d + shots.length) % shots.length].src;
+    if (viewer.hidden) {
+      viewer.hidden = false;
+      document.documentElement.style.overflow = 'hidden';
+      document.getElementById('close').focus({ preventScroll: true });
+    }
+  }
+  function hide() {
+    if (viewer.hidden) return;
+    viewer.hidden = true; index = -1;
+    document.documentElement.style.overflow = '';
+    if (opener) { opener.focus({ preventScroll: true }); opener = null; }
+  }
+  // Opening from the page pushes one history entry, so Back closes the viewer;
+  // moving between shots only rewrites it.
+  function open(i, link) { opener = link; history.pushState({ viewer: true }, '', '#' + (i + 1)); show(i); }
+  function step(d) {
+    if (index < 0) return;
+    const next = (index + d + shots.length) % shots.length;
+    history.replaceState(history.state, '', '#' + (next + 1));
+    slide(d, () => show(next));
+  }
+  function close() {
+    if (history.state && history.state.viewer) history.back();
+    else { history.replaceState(null, '', location.pathname + location.search); hide(); }
+  }
+  function slide(d, swap) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { swap(); return; }
+    big.classList.add('animate');
+    big.style.transform = 'translateX(' + (-d * 40) + '%)'; big.style.opacity = '0';
+    setTimeout(() => {
+      big.classList.remove('animate');
+      big.style.transform = 'translateX(' + (d * 40) + '%)';
+      swap();
+      // A forced layout commits the start position, so the slide back in runs
+      // without waiting for animation frames (a hidden tab never gets any).
+      void big.offsetWidth;
+      big.classList.add('animate'); big.style.transform = ''; big.style.opacity = '';
+    }, 180);
+  }
+
+  links.forEach((a, i) => a.addEventListener('click', e => { e.preventDefault(); open(i, a); }));
+  document.getElementById('prev').addEventListener('click', () => step(-1));
+  document.getElementById('next').addEventListener('click', () => step(1));
+  document.getElementById('close').addEventListener('click', close);
+  window.addEventListener('popstate', () => { const i = fromHash(); if (i < 0) hide(); else show(i); });
+  document.addEventListener('keydown', e => {
+    if (viewer.hidden) return;
+    if (e.key === 'ArrowLeft') { step(-1); e.preventDefault(); }
+    else if (e.key === 'ArrowRight') { step(1); e.preventDefault(); }
+    else if (e.key === 'Escape') { close(); e.preventDefault(); }
+    else if (e.key === 'Tab') {   // keep focus inside the viewer
+      const f = [...viewer.querySelectorAll('button')];
+      const at = f.indexOf(document.activeElement);
+      if (e.shiftKey && at <= 0) { f[f.length - 1].focus(); e.preventDefault(); }
+      else if (!e.shiftKey && at === f.length - 1) { f[0].focus(); e.preventDefault(); }
+    }
+  });
+
+  // Drag or swipe the picture sideways to turn the page; a tap beside it closes.
+  let startX = null, startY = 0, dx = 0, pointer = null;
+  stage.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    startX = e.clientX; startY = e.clientY; dx = 0; pointer = e.pointerId;
+    stage.setPointerCapture(pointer); stage.classList.add('dragging');
+    big.classList.remove('animate');
+  });
+  stage.addEventListener('pointermove', e => {
+    if (startX === null || e.pointerId !== pointer) return;
+    dx = e.clientX - startX;
+    big.style.transform = 'translateX(' + dx + 'px)';
+  });
+  function release(e) {
+    if (startX === null || e.pointerId !== pointer) return;
+    const moved = Math.hypot(e.clientX - startX, e.clientY - startY);
+    stage.classList.remove('dragging'); startX = null;
+    if (Math.abs(dx) > 60) { step(dx < 0 ? 1 : -1); return; }
+    big.classList.add('animate'); big.style.transform = '';
+    if (moved < 6 && e.type === 'pointerup' && e.target !== big) close();
+  }
+  stage.addEventListener('pointerup', release);
+  stage.addEventListener('pointercancel', release);
+
+  const first = fromHash();
+  if (first >= 0) show(first);
+})();
+</script>
+</body>
+</html>
