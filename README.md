@@ -15,11 +15,11 @@ camera the app works with.
 - **Live view** at the sensor's own resolution (80×60 on the gen 3),
   about 9–10 frames per second. The size is read from the camera, not
   hardcoded.
-- **Temperatures in °C.** Up to nine spot meters you drag with a finger,
+- **Temperatures in °C or °F.** Up to nine spot meters you drag with a finger,
   each averaging 3×3 pixels. Minimum, centre and maximum are in the
   status line.
 - **Emissivity** from 0.10 to 1.00.
-- **Temperature range:** automatic, or a fixed window in °C, with a
+- **Temperature range:** automatic, or a fixed window, with a
   scale bar under the picture.
 - **Visible-light overlay** from the camera's second lens, mixed in at any
   share from 5 % to visible only, with field-of-view and alignment
