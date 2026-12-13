@@ -37,3 +37,10 @@ licence texts ship in the app as assets/licenses/:
   (https://github.com/googlefonts/golos-text) - app/src/main/res/font/golos_text.ttf
 - JetBrains Mono, Copyright 2020 The JetBrains Mono Project Authors
   (https://github.com/JetBrains/JetBrainsMono) - app/src/main/res/font/jetbrains_mono.ttf
+
+README badge
+------------
+
+.github/assets/badge_obtainium.png is the "Get it on Obtainium" badge from
+ImranR98/Obtainium (https://github.com/ImranR98/Obtainium, GPL-3.0),
+trimmed of its transparent padding. It is used only in README.md.

@@ -10,15 +10,46 @@ SDK, and reads the sensor at its native resolution.
 are trademarks of Teledyne FLIR; they are used here only to say which
 camera the app works with.
 
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="200" alt="Line profile across a radiator"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="200" alt="Mould risk in a window corner"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="200" alt="Heat on photo, light theme"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="200" alt="Spots, areas and the visible blend"> |
+|:-:|:-:|:-:|:-:|
+| Line profile across a radiator | Mould risk in a window corner | Heat on photo, light theme | Spots, areas and the visible blend |
+
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="200" alt="Isotherm, in °F"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="200" alt="Temperature log while a 3D-printer bed heats"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" width="200" alt="Insulation check"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8.png" width="200" alt="Emissivity by material"> |
+|:-:|:-:|:-:|:-:|
+| Isotherm, in °F | Temperature log while a 3D-printer bed heats | Insulation check | Emissivity by material |
+
+## Install
+
+- **APK:** download `kelvinscope-<version>.apk` from the
+  [latest release](https://github.com/fluxfilament/kelvinscope/releases/latest)
+  and open it on the phone. Releases are signed with the same key, so each
+  one installs over the last.
+- **Obtainium** watches the releases here and offers each new one:
+
+  [<img src=".github/assets/badge_obtainium.png" height="48" alt="Get it on Obtainium">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.fluxfilament.thermalcam%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Ffluxfilament%2Fkelvinscope%22%2C%22author%22%3A%22fluxfilament%22%2C%22name%22%3A%22Kelvinscope%22%7D)
+
+- **F-Droid:** planned.
+
 ## What it does
 
 - **Live view** at the sensor's own resolution (80×60 on the gen 3),
   about 9–10 frames per second. The size is read from the camera, not
   hardcoded.
 - **Temperatures in °C or °F.** Up to nine spot meters you drag with a finger,
-  each averaging 3×3 pixels. Minimum, centre and maximum are in the
-  status line.
-- **Emissivity** from 0.10 to 1.00.
+  each averaging 3×3 pixels, and each able to show how much hotter or
+  colder it is than spot 1.
+- **Measuring tools:** markers on the hottest and the coldest place; up to
+  three areas with Max, average and Min inside; a line with a graph of the
+  temperature along it.
+- **Isotherm and alarm.** Everything above, below or between chosen
+  temperatures is painted green, or shown as heat over the visible photo.
+  The alarm beeps and vibrates while the hottest place is above a limit,
+  or the coldest below one.
+- **Building checks:** condensation and mould risk from the room's air
+  temperature and humidity, and an insulation check (thermal index) from
+  the room and outdoor temperatures.
+- **Emissivity** from 0.10 to 1.00, by surface gloss or from fifteen
+  everyday materials; the reflected temperature can be set too.
 - **Temperature range:** automatic, or a fixed window, with a
   scale bar under the picture.
 - **Visible-light overlay** from the camera's second lens, mixed in at any
@@ -26,14 +57,19 @@ camera the app works with.
   adjustment.
 - **Snapshots.** Each press saves a card to `Pictures/Kelvinscope` with the
   picture, spots, scale and settings on it. The bare sensor picture,
-  nothing drawn over, goes to `Pictures/Kelvinscope/raw` under the same
-  name.
+  nothing drawn over, and the sensor's 16-bit counts as a `.pgm` go to
+  `Pictures/Kelvinscope/raw` under the same name; a `.pgm` can be opened
+  again in the app, or exported as a CSV table of degrees.
+- **Recording:** a temperature log of every spot, Max and Min once a
+  second to a CSV file, with a graph of the last ten minutes on the
+  picture; a time-lapse saved as a GIF and PGM frames.
 - **Calibration.** Import your camera's own constants from a JPEG saved
   by the official app, then correct readings against melting ice,
   boiling water or a contact thermometer.
-- Palettes: grayscale, iron, rainbow, arctic and lava. Interface in English,
-  Russian, German, Spanish, French and Portuguese (the last four
-  machine-assisted and not yet reviewed by native speakers; corrections welcome).
+- Palettes: grayscale, iron, rainbow, arctic and lava; dark and light
+  themes. Interface in English, Russian, German, Spanish, French and
+  Portuguese (the last four machine-assisted and not yet reviewed by
+  native speakers; corrections welcome).
 - **No network, and one permission: vibration**, for the alarm (granted
   at install, no prompt). Snapshots go through the system
   media store, and a JPEG for calibration is opened through the system
