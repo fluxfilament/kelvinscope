@@ -112,8 +112,15 @@ So each release must rebuild to the same bytes anywhere:
   releasing. The build already leaves out AGP's encrypted dependency
   block, which F-Droid's scanner rejects.
 
-To check a release the way F-Droid does, build it again from a fresh clone
-of the tag, with no key named, and let
+The workflow `Reproducible build` (`.github/workflows/reproducible.yml`)
+does this check by itself whenever a release is published, on JDK 17 on
+GitHub's machine, and fails, with an e-mail, if the APK does not rebuild.
+Run it by hand on any tag from the Actions tab or with
+`gh workflow run reproducible.yml -f tag=v0.4.0`. A pass there is strong
+evidence, not proof: F-Droid's build server is another machine again.
+
+To check by hand the way F-Droid does, build the release again from a fresh
+clone of the tag, with no key named, and let
 [apksigcopier](https://github.com/obfusk/apksigcopier) move the signature
 over (it needs `apksigner` on the PATH):
 

@@ -1,0 +1,91 @@
+# Checks that a release rebuilds to the same bytes, the way F-Droid will
+# check it: build the tag from a fresh checkout with no key, then move the
+# signature over from the APK in the GitHub Release and verify it there.
+# If this fails, F-Droid will not publish that version (see RELEASING.md).
+# It never signs anything and needs no secrets.
+name: Reproducible build
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to check, e.g. v0.4.0
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.TAG }}
+
+      # JDK 17, not the 21 the releases are built on: the result must not
+      # depend on it, and F-Droid's build server may well use another one.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # Validates gradle-wrapper.jar; no cache, so nothing from an earlier
+      # build can stand in for this one.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-disabled: true
+
+      - name: Build the tag without a key
+        run: ./gradlew --no-daemon assembleRelease
+
+      # gh uploads a release's files before publishing it, but wait a little
+      # in case they arrive late.
+      - name: Fetch the published APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk="kelvinscope-${TAG#v}.apk"
+          for try in 1 2 3 4 5 6; do
+            gh release download "$TAG" --pattern "$apk" --dir published && exit 0
+            sleep 30
+          done
+          echo "::error::$apk is not attached to release $TAG"
+          exit 1
+
+      - name: Compare, as F-Droid does
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet apksigcopier==1.1.1
+          export PATH="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1):$PATH"
+          "$RUNNER_TEMP/venv/bin/apksigcopier" compare "published/kelvinscope-${TAG#v}.apk" \
+            --unsigned app/build/outputs/apk/release/app-release-unsigned.apk
+          echo "$TAG rebuilds to the published APK; F-Droid can ship it with our signature."
+
+      # On a mismatch, name the files that differ, and keep both APKs for
+      # a closer look (diffoscope).
+      - name: Which files differ
+        if: failure()
+        run: |
+          python3 - "published/kelvinscope-${TAG#v}.apk" app/build/outputs/apk/release/app-release-unsigned.apk <<'PY'
+          import sys, zipfile
+          a, b = (zipfile.ZipFile(p) for p in sys.argv[1:3])
+          na, nb = set(a.namelist()), set(b.namelist())
+          for n in sorted(na - nb): print("only in the published APK:", n)
+          for n in sorted(nb - na): print("only in this build:", n)
+          for n in sorted(na & nb):
+              if a.read(n) != b.read(n): print("differs:", n)
+          PY
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: apks-${{ env.TAG }}
+          path: |
+            published/*.apk
+            app/build/outputs/apk/release/*.apk
+          if-no-files-found: ignore
