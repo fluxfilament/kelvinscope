@@ -11,20 +11,20 @@ are trademarks of Teledyne FLIR; they are used here only to say which
 camera the app works with.
 
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="24%" alt="Line profile across a radiator">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="24%" alt="Mould risk in a window corner">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="24%" alt="Heat on photo, light theme">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="24%" alt="Spots, an area and the visible blend">
+  <a href="https://fluxfilament.github.io/kelvinscope/#1"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="24%" alt="Line profile across a radiator"></a>
+  <a href="https://fluxfilament.github.io/kelvinscope/#2"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="24%" alt="Mould risk in a window corner"></a>
+  <a href="https://fluxfilament.github.io/kelvinscope/#3"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="24%" alt="Heat on photo, light theme"></a>
+  <a href="https://fluxfilament.github.io/kelvinscope/#4"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="24%" alt="Spots, an area and the visible blend"></a>
 </p>
 
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="24%" alt="Isotherm, in °F">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="24%" alt="Temperature log while a 3D-printer bed heats">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" width="24%" alt="Insulation check">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8.png" width="24%" alt="Emissivity by material">
+  <a href="https://fluxfilament.github.io/kelvinscope/#5"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="24%" alt="Isotherm, in °F"></a>
+  <a href="https://fluxfilament.github.io/kelvinscope/#6"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="24%" alt="Temperature log while a 3D-printer bed heats"></a>
+  <a href="https://fluxfilament.github.io/kelvinscope/#7"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" width="24%" alt="Insulation check"></a>
+  <a href="https://fluxfilament.github.io/kelvinscope/#8"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8.png" width="24%" alt="Emissivity by material"></a>
 </p>
 
-<sub>Left to right, top to bottom: a line profile across a radiator · mould risk in a window corner · heat on photo, light theme · spots, an area and the visible blend · an isotherm in °F · the temperature log while a 3D-printer bed heats · the insulation check · emissivity by material.</sub>
+<sub>Click a shot to see them all full size, in the [gallery](https://fluxfilament.github.io/kelvinscope/). Left to right, top to bottom: a line profile across a radiator · mould risk in a window corner · heat on photo, light theme · spots, an area and the visible blend · an isotherm in °F · the temperature log while a 3D-printer bed heats · the insulation check · emissivity by material.</sub>
 
 ## Install
 
