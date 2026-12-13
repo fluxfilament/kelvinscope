@@ -10,13 +10,21 @@ SDK, and reads the sensor at its native resolution.
 are trademarks of Teledyne FLIR; they are used here only to say which
 camera the app works with.
 
-| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="200" alt="Line profile across a radiator"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="200" alt="Mould risk in a window corner"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="200" alt="Heat on photo, light theme"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="200" alt="Spots, areas and the visible blend"> |
-|:-:|:-:|:-:|:-:|
-| Line profile across a radiator | Mould risk in a window corner | Heat on photo, light theme | Spots, areas and the visible blend |
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="24%" alt="Line profile across a radiator">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="24%" alt="Mould risk in a window corner">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="24%" alt="Heat on photo, light theme">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="24%" alt="Spots, an area and the visible blend">
+</p>
 
-| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="200" alt="Isotherm, in °F"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="200" alt="Temperature log while a 3D-printer bed heats"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" width="200" alt="Insulation check"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8.png" width="200" alt="Emissivity by material"> |
-|:-:|:-:|:-:|:-:|
-| Isotherm, in °F | Temperature log while a 3D-printer bed heats | Insulation check | Emissivity by material |
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="24%" alt="Isotherm, in °F">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="24%" alt="Temperature log while a 3D-printer bed heats">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" width="24%" alt="Insulation check">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8.png" width="24%" alt="Emissivity by material">
+</p>
+
+<sub>Left to right, top to bottom: a line profile across a radiator · mould risk in a window corner · heat on photo, light theme · spots, an area and the visible blend · an isotherm in °F · the temperature log while a 3D-printer bed heats · the insulation check · emissivity by material.</sub>
 
 ## Install
 
