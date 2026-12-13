@@ -120,6 +120,7 @@ over (it needs `apksigner` on the PATH):
 ```
 git clone --branch v0.4.0 https://github.com/fluxfilament/kelvinscope.git /tmp/ks
 cd /tmp/ks && ./gradlew assembleRelease
+gh release download v0.4.0 -p kelvinscope-0.4.0.apk
 apksigcopier compare kelvinscope-0.4.0.apk --unsigned app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 
