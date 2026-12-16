@@ -51,6 +51,9 @@ import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.Space
 import android.widget.TextView
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
 import android.widget.Toast
 import android.window.OnBackInvokedDispatcher
 import java.text.SimpleDateFormat
@@ -208,6 +211,9 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
 
         /** How close to a preset counts as being on it. */
         const val PRESET_TOLERANCE = 0.025
+
+        /** The note sheet's distance below the status bar, clear of the top bar's buttons. */
+        private const val NOTE_TOP_DP = 64
 
         /** Gap between the sheet and the bottom of the window, over the bars below it. */
         const val SHEET_LIFT_DP = 240
@@ -476,6 +482,25 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     private val backStack = ArrayDeque<Screen>()
 
     private var sheetTarget: SheetTarget? = null
+
+    // snapshot note
+    private lateinit var noteLayer: View
+    private lateinit var noteSheet: View
+    private lateinit var noteText: EditText
+
+    /**
+     * A snapshot taken but not written yet, waiting for its note. Everything read from
+     * the frame is already in it, so what is saved is what was on screen at the press,
+     * however long the note takes to type.
+     */
+    private class PendingSnapshot(
+        val name: String,
+        val scene: CardScene,
+        val original: Bitmap,
+        val counts: (note: String?) -> ByteArray,
+    )
+
+    private var pendingSnapshot: PendingSnapshot? = null
 
     /** Mixing the visible layer costs a JPEG decode per frame, so it starts off. */
     private var blend = Blend.THERMAL
@@ -851,6 +876,9 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         sheetHint = findViewById(R.id.sheetHint)
         sheetSeek = findViewById(R.id.sheetSeek)
         sheetOther = findViewById(R.id.sheetOther)
+        noteLayer = findViewById(R.id.noteLayer)
+        noteSheet = findViewById(R.id.noteSheet)
+        noteText = findViewById(R.id.noteText)
     }
 
     // --- window edges -------------------------------------------------------------
@@ -902,6 +930,10 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
             (sheetRange.layoutParams as FrameLayout.LayoutParams).let {
                 it.bottomMargin = dp(SHEET_LIFT_DP) + bottom
                 sheetRange.layoutParams = it
+            }
+            (noteSheet.layoutParams as FrameLayout.LayoutParams).let {
+                it.topMargin = dp(NOTE_TOP_DP) + top
+                noteSheet.layoutParams = it
             }
             insets
         }
@@ -1041,6 +1073,10 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
 
     /** True when the press was consumed here rather than leaving the app. */
     private fun handleBack(): Boolean {
+        if (noteLayer.visibility == View.VISIBLE) {
+            finishSnapshot(null)
+            return true
+        }
         if (sheetLayer.visibility == View.VISIBLE) {
             closeSheet()
             return true
@@ -1282,6 +1318,18 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
 
         findViewById<View>(R.id.sheetScrim).setOnClickListener { closeSheet() }
         findViewById<View>(R.id.sheetDone).setOnClickListener { closeSheet() }
+        findViewById<View>(R.id.noteSave).setOnClickListener { finishSnapshot(typedNote()) }
+        findViewById<View>(R.id.noteSkip).setOnClickListener { finishSnapshot(null) }
+        // Tapping beside the sheet is a way of saying "no note", not of losing the shot.
+        findViewById<View>(R.id.noteScrim).setOnClickListener { finishSnapshot(null) }
+        noteText.setOnEditorActionListener { _, action, _ ->
+            if (action == EditorInfo.IME_ACTION_DONE) {
+                finishSnapshot(typedNote())
+                true
+            } else {
+                false
+            }
+        }
         steppable(sheetSeek, object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
                 if (!fromUser) return
@@ -2385,6 +2433,9 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     override fun onPause() {
         super.onPause()
         orientationListener.disable()
+        // Leaving the app with the note still open: the shot is written without one
+        // rather than lost if the system reclaims the activity in the background.
+        if (pendingSnapshot != null) finishSnapshot(null)
     }
 
     private fun turnInterface(turn: Int) {
@@ -3233,11 +3284,14 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
      * pixels behind it. See [SnapshotCard] for why a bare thermal image is not worth
      * keeping on its own.
      *
-     * Everything that touches a bitmap happens here, synchronously, so the files match
-     * what the user was looking at when they pressed the button and so the compositor's
-     * reused buffer is never read from another thread. Only the PNG encoding and the
-     * write go to the background - compressing on the UI thread would stutter the live
-     * view at the exact moment the user is holding the camera still.
+     * The files are written once the user has added a note or declined to - see
+     * [finishSnapshot]. Everything read from the frame is read here, at the press,
+     * so the files match what the user was looking at when they pressed the button
+     * and the compositor's reused buffer is never read from another thread (no second
+     * snapshot can start while the note sheet covers the shutter). Only the PNG
+     * encoding and the write go to the background - compressing on the UI thread
+     * would stutter the live view at the exact moment the user is holding the
+     * camera still.
      */
     private fun saveSnapshot() {
         val frame = review ?: camera.lastFrame
@@ -3266,47 +3320,81 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         }
         val composed = fused ?: snapshotCompositor.compose(frame, thermal, blend) ?: thermal
 
-        val card = SnapshotCard.render(
-            this,
-            CardScene(
-                picture = composed,
-                rotation = viewRotation,
-                mirrored = mirrored,
-                spots = spotLabels(frame),
-                palette = renderer.palette,
-                window = currentWindow(),
-                planck = planck,
-                geometry = geometry,
-                blend = blend,
-                fused = fused != null,
-                rangeFixed = rangeFixed,
-                takenAt = takenAt,
-                extremes = if (showExtremes) extremeLabels(frame) else emptyList(),
-                areas = areaLabels(frame),
-                line = lineLabel(frame),
-                overlayNotes = overlayNotes(),
-                unit = tempUnit,
-            ),
+        val scene = CardScene(
+            picture = composed,
+            rotation = viewRotation,
+            mirrored = mirrored,
+            spots = spotLabels(frame),
+            palette = renderer.palette,
+            window = currentWindow(),
+            planck = planck,
+            geometry = geometry,
+            blend = blend,
+            fused = fused != null,
+            rangeFixed = rangeFixed,
+            takenAt = takenAt,
+            extremes = if (showExtremes) extremeLabels(frame) else emptyList(),
+            areas = areaLabels(frame),
+            line = lineLabel(frame),
+            overlayNotes = overlayNotes(),
+            unit = tempUnit,
         )
         // The thermal layer alone, not the composed one: the original is there to be
         // measured from later, and a visible-light mix is a picture, not a measurement.
         // The card already carries the mix, at a size worth looking at.
         val original = ViewTransform.orient(thermal, viewRotation, mirrored)
         // The measurement itself, in sensor orientation, with how to read it.
-        val counts = RawCounts.encode(
-            frame.width, frame.height, frame.raw.copyOf(), planck,
-            mapOf(
-                "taken_at" to SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US).format(takenAt),
-                "rotation" to viewRotation.toString(),
-                "mirrored" to mirrored.toString(),
-                "lepton" to (geometry?.versionLepton ?: ""),
-            ),
+        val raw = frame.raw.copyOf()
+        val countsMeta = mapOf(
+            "taken_at" to SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US).format(takenAt),
+            "rotation" to viewRotation.toString(),
+            "mirrored" to mirrored.toString(),
+            "lepton" to (geometry?.versionLepton ?: ""),
         )
+        val width = frame.width
+        val height = frame.height
+        val conversion = planck
+        pendingSnapshot = PendingSnapshot(name, scene, original) { note ->
+            RawCounts.encode(
+                width, height, raw, conversion,
+                if (note == null) countsMeta else countsMeta + ("note" to note),
+            )
+        }
+        openNote()
+    }
+
+    private fun openNote() {
+        noteText.setText("")
+        noteLayer.visibility = View.VISIBLE
+        noteText.requestFocus()
+        // After the layer is laid out: a keyboard asked for by a view not yet shown
+        // is quietly refused.
+        noteText.post {
+            getSystemService(InputMethodManager::class.java)?.showSoftInput(noteText, InputMethodManager.SHOW_IMPLICIT)
+        }
+    }
+
+    private fun typedNote(): String? = SnapshotNote.clean(noteText.text?.toString())
+
+    /**
+     * Writes the snapshot waiting for its note, with [note] or without one. The card
+     * is drawn here, on the UI thread like before, because the note is on it.
+     */
+    private fun finishSnapshot(note: String?) {
+        getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(noteText.windowToken, 0)
+        noteText.clearFocus()
+        noteLayer.visibility = View.GONE
+        val pending = pendingSnapshot ?: return
+        pendingSnapshot = null
+        val name = pending.name
+        val card = SnapshotCard.render(this, pending.scene.copy(note = note))
+        val original = pending.original
+        val counts = pending.counts(note)
 
         thread(name = "flir-save") {
             val message = try {
-                val saved = SnapshotSaver.save(this, card, name)
-                SnapshotSaver.saveRaw(this, original, name)
+                val saved = SnapshotSaver.save(this, card, name, note = note)
+                SnapshotSaver.saveRaw(this, original, name, note)
                 SnapshotSaver.saveCounts(this, counts, name)
                 getString(R.string.saved_to, saved.displayPath)
             } catch (e: Exception) {

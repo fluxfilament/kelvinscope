@@ -199,6 +199,10 @@
     <string name="saved_to">Aufnahme gespeichert · %1$s</string>
     <string name="save_failed">Speichern fehlgeschlagen: %1$s</string>
     <string name="nothing_to_save">Noch kein Bild</string>
+    <string name="note_title">Notiz zur Aufnahme</string>
+    <string name="note_hint">Zum Beispiel: Datscha, Nordwand</string>
+    <string name="note_skip">Ohne Notiz</string>
+    <string name="note_save">Speichern</string>
 
     <!-- figures in layouts, kept here so their decimal separator follows the language -->
     <string name="fov_res_thermal">IR %1$d×%2$d</string>

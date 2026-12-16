@@ -28,16 +28,20 @@ import org.robolectric.Shadows.shadowOf
  * second, then hands frames in through the same listener calls the camera thread
  * would make. `main` gets no test hook, so the app on a phone is unchanged.
  *
- * The reflection names the private fields `MainActivity.camera` and
- * `FlirOneCamera.running`. A rename fails here with NoSuchFieldException, naming the
- * field, rather than quietly bringing the "no camera" hint back.
+ * The reflection names the private fields `MainActivity.camera`,
+ * `FlirOneCamera.running` and the backing field of `FlirOneCamera.lastFrame`. A
+ * rename fails here with NoSuchFieldException, naming the field, rather than quietly
+ * bringing the "no camera" hint back.
  */
 object FakeCamera {
 
-    fun attach(activity: MainActivity, first: ThermalFrame) {
-        val camera = MainActivity::class.java.getDeclaredField("camera")
+    private fun camera(activity: MainActivity): FlirOneCamera =
+        MainActivity::class.java.getDeclaredField("camera")
             .apply { isAccessible = true }
             .get(activity) as FlirOneCamera
+
+    fun attach(activity: MainActivity, first: ThermalFrame) {
+        val camera = camera(activity)
         FlirOneCamera::class.java.getDeclaredField("running")
             .apply { isAccessible = true }
             .setBoolean(camera, true)
@@ -68,9 +72,7 @@ object FakeCamera {
      * last word is [MainActivity.onStopped]. The last frame stays on screen, veiled.
      */
     fun detach(activity: MainActivity) {
-        val camera = MainActivity::class.java.getDeclaredField("camera")
-            .apply { isAccessible = true }
-            .get(activity) as FlirOneCamera
+        val camera = camera(activity)
         FlirOneCamera::class.java.getDeclaredField("running")
             .apply { isAccessible = true }
             .setBoolean(camera, false)
@@ -78,8 +80,15 @@ object FakeCamera {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    /** One frame, as the camera thread would deliver it, with its repaint run. */
+    /**
+     * One frame, as the camera thread would deliver it, with its repaint run. The
+     * camera keeps it as its last frame first, as the real one does: that is what
+     * the shutter saves.
+     */
     fun frame(activity: MainActivity, frame: ThermalFrame) {
+        FlirOneCamera::class.java.getDeclaredField("lastFrame")
+            .apply { isAccessible = true }
+            .set(camera(activity), frame)
         activity.onFrame(frame)
         shadowOf(Looper.getMainLooper()).idle()
     }

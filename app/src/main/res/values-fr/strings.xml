@@ -199,6 +199,10 @@
     <string name="saved_to">Capture enregistrée · %1$s</string>
     <string name="save_failed">Échec de l\'enregistrement : %1$s</string>
     <string name="nothing_to_save">Pas encore d\'image</string>
+    <string name="note_title">Note de la capture</string>
+    <string name="note_hint">Par exemple : chalet, mur nord</string>
+    <string name="note_skip">Sans note</string>
+    <string name="note_save">Enregistrer</string>
 
     <!-- figures in layouts, kept here so their decimal separator follows the language -->
     <string name="fov_res_thermal">IR %1$d×%2$d</string>

@@ -199,6 +199,10 @@
     <string name="saved_to">Снимок сохранён · %1$s</string>
     <string name="save_failed">Не удалось сохранить: %1$s</string>
     <string name="nothing_to_save">Кадра ещё нет</string>
+    <string name="note_title">Заметка к снимку</string>
+    <string name="note_hint">Например: дача, северная стена</string>
+    <string name="note_skip">Без заметки</string>
+    <string name="note_save">Сохранить</string>
     <!-- figures in layouts, kept here so their decimal separator follows the language -->
     <string name="fov_res_thermal">ИК %1$d×%2$d</string>
     <string name="fov_res_visible">ВИД %1$d×%2$d</string>
