@@ -22,6 +22,8 @@ import android.os.Looper
 import android.provider.MediaStore
 import android.view.View
 import android.widget.EditText
+import android.widget.ScrollView
+import android.widget.Switch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -161,6 +163,66 @@ class SnapshotNoteFlowTest {
         val bitmap = android.graphics.Bitmap.createBitmap(root.width, root.height, android.graphics.Bitmap.Config.ARGB_8888)
         root.draw(android.graphics.Canvas(bitmap))
         File("build/screenshots").apply { mkdirs() }.resolve("note-sheet-ru.png").outputStream().use {
+            bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+
+    @Test
+    fun askingIsOnByDefault() {
+        val a = start()
+        a.findViewById<View>(R.id.settingsButton).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(a.findViewById<Switch>(R.id.askNoteSwitch).isChecked)
+    }
+
+    @Test
+    fun withAskingOffTheShutterSavesAtOnce() {
+        val a = start()
+        a.findViewById<View>(R.id.settingsButton).performClick()
+        a.findViewById<View>(R.id.rowAskNote).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse(a.findViewById<Switch>(R.id.askNoteSwitch).isChecked)
+        @Suppress("DEPRECATION")
+        a.onBackPressed()
+        a.findViewById<View>(R.id.shutterButton).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse("the sheet came up anyway", a.noteShown())
+        val files = files()
+        assertEquals(2, files.pngs().size)
+        for (png in files.pngs()) assertTrue(PngText.read(png).isEmpty())
+    }
+
+    @Test
+    fun theChoiceSurvivesARestart() {
+        val a = start()
+        a.findViewById<View>(R.id.settingsButton).performClick()
+        a.findViewById<View>(R.id.rowAskNote).performClick()
+        val again = start()
+        assertFalse(again.findViewById<Switch>(R.id.askNoteSwitch).isChecked)
+        again.findViewById<View>(R.id.shutterButton).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse(again.noteShown())
+    }
+
+    @Test
+    fun theSettingIsShownForTheEye() {
+        val a = start()
+        a.findViewById<View>(R.id.settingsButton).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        val row = a.findViewById<View>(R.id.rowAskNote)
+        // Scrolled so the row sits near the top, the way someone looking for it would see it.
+        var top = 0
+        var v: View = row
+        while (v.parent !is ScrollView) {
+            top += v.top
+            v = v.parent as View
+        }
+        (v.parent as ScrollView).scrollTo(0, top + v.top - 200)
+        shadowOf(Looper.getMainLooper()).idle()
+        val root = a.window.decorView
+        val bitmap = android.graphics.Bitmap.createBitmap(root.width, root.height, android.graphics.Bitmap.Config.ARGB_8888)
+        root.draw(android.graphics.Canvas(bitmap))
+        File("build/screenshots").apply { mkdirs() }.resolve("settings-note-ru.png").outputStream().use {
             bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
         }
     }

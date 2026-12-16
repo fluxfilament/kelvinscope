@@ -203,6 +203,8 @@
     <string name="note_hint">Par exemple : chalet, mur nord</string>
     <string name="note_skip">Sans note</string>
     <string name="note_save">Enregistrer</string>
+    <string name="row_ask_note">Note pour chaque capture</string>
+    <string name="ask_note_summary">Après le déclencheur, demander une ligne sur ce qui a été pris : elle va sur la carte et dans les fichiers.</string>
 
     <!-- figures in layouts, kept here so their decimal separator follows the language -->
     <string name="fov_res_thermal">IR %1$d×%2$d</string>

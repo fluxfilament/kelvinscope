@@ -203,6 +203,8 @@
     <string name="note_hint">Например: дача, северная стена</string>
     <string name="note_skip">Без заметки</string>
     <string name="note_save">Сохранить</string>
+    <string name="row_ask_note">Заметка к снимку</string>
+    <string name="ask_note_summary">После затвора спрашивать строку о том, что снято: она попадает на карточку и в файлы.</string>
     <!-- figures in layouts, kept here so their decimal separator follows the language -->
     <string name="fov_res_thermal">ИК %1$d×%2$d</string>
     <string name="fov_res_visible">ВИД %1$d×%2$d</string>

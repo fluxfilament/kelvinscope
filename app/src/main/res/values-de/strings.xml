@@ -203,6 +203,8 @@
     <string name="note_hint">Zum Beispiel: Datscha, Nordwand</string>
     <string name="note_skip">Ohne Notiz</string>
     <string name="note_save">Speichern</string>
+    <string name="row_ask_note">Notiz zu jeder Aufnahme</string>
+    <string name="ask_note_summary">Nach dem Auslösen eine Zeile dazu abfragen, was aufgenommen wurde: Sie kommt auf die Karte und in die Dateien.</string>
 
     <!-- figures in layouts, kept here so their decimal separator follows the language -->
     <string name="fov_res_thermal">IR %1$d×%2$d</string>

@@ -206,6 +206,8 @@
     <string name="note_hint">For example: dacha, north wall</string>
     <string name="note_skip">No note</string>
     <string name="note_save">Save</string>
+    <string name="row_ask_note">Note for each snapshot</string>
+    <string name="ask_note_summary">After the shutter, ask for a line about what was shot: it goes on the card and into the files.</string>
 
     <!-- figures in layouts, kept here so their decimal separator follows the language -->
     <string name="fov_res_thermal">IR %1$d×%2$d</string>

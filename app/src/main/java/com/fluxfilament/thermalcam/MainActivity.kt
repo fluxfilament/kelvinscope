@@ -114,6 +114,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         const val PREF_PALETTE = "palette"
         const val PREF_EXTREMES = "extremes"
         const val PREF_DELTA = "deltaToSpot1"
+        const val PREF_ASK_NOTE = "askNote"
         const val PREF_LINE = "lineProfile"
         const val PREF_REFLECTED = "reflectedC"
 
@@ -501,6 +502,9 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     )
 
     private var pendingSnapshot: PendingSnapshot? = null
+
+    /** Whether the shutter asks for a note; off, it saves at once, as before notes. */
+    private var askNote = true
 
     /** Mixing the visible layer costs a JPEG decode per frame, so it starts off. */
     private var blend = Blend.THERMAL
@@ -1030,6 +1034,13 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         }
         showDelta = prefs.getBoolean(PREF_DELTA, false)
         refreshDeltaSummary()
+        askNote = prefs.getBoolean(PREF_ASK_NOTE, true)
+        findViewById<Switch>(R.id.askNoteSwitch).isChecked = askNote
+        findViewById<View>(R.id.rowAskNote).setOnClickListener {
+            askNote = !askNote
+            prefs.edit().putBoolean(PREF_ASK_NOTE, askNote).apply()
+            findViewById<Switch>(R.id.askNoteSwitch).isChecked = askNote
+        }
         findViewById<View>(R.id.rowDelta).setOnClickListener {
             showDelta = !showDelta
             prefs.edit().putBoolean(PREF_DELTA, showDelta).apply()
@@ -3285,7 +3296,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
      * keeping on its own.
      *
      * The files are written once the user has added a note or declined to - see
-     * [finishSnapshot]. Everything read from the frame is read here, at the press,
+     * [finishSnapshot] - or at once when the note is turned off in the settings. Everything read from the frame is read here, at the press,
      * so the files match what the user was looking at when they pressed the button
      * and the compositor's reused buffer is never read from another thread (no second
      * snapshot can start while the note sheet covers the shutter). Only the PNG
@@ -3360,7 +3371,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
                 if (note == null) countsMeta else countsMeta + ("note" to note),
             )
         }
-        openNote()
+        if (askNote) openNote() else finishSnapshot(null)
     }
 
     private fun openNote() {
