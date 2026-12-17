@@ -34,8 +34,11 @@ camera the app works with.
 - Palettes: grayscale, iron, rainbow, arctic and lava. Interface in English,
   Russian, German, Spanish, French and Portuguese (the last four
   machine-assisted and not yet reviewed by native speakers; corrections welcome).
-- **No network, and one permission: vibration**, for the alarm (granted
-  at install, no prompt). Snapshots go through the system
+- **No network, and one permission you are asked for only if you want
+  it.** Vibration, for the alarm, is granted at install with no prompt.
+  Location is optional: it is requested only when you turn on *Place of the
+  snapshot* in Settings (off by default), is used only while the app is
+  open, and only to write the coordinates onto your own snapshots. Snapshots go through the system
   media store, and a JPEG for calibration is opened through the system
   file picker, one file at a time. Settings are left out of the cloud
   backup; a direct transfer to a new phone carries them.

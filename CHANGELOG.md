@@ -6,6 +6,16 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Place of the snapshot, a switch in Settings, off by default. Turned on, it
+  asks for the location permission (only then; precise location is needed,
+  approximate turns it back off) and writes latitude and longitude with four
+  decimals into the card's data line, a `Location` text chunk in both PNGs
+  and `latitude`/`longitude` in the `.pgm` header. Positions come from the
+  platform's LocationManager, without Play Services: a fix at most ten
+  minutes old, or a current one asked for with a ten-second limit. A
+  snapshot never waits for a fix; without one it is saved without a place.
+
 ## [0.4.0] - 2026-12-13
 
 ### Added
