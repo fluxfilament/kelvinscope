@@ -16,6 +16,7 @@
  */
 package com.fluxfilament.thermalcam
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.PendingIntent
@@ -23,6 +24,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.content.res.Resources
@@ -115,6 +117,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         const val PREF_EXTREMES = "extremes"
         const val PREF_DELTA = "deltaToSpot1"
         const val PREF_ASK_NOTE = "askNote"
+        const val PREF_PLACE = "place"
         const val PREF_LINE = "lineProfile"
         const val PREF_REFLECTED = "reflectedC"
 
@@ -156,6 +159,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         const val DEFAULT_TIMELAPSE_MS = 5000L
         const val REQUEST_COUNTS = 42
         const val REQUEST_CSV = 43
+        const val REQUEST_PLACE = 44
         const val REVIEW_REFRESH_MS = 120L
 
         /** Which "you can drag it" hints have been shown, once each. */
@@ -498,13 +502,21 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         val name: String,
         val scene: CardScene,
         val original: Bitmap,
-        val counts: (note: String?) -> ByteArray,
+        val counts: (note: String?, place: Fix?) -> ByteArray,
     )
 
     private var pendingSnapshot: PendingSnapshot? = null
 
     /** Whether the shutter asks for a note; off, it saves at once, as before notes. */
     private var askNote = true
+
+    /**
+     * Whether snapshots carry where they were taken. Off by default, and while it is
+     * off nothing asks the phone for a position or for the permission to.
+     */
+    private var placeOn = false
+
+    private val placeFinder by lazy { PlaceFinder(this) }
 
     /** Mixing the visible layer costs a JPEG decode per frame, so it starts off. */
     private var blend = Blend.THERMAL
@@ -1041,6 +1053,9 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
             prefs.edit().putBoolean(PREF_ASK_NOTE, askNote).apply()
             findViewById<Switch>(R.id.askNoteSwitch).isChecked = askNote
         }
+        placeOn = prefs.getBoolean(PREF_PLACE, false)
+        findViewById<Switch>(R.id.placeSwitch).isChecked = placeOn
+        findViewById<View>(R.id.rowPlace).setOnClickListener { togglePlace() }
         findViewById<View>(R.id.rowDelta).setOnClickListener {
             showDelta = !showDelta
             prefs.edit().putBoolean(PREF_DELTA, showDelta).apply()
@@ -1543,6 +1558,54 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         if (!calibration.onActivityResult(requestCode, resultCode, data)) {
             super.onActivityResult(requestCode, resultCode, data)
         }
+    }
+
+    // --- place of a snapshot -----------------------------------------------------
+
+    /**
+     * Turning the place on asks for the permission, if it is not there yet; turning
+     * it off just stops. The switch shows on at once and goes back off if the answer
+     * is no.
+     */
+    private fun togglePlace() {
+        if (placeOn) {
+            setPlace(false)
+            return
+        }
+        if (placeFinder.granted()) {
+            setPlace(true)
+            return
+        }
+        findViewById<Switch>(R.id.placeSwitch).isChecked = true
+        // Both, as Android 12 and later require: the dialog then offers "precise" and
+        // "approximate", and the answer decides.
+        requestPermissions(
+            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+            REQUEST_PLACE,
+        )
+    }
+
+    private fun setPlace(on: Boolean) {
+        placeOn = on
+        prefs.edit().putBoolean(PREF_PLACE, on).apply()
+        findViewById<Switch>(R.id.placeSwitch).isChecked = on
+        if (on) placeFinder.refresh() else placeFinder.stop()
+    }
+
+    /**
+     * Only a precise location turns the place on. An approximate one is snapped to a
+     * grid of a kilometre or more, and written with four decimals it would claim a
+     * house it cannot tell apart from the next street.
+     */
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        if (requestCode != REQUEST_PLACE) {
+            super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+            return
+        }
+        val fine = permissions.indexOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        val granted = fine >= 0 && grantResults.getOrNull(fine) == PackageManager.PERMISSION_GRANTED
+        setPlace(granted)
+        if (!granted) toast(getString(R.string.place_denied))
     }
 
     // --- reviewing a saved snapshot ------------------------------------------------
@@ -2439,11 +2502,19 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         // Only while the view is actually being looked at - the accelerometer has no
         // business running behind another app.
         orientationListener.enable()
+        if (placeOn) {
+            // Taken back in the system settings while the app was away: the switch
+            // says so rather than promising places that will not come.
+            if (placeFinder.granted()) placeFinder.refresh() else setPlace(false)
+        }
     }
 
     override fun onPause() {
         super.onPause()
         orientationListener.disable()
+        // No receiver left on behind another app. Only stopped if it was ever made:
+        // with the place off, the location service is not even looked up.
+        if (placeOn) placeFinder.stop()
         // Leaving the app with the note still open: the shot is written without one
         // rather than lost if the system reclaims the activity in the background.
         if (pendingSnapshot != null) finishSnapshot(null)
@@ -3365,12 +3436,15 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         val width = frame.width
         val height = frame.height
         val conversion = planck
-        pendingSnapshot = PendingSnapshot(name, scene, original) { note ->
-            RawCounts.encode(
-                width, height, raw, conversion,
-                if (note == null) countsMeta else countsMeta + ("note" to note),
-            )
+        pendingSnapshot = PendingSnapshot(name, scene, original) { note, place ->
+            var meta = countsMeta
+            if (note != null) meta = meta + ("note" to note)
+            if (place != null) meta = meta + SnapshotPlace.countsMeta(place)
+            RawCounts.encode(width, height, raw, conversion, meta)
         }
+        // A fix that comes while the note is being typed still makes it onto this
+        // shot; the shot itself never waits for one.
+        if (placeOn) placeFinder.refresh()
         if (askNote) openNote() else finishSnapshot(null)
     }
 
@@ -3398,14 +3472,16 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         val pending = pendingSnapshot ?: return
         pendingSnapshot = null
         val name = pending.name
-        val card = SnapshotCard.render(this, pending.scene.copy(note = note))
+        val fix = if (placeOn) placeFinder.current() else null
+        val place = fix?.let(SnapshotPlace::format)
+        val card = SnapshotCard.render(this, pending.scene.copy(note = note, place = place))
         val original = pending.original
-        val counts = pending.counts(note)
+        val counts = pending.counts(note, fix)
 
         thread(name = "flir-save") {
             val message = try {
-                val saved = SnapshotSaver.save(this, card, name, note = note)
-                SnapshotSaver.saveRaw(this, original, name, note)
+                val saved = SnapshotSaver.save(this, card, name, note = note, place = place)
+                SnapshotSaver.saveRaw(this, original, name, note, place)
                 SnapshotSaver.saveCounts(this, counts, name)
                 getString(R.string.saved_to, saved.displayPath)
             } catch (e: Exception) {

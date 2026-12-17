@@ -205,6 +205,9 @@
     <string name="note_save">Enregistrer</string>
     <string name="row_ask_note">Note pour chaque capture</string>
     <string name="ask_note_summary">Après le déclencheur, demander une ligne sur ce qui a été pris : elle va sur la carte et dans les fichiers.</string>
+    <string name="row_place">Lieu de la prise</string>
+    <string name="place_summary">Écrire les coordonnées sur la carte et dans les fichiers. Demande l’autorisation de localisation ; désactivé, l’appli ne demande jamais où vous êtes.</string>
+    <string name="place_denied">Sans position précise, le lieu n’est pas enregistré. L’autorisation peut être accordée dans les paramètres de l’appli sous Android.</string>
 
     <!-- figures in layouts, kept here so their decimal separator follows the language -->
     <string name="fov_res_thermal">IR %1$d×%2$d</string>

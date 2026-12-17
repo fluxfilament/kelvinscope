@@ -57,7 +57,8 @@ object SnapshotSaver {
     /**
      * Writes [bitmap] as [name]. [subfolder] puts it under the album rather than in
      * it; the returned path is what to tell the user. A [note] goes into the file as
-     * a PNG `Comment`, so it travels with the picture wherever it is sent.
+     * a PNG `Comment`, so it travels with the picture wherever it is sent; a [place]
+     * (already [SnapshotPlace.format]ted) under [SnapshotPlace.PNG_KEY].
      */
     fun save(
         context: Context,
@@ -65,8 +66,9 @@ object SnapshotSaver {
         name: String,
         subfolder: String? = null,
         note: String? = null,
+        place: String? = null,
     ): Result {
-        val png = encode(bitmap, note)
+        val png = encode(bitmap, note, place)
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             saveViaMediaStore(context, png, name, subfolder)
         } else {
@@ -75,21 +77,25 @@ object SnapshotSaver {
     }
 
     /** The sensor's own pixels, kept out of the album so the gallery shows one picture. */
-    fun saveRaw(context: Context, bitmap: Bitmap, name: String, note: String? = null): Result =
-        save(context, bitmap, name, RAW, note)
+    fun saveRaw(context: Context, bitmap: Bitmap, name: String, note: String? = null, place: String? = null): Result =
+        save(context, bitmap, name, RAW, note, place)
 
     /**
      * The PNG bytes, with the note in them. Encoded in memory rather than straight
      * into the file: Bitmap.compress cannot add text, so the chunk goes in afterwards.
      * At 80x60 and a 1000-pixel card that is well under a megabyte.
      */
-    private fun encode(bitmap: Bitmap, note: String?): ByteArray {
+    private fun encode(bitmap: Bitmap, note: String?, place: String?): ByteArray {
         val out = ByteArrayOutputStream()
         if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) {
             throw IllegalStateException("PNG encoding failed")
         }
-        val png = out.toByteArray()
-        return if (note == null) png else PngText.withText(png, PngText.COMMENT, note)
+        var png = out.toByteArray()
+        // Each chunk goes in right after the header, so the last added is read first:
+        // the note before the place, as on the card.
+        if (place != null) png = PngText.withText(png, SnapshotPlace.PNG_KEY, place)
+        if (note != null) png = PngText.withText(png, PngText.COMMENT, note)
+        return png
     }
 
     /**

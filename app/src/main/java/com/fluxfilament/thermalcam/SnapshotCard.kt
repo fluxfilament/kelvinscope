@@ -68,6 +68,8 @@ data class CardScene(
     val unit: TempUnit = TempUnit.CELSIUS,
     /** The user's own line about what the picture is of, already [SnapshotNote.clean]ed. */
     val note: String? = null,
+    /** Where it was taken, already [SnapshotPlace.format]ted; null when off or unknown. */
+    val place: String? = null,
 )
 
 /**
@@ -387,6 +389,8 @@ object SnapshotCard {
         // First: what the picture is of comes before how it was measured.
         scene.note?.let { tokens += it }
         tokens += DateFormat.format(DateFormat.getBestDateTimePattern(locale, "ddMMyyyyHHmm"), scene.takenAt).toString()
+        // Where beside when.
+        scene.place?.let { tokens += it }
         val info = scene.geometry
         tokens += when {
             info == null -> context.getString(R.string.geometry_unknown)
