@@ -128,14 +128,14 @@ class SpotMeter {
     private val scratch = Matrix()
     private val cell = FloatArray(2)
 
-    private companion object {
+    companion object {
         const val MAX = 9
 
         /**
          * Screen cells for spots one to nine: the middle first, then clockwise from
          * the top-left corner.
          */
-        val SCREEN_ORDER = listOf(
+        private val SCREEN_ORDER = listOf(
             1 to 1, // centre
             0 to 0, // top left
             1 to 0, // top middle
