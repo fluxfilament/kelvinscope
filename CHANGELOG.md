@@ -15,6 +15,11 @@ versions follow [Semantic Versioning](https://semver.org/).
   platform's LocationManager, without Play Services: a fix at most ten
   minutes old, or a current one asked for with a ten-second limit. A
   snapshot never waits for a fix; without one it is saved without a place.
+- Snapshot markup and visible photo. Beside the `.pgm`, each snapshot now
+  writes `<name>.json` with what was on screen (spots, areas, line, Max/Min
+  markers, isotherm, palette, scale window, unit, note and place; all
+  temperatures in °C) and `<name>-visible.jpg`, the camera's visible-light
+  JPEG byte for byte. Opening a snapshot does not read the markup yet.
 
 ## [0.4.0] - 2026-12-13
 

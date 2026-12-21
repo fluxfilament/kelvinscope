@@ -167,6 +167,40 @@ object SnapshotSaver {
     fun saveCounts(context: Context, bytes: ByteArray, pngName: String): Result =
         saveBytes(context, bytes, pngName.removeSuffix(".png") + "." + RawCounts.EXTENSION, RawCounts.MIME, RAW)
 
+    /** The name of the visible photo of the snapshot [pngName]. */
+    fun visibleName(pngName: String): String = pngName.removeSuffix(".png") + "-visible.jpg"
+
+    /** The name of the markup of the snapshot [pngName]. */
+    fun markupName(pngName: String): String = pngName.removeSuffix(".png") + "." + SnapshotMarkup.EXTENSION
+
+    /**
+     * The visible-light JPEG of a snapshot, byte for byte as the camera sent it:
+     * re-encoding would lose detail for nothing, it is already small.
+     */
+    fun saveVisible(context: Context, jpeg: ByteArray, pngName: String): Result =
+        saveBytes(context, jpeg, visibleName(pngName), "image/jpeg", RAW)
+
+    /**
+     * The [SnapshotMarkup] of a snapshot, meant to sit beside its counts. MediaStore
+     * files only images under Pictures, so on Android 10+ the general Files
+     * collection is asked for the same folder first; where a phone refuses a
+     * non-image there, it goes to Downloads/Kelvinscope/raw like any other file.
+     */
+    fun saveMarkup(context: Context, markup: SnapshotMarkup, pngName: String): Result {
+        val bytes = markup.encode().toByteArray(Charsets.UTF_8)
+        val name = markupName(pngName)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val relative = "${Environment.DIRECTORY_PICTURES}/$ALBUM/$RAW"
+            try {
+                writeEntry(context, MediaStore.Files.getContentUri("external"), relative, name, SnapshotMarkup.MIME, bytes)
+                return Result("$relative/$name")
+            } catch (_: Exception) {
+                // Refused beside the pictures: fall through to Downloads.
+            }
+        }
+        return saveBytes(context, bytes, name, SnapshotMarkup.MIME, RAW)
+    }
+
     /**
      * Android 10+: MediaStore takes the file into shared storage with no storage
      * permission at all. IS_PENDING hides the entry until the bytes are written, so

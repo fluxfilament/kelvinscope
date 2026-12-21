@@ -27,7 +27,9 @@ camera the app works with.
 - **Snapshots.** Each press saves a card to `Pictures/Kelvinscope` with the
   picture, spots, scale and settings on it. The bare sensor picture,
   nothing drawn over, goes to `Pictures/Kelvinscope/raw` under the same
-  name.
+  name, with the sensor counts (`.pgm`), the markup (`.json`: spots, areas,
+  line, isotherm, palette, scale window) and the camera's visible photo
+  (`-visible.jpg`, as the camera sent it).
 - **Calibration.** Import your camera's own constants from a JPEG saved
   by the official app, then correct readings against melting ice,
   boiling water or a contact thermometer.

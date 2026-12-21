@@ -503,6 +503,10 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         val scene: CardScene,
         val original: Bitmap,
         val counts: (note: String?, place: Fix?) -> ByteArray,
+        /** Everything drawn over the shot, without the note and place, which come later. */
+        val markup: SnapshotMarkup,
+        /** The visible photo as the camera sent it, or null when the frame had none. */
+        val visible: ByteArray?,
     )
 
     private var pendingSnapshot: PendingSnapshot? = null
@@ -3436,17 +3440,51 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         val width = frame.width
         val height = frame.height
         val conversion = planck
-        pendingSnapshot = PendingSnapshot(name, scene, original) { note, place ->
+        val counts = { note: String?, place: Fix? ->
             var meta = countsMeta
             if (note != null) meta = meta + ("note" to note)
             if (place != null) meta = meta + SnapshotPlace.countsMeta(place)
             RawCounts.encode(width, height, raw, conversion, meta)
         }
+        // The frame's JPEG is its own copy already (FlirOneCamera copies it out of
+        // the read buffer), so it can be kept as it is.
+        val visible = frame.jpeg?.takeIf { it.isNotEmpty() }
+        pendingSnapshot = PendingSnapshot(name, scene, original, counts, markupNow(), visible)
         // A fix that comes while the note is being typed still makes it onto this
         // shot; the shot itself never waits for one.
         if (placeOn) placeFinder.refresh()
         if (askNote) openNote() else finishSnapshot(null)
     }
+
+    /**
+     * The tools, isotherm and colouring as they are now, for the snapshot's markup
+     * file. The scale window is the one on screen: the pinned ends as set, or the
+     * automatic ones of this frame, to a hundredth of a degree.
+     */
+    private fun markupNow(): SnapshotMarkup {
+        val window = currentWindow()
+        val scale = when {
+            rangeFixed -> ScaleMarkup(true, rangeLowC.toDouble(), rangeHighC.toDouble())
+            window != null -> ScaleMarkup(
+                false,
+                hundredths(planck.rawToCelsius(window.lo.roundToInt())),
+                hundredths(planck.rawToCelsius(window.hi.roundToInt())),
+            )
+            else -> null
+        }
+        return SnapshotMarkup(
+            spots = spotMeter.positions(),
+            areas = measureAreas.positions(),
+            line = if (showLine) lineProfile.start to lineProfile.end else null,
+            extremes = showExtremes,
+            isotherm = IsothermMarkup(isothermOn, isothermMode, isothermAt, isothermC2, renderer.fusion),
+            palette = renderer.palette,
+            scale = scale,
+            unit = tempUnit,
+        )
+    }
+
+    private fun hundredths(c: Double): Double = Math.round(c * 100) / 100.0
 
     private fun openNote() {
         noteText.setText("")
@@ -3477,12 +3515,19 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         val card = SnapshotCard.render(this, pending.scene.copy(note = note, place = place))
         val original = pending.original
         val counts = pending.counts(note, fix)
+        // The place as rounded on the card and in the counts, so all files agree.
+        val placeDegrees = fix?.let(SnapshotPlace::countsMeta)
+            ?.let { it.getValue("latitude").toDouble() to it.getValue("longitude").toDouble() }
+        val markup = pending.markup.copy(note = note, place = placeDegrees)
+        val visible = pending.visible
 
         thread(name = "flir-save") {
             val message = try {
                 val saved = SnapshotSaver.save(this, card, name, note = note, place = place)
                 SnapshotSaver.saveRaw(this, original, name, note, place)
                 SnapshotSaver.saveCounts(this, counts, name)
+                SnapshotSaver.saveMarkup(this, markup, name)
+                visible?.let { SnapshotSaver.saveVisible(this, it, name) }
                 getString(R.string.saved_to, saved.displayPath)
             } catch (e: Exception) {
                 Log.e(TAG, "snapshot save failed", e)
