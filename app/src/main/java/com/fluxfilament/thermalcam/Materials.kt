@@ -26,25 +26,28 @@ package com.fluxfilament.thermalcam
  * anodised: bare polished metal is below 0.3, where no ε setting gives a reading
  * worth trusting.
  */
-class Material(val nameRes: Int, val emissivity: Double)
+class Material(val nameRes: Int, val emissivity: Double, id: String) {
+    /** Stored in the settings to remember which one was picked: never rename. */
+    val key = "material:$id"
+}
 
 object Materials {
     val ALL = listOf(
-        Material(R.string.material_skin, 0.98),
-        Material(R.string.material_water, 0.96),
-        Material(R.string.material_tape, 0.95),
-        Material(R.string.material_paint, 0.94),
-        Material(R.string.material_brick, 0.93),
-        Material(R.string.material_paper, 0.93),
-        Material(R.string.material_concrete, 0.92),
-        Material(R.string.material_glass, 0.92),
-        Material(R.string.material_plastic, 0.92),
-        Material(R.string.material_plaster, 0.91),
-        Material(R.string.material_pcb, 0.90),
-        Material(R.string.material_wood, 0.90),
-        Material(R.string.material_steel_oxidised, 0.80),
-        Material(R.string.material_copper_oxidised, 0.78),
-        Material(R.string.material_aluminium_anodised, 0.77),
+        Material(R.string.material_skin, 0.98, "skin"),
+        Material(R.string.material_water, 0.96, "water"),
+        Material(R.string.material_tape, 0.95, "tape"),
+        Material(R.string.material_paint, 0.94, "paint"),
+        Material(R.string.material_brick, 0.93, "brick"),
+        Material(R.string.material_paper, 0.93, "paper"),
+        Material(R.string.material_concrete, 0.92, "concrete"),
+        Material(R.string.material_glass, 0.92, "glass"),
+        Material(R.string.material_plastic, 0.92, "plastic"),
+        Material(R.string.material_plaster, 0.91, "plaster"),
+        Material(R.string.material_pcb, 0.90, "pcb"),
+        Material(R.string.material_wood, 0.90, "wood"),
+        Material(R.string.material_steel_oxidised, 0.80, "steel_oxidised"),
+        Material(R.string.material_copper_oxidised, 0.78, "copper_oxidised"),
+        Material(R.string.material_aluminium_anodised, 0.77, "aluminium_anodised"),
     )
 
     /** What a reflected temperature defaults to: a room at 22 °C, as Planck's own default. */

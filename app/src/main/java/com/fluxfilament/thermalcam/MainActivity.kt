@@ -84,12 +84,16 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     private enum class SheetTarget { LOW, HIGH }
 
     private class GlossPreset(
+        id: String,
         val nameRes: Int,
         val examplesRes: Int,
         val emissivity: Double,
         val gloss: Float,
         val isDefault: Boolean = false,
-    )
+    ) {
+        /** Stored in the settings to remember which one was picked: never rename. */
+        val key = "preset:$id"
+    }
 
     private companion object {
         const val TAG = "Kelvinscope"
@@ -97,6 +101,9 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         const val MAX_LOG_LINES = 400
         const val PREFS = "flir-one-viewer"
         const val PREF_EMISSIVITY = "emissivity"
+
+        /** Which preset or material was picked; absent once the slider moved by hand. */
+        const val PREF_EMISSIVITY_CHOICE = "emissivityChoice"
         const val PREF_FOV_RATIO = "fovRatio"
         const val PREF_PARALLAX = "parallax"
         const val PREF_PARALLAX_Y = "parallaxY"
@@ -221,11 +228,20 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
      * matching: someone used to that app should find the same four choices here.
      */
     private val glossPresets = listOf(
-        GlossPreset(R.string.preset_matte, R.string.preset_matte_examples, 0.95, 0f, isDefault = true),
-        GlossPreset(R.string.preset_semi_matte, R.string.preset_semi_matte_examples, 0.80, 0.22f),
-        GlossPreset(R.string.preset_semi_gloss, R.string.preset_semi_gloss_examples, 0.60, 0.50f),
-        GlossPreset(R.string.preset_gloss, R.string.preset_gloss_examples, 0.30, 0.85f),
+        GlossPreset("matte", R.string.preset_matte, R.string.preset_matte_examples, 0.95, 0f, isDefault = true),
+        GlossPreset("semi_matte", R.string.preset_semi_matte, R.string.preset_semi_matte_examples, 0.80, 0.22f),
+        GlossPreset("semi_gloss", R.string.preset_semi_gloss, R.string.preset_semi_gloss_examples, 0.60, 0.50f),
+        GlossPreset("gloss", R.string.preset_gloss, R.string.preset_gloss_examples, 0.30, 0.85f),
     )
+
+    /** Every row on the emissivity screen that can carry the mark, by key. */
+    private val emissivityChoices: Map<String, Double> by lazy {
+        glossPresets.associate { it.key to it.emissivity } +
+            Materials.ALL.associate { it.key to it.emissivity }
+    }
+
+    /** The preset or material picked last, or null for a value of the user's own. */
+    private var emissivityChoice: String? = null
 
     private val prefs by lazy { getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
 
@@ -1435,19 +1451,25 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     private fun setUpEmissivity() {
         emissivitySeek.min = (Planck.MIN_EMISSIVITY * 100).roundToInt()
         val saved = prefs.getFloat(PREF_EMISSIVITY, planck.emissivity.toFloat()).toDouble()
+        emissivityChoice = EmissivityChoice.restored(
+            prefs.getString(PREF_EMISSIVITY_CHOICE, null),
+            hasSavedEmissivity = prefs.contains(PREF_EMISSIVITY),
+            default = glossPresets.first { it.isDefault }.key,
+        )
         applyEmissivity(saved)
         emissivitySeek.progress = (saved * 100).roundToInt()
         steppable(emissivitySeek, object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
+                // A hand on the slider or the -/+ makes the value the user's own;
+                // a picked row sets the slider too, but not from the user.
+                if (fromUser) emissivityChoice = null
                 applyEmissivity(progress / 100.0)
             }
 
             override fun onStartTrackingTouch(bar: SeekBar) = Unit
 
             /** Written only when the finger lifts - not on every pixel of the drag. */
-            override fun onStopTrackingTouch(bar: SeekBar) {
-                prefs.edit().putFloat(PREF_EMISSIVITY, planck.emissivity.toFloat()).apply()
-            }
+            override fun onStopTrackingTouch(bar: SeekBar) = saveEmissivity()
         })
     }
 
@@ -1619,7 +1641,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     }
 
     private fun presetRow(preset: GlossPreset): View {
-        val selected = abs(preset.emissivity - planck.emissivity) < 0.005
+        val selected = preset.key == markedChoice()
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -1627,7 +1649,9 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
             setPadding(0, dp(10), 0, dp(10))
             isClickable = true
             background = rippleBackground()
-            setOnClickListener { pickEmissivity(preset.emissivity) }
+            isSelected = selected
+            tag = preset.key
+            setOnClickListener { pickEmissivity(preset.key, preset.emissivity) }
         }
         row.addView(radio(selected), LinearLayout.LayoutParams(dp(20), dp(20)))
         row.addView(
@@ -1675,15 +1699,18 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
 
     private fun buildMaterialRows() {
         materialRows.removeAllViews()
+        val marked = markedChoice()
         for (material in Materials.ALL) {
-            val selected = abs(material.emissivity - planck.emissivity) < 0.005
+            val selected = material.key == marked
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 minimumHeight = dp(44)
                 background = rippleBackground()
                 isClickable = true
-                setOnClickListener { pickEmissivity(material.emissivity) }
+                isSelected = selected
+                tag = material.key
+                setOnClickListener { pickEmissivity(material.key, material.emissivity) }
             }
             row.addView(radio(selected), LinearLayout.LayoutParams(dp(20), dp(20)))
             row.addView(
@@ -1730,9 +1757,22 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         reflectedValue.text = getString(R.string.reflected_value, wholeDegrees(reflectedC()))
     }
 
-    private fun pickEmissivity(value: Double) {
+    private fun markedChoice(): String? =
+        EmissivityChoice.marked(emissivityChoice, planck.emissivity, emissivityChoices)
+
+    private fun pickEmissivity(key: String, value: Double) {
+        emissivityChoice = key
         emissivitySeek.progress = (value * 100).roundToInt()
-        prefs.edit().putFloat(PREF_EMISSIVITY, value.toFloat()).apply()
+        // Wood after circuit board leaves the slider where it was and calls nothing.
+        refreshEmissivityScreen()
+        saveEmissivity()
+    }
+
+    private fun saveEmissivity() {
+        prefs.edit()
+            .putFloat(PREF_EMISSIVITY, planck.emissivity.toFloat())
+            .putString(PREF_EMISSIVITY_CHOICE, emissivityChoice)
+            .apply()
     }
 
     /**

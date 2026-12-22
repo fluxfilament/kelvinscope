@@ -6,6 +6,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- The emissivity screen marks the preset or material that was picked, not
+  every one with the same value: wood no longer lights circuit board, nor
+  tape the matte preset. The pick is remembered across launches; moving the
+  slider or − and + by hand makes the value your own and clears the mark.
+  Settings from earlier versions start with no mark.
+
 ## [0.4.0] - 2026-12-13
 
 ### Added
