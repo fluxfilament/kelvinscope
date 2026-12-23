@@ -31,6 +31,10 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import android.os.Build
@@ -190,15 +194,6 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         /** Where the window sits before it has ever been set: indoor scenes. */
         const val DEFAULT_RANGE_LOW_C = 15
         const val DEFAULT_RANGE_HIGH_C = 40
-
-        /**
-         * How far past halfway the phone has to be turned before the labels follow.
-         *
-         * Rounding at exactly 45 degrees makes them flip back and forth while the
-         * phone is held on a diagonal, which is far more distracting than being a
-         * little late to turn.
-         */
-        const val ROTATION_HYSTERESIS = 60
 
         /** MIN/MAX readouts while the frame behind them is no longer live. */
         const val STALE_ALPHA = 0.4f
@@ -526,22 +521,52 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
 
     private val viewRotation: Int get() = (rotation + windowTurn) % 360
 
+    /**
+     * Feeds [deviceRotation] from the gravity sensor (or the raw accelerometer), so
+     * that a phone aimed at the floor or the ceiling does not flip the labels - see
+     * [LabelRotation]. Null on a phone with neither sensor, which keeps the old
+     * [orientationListener] and its behaviour.
+     */
+    private val tiltSensor: Sensor? by lazy {
+        val sensors = getSystemService(SensorManager::class.java)
+        val gravity = sensors?.getDefaultSensor(Sensor.TYPE_GRAVITY)
+        val accelerometer = sensors?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        when (LabelRotation.source(gravity != null, accelerometer != null)) {
+            LabelRotation.Source.GRAVITY -> gravity
+            LabelRotation.Source.ACCELEROMETER -> accelerometer
+            LabelRotation.Source.ORIENTATION_LISTENER -> null
+        }
+    }
+
+    private val tiltListener = object : SensorEventListener {
+        override fun onSensorChanged(event: SensorEvent) {
+            val v = event.values
+            if (v.size < 3) return
+            followDevice(LabelRotation.choose(v[0], v[1], v[2], deviceRotation))
+        }
+
+        override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) = Unit
+    }
+
     private val orientationListener by lazy {
         object : OrientationEventListener(this) {
             override fun onOrientationChanged(degrees: Int) {
                 // Reported when the phone is lying flat, where "up" has no meaning.
                 if (degrees == ORIENTATION_UNKNOWN) return
-                val snapped = snapRotation(degrees, deviceRotation)
-                if (snapped == deviceRotation) return
-                deviceRotation = snapped
-                // Sideways keeps whichever way up the interface already was.
-                when (snapped) {
-                    0 -> turnInterface(0)
-                    180 -> turnInterface(180)
-                }
-                updateLabelRotation()
+                followDevice(LabelRotation.snap(degrees, deviceRotation))
             }
         }
+    }
+
+    private fun followDevice(snapped: Int) {
+        if (snapped == deviceRotation) return
+        deviceRotation = snapped
+        // Sideways keeps whichever way up the interface already was.
+        when (snapped) {
+            0 -> turnInterface(0)
+            180 -> turnInterface(180)
+        }
+        updateLabelRotation()
     }
 
     /**
@@ -2379,12 +2404,22 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         super.onResume()
         // Only while the view is actually being looked at - the accelerometer has no
         // business running behind another app.
-        orientationListener.enable()
+        val sensor = tiltSensor
+        if (sensor != null) {
+            getSystemService(SensorManager::class.java)
+                ?.registerListener(tiltListener, sensor, SensorManager.SENSOR_DELAY_UI)
+        } else {
+            orientationListener.enable()
+        }
     }
 
     override fun onPause() {
         super.onPause()
-        orientationListener.disable()
+        if (tiltSensor != null) {
+            getSystemService(SensorManager::class.java)?.unregisterListener(tiltListener)
+        } else {
+            orientationListener.disable()
+        }
     }
 
     private fun turnInterface(turn: Int) {
@@ -2410,17 +2445,6 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         super.onDestroy()
         camera.stop()
         unregisterReceiver(usbReceiver)
-    }
-
-    /**
-     * Rounds the phone's angle to a right angle, holding on to the current one until
-     * it is [ROTATION_HYSTERESIS] degrees away rather than switching at the halfway
-     * mark.
-     */
-    private fun snapRotation(degrees: Int, current: Int): Int {
-        val fromCurrent = abs(((degrees - current + 540) % 360) - 180)
-        if (fromCurrent < ROTATION_HYSTERESIS) return current
-        return ((degrees + 45) / 90 % 4) * 90
     }
 
     private fun emptyDiagnosis(): EmptyDiagnosis {
