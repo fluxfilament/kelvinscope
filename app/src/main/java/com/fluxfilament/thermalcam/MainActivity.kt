@@ -1167,7 +1167,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
             scaleBar.show(renderer.palette, 0f, 0f, planck, tempUnit)
             return
         }
-        scaleBar.show(renderer.palette, window.lo, window.hi, planck, tempUnit)
+        scaleBar.show(renderer.palette, window.lo, window.hi, planck, tempUnit, currentIsotherm())
         if (rangeFixed) {
             rangeLowValue.text = getString(R.string.degrees_short, tempUnit.whole(rangeLowC).toString())
             rangeHighValue.text = getString(R.string.degrees_short, tempUnit.whole(rangeHighC).toString())
@@ -2592,11 +2592,16 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         }
     }
 
+    /** The isotherm as set, or null while it is off. */
+    private fun currentIsotherm(): Isotherm? = isothermC?.let { Isotherm(isothermMode, it, isothermC2) }
+
     /** Pushes the isotherm down as counts; called again whenever the conversion changes. */
     private fun applyIsotherm() {
         val c = isothermC
-        val iso = c?.let { Isotherm(isothermMode, it, isothermC2) }
+        val iso = currentIsotherm()
         renderer.isotherm = iso?.rawBand(planck::celsiusToRaw)
+        // Its thresholds are marked on the scale too.
+        if (::scaleBar.isInitialized) refreshLegend()
         showMode(R.id.isothermSwitch, R.id.isothermParams, isothermOn)
         // The upper end's row: the slider sits between its own - and + now.
         (isothermSeek2.parent as View).visibility =
@@ -3286,6 +3291,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
                 line = lineLabel(frame),
                 overlayNotes = overlayNotes(),
                 unit = tempUnit,
+                isotherm = currentIsotherm(),
             ),
         )
         // The thermal layer alone, not the composed one: the original is there to be

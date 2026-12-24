@@ -18,6 +18,9 @@
     <color name="ff_border">#453A2C</color>
     <color name="ff_accent">#D97A3D</color>
     <color name="ff_accent2">#4FC3E0</color>
+    <!-- The isotherm's threshold written under the scale: the same green the
+         picture is painted with (ThermalRenderer.ISOTHERM_COLOUR), 12.6:1 on ff_bg. -->
+    <color name="ff_isotherm">#39FF14</color>
     <!-- Darker than the background: the picture is the subject, and it needs a well
          to sit in rather than blending into the chrome around it. -->
     <color name="ff_well">#0E0B07</color>

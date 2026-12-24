@@ -36,7 +36,7 @@ import kotlin.math.ceil
  * itself between glances.
  *
  * Where the ticks fall is [ScaleTicks]' business, shared with the scale drawn into a
- * saved card.
+ * saved card. The isotherm's thresholds, when it is on, are [IsothermScale]'s.
  */
 class ScaleBarView @JvmOverloads constructor(
     context: Context,
@@ -59,17 +59,25 @@ class ScaleBarView @JvmOverloads constructor(
         color = context.getColor(R.color.ff_border)
     }
     private val tickPaint = Paint().apply { color = context.getColor(R.color.ff_muted) }
+    // In sp, so the figures follow the system font size; 12 is Android's floor.
+    private val textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12f, resources.displayMetrics)
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = context.getColor(R.color.ff_muted)
-        // In sp, so the figures follow the system font size; 12 is Android's floor.
-        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12f, resources.displayMetrics)
+        textSize = this@ScaleBarView.textSize
         typeface = Fonts.mono(context)
     }
+
+    private val isothermPainter = IsothermScalePainter(
+        density, context.getColor(R.color.ff_isotherm), Fonts.mono(context), textSize,
+    )
+    private var isotherm: Isotherm? = null
 
     /** Rebuilt only when it would actually differ: a new shader per frame is waste. */
     private var gradientFor: Pair<Palette, Int>? = null
 
-    fun show(palette: Palette, rawLo: Float, rawHi: Float, planck: Planck, unit: TempUnit) {
+    /** [isotherm] is the one the picture is painted with, or null when it is off. */
+    fun show(palette: Palette, rawLo: Float, rawHi: Float, planck: Planck, unit: TempUnit, isotherm: Isotherm? = null) {
+        this.isotherm = isotherm
         this.palette = palette
         this.rawLo = rawLo
         this.rawHi = rawHi
@@ -109,14 +117,20 @@ class ScaleBarView @JvmOverloads constructor(
         canvas.drawRoundRect(barRect, radius, radius, barBorder)
 
         val calibration = planck ?: return
+        val marks = IsothermScale.marks(isotherm, calibration, rawLo, rawHi, unit)
+        val room = isothermPainter.labelRoom(marks, unit, width.toFloat())
         ScaleTicks.forEach(calibration, rawLo, rawHi, unit) { fraction, degrees ->
             val x = fraction * width
             canvas.drawRect(x, barHeight + 2f * density, x + 1f, barHeight + 6f * density, tickPaint)
+            // The threshold's own value takes the place of a tick label it would cover.
+            if (IsothermScale.crowds(fraction, marks, room)) return@forEach
             val text = degrees.toString()
             val textWidth = labelPaint.measureText(text)
             val left = (x - textWidth / 2f).coerceIn(0f, width - textWidth)
             canvas.drawText(text, left, labelBaseline, labelPaint)
         }
+        isothermPainter.drawOnBar(canvas, marks, 0f, width.toFloat(), barHeight)
+        isothermPainter.drawLabels(canvas, marks, unit, 0f, width.toFloat(), labelBaseline)
     }
 
     private companion object {

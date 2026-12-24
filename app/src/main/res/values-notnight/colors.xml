@@ -16,6 +16,9 @@
          #0C708C gives 4.68 and 5.66, #9A4A1F gives 5.15 and 6.23. -->
     <color name="ff_accent">#9A4A1F</color>
     <color name="ff_accent2">#0C708C</color>
+    <!-- The picture's isotherm green is 1.1:1 on cream; as text it goes dark.
+         #1E6E0A gives 5.28 on ff_bg and 6.38 on ff_surface. -->
+    <color name="ff_isotherm">#1E6E0A</color>
     <!-- The picture still sits in a dark well: a thermal image reads against dark,
          and a cream frame around it would glare. -->
     <color name="ff_well">#2A231B</color>

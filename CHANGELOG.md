@@ -6,6 +6,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- The isotherm's thresholds on the colour scale, live and on the saved card:
+  a green line through the strip where the threshold falls (two for
+  "between"), with its value under it in °C or °F. A threshold outside the
+  scale's window is an arrow at the end it lies beyond.
+
 ## [0.4.0] - 2026-12-13
 
 ### Added
