@@ -271,6 +271,29 @@ class ScreenshotTest {
         save(draw(activity), "no-camera-en")
     }
 
+    /**
+     * The log's graph across the top with three spots, two of whose lines end almost
+     * together: their numbers must stand apart, each in its line's colour. The run
+     * is made up and handed to the view, since a real one takes minutes of frames.
+     */
+    @Test
+    @Config(qualifiers = "en-w400dp-h860dp-port-xhdpi")
+    fun logGraphEnglish() {
+        val activity = startWithCamera()
+        val n = 120
+        fun run(f: (Float) -> Float) = FloatArray(n) { f(it / (n - 1f)) }
+        val trend = arrayOfNulls<FloatArray>(TrendBuffer.SERIES)
+        trend[0] = run { 50f + 10f * it }
+        trend[1] = run { 8f }
+        trend[2] = run { 18f + 3f * it }
+        trend[3] = run { 26f - 4.6f * it }
+        trend[4] = run { 30f + 12f * it * it }
+        val view = activity.findViewById<ThermalView>(R.id.thermalView)
+        view.trend = trend
+        view.invalidate()
+        save(draw(activity), "log-graph-en")
+    }
+
     /** Settings, then the row [row] leads to if there is one, with frames coming in. */
     private fun shootScreen(name: String, row: Int? = null) {
         val activity = startWithCamera()

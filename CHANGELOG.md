@@ -6,6 +6,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- The log's graph on the live screen labels each spot's line with the
+  spot's number, in the line's colour, at its right end - no legend taking
+  room on the picture. Numbers of lines that end close together are pushed
+  apart vertically.
+
 ## [0.4.0] - 2026-12-13
 
 ### Added
