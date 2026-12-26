@@ -268,14 +268,44 @@ class GalleryScreen(
         }
     }
 
+    /** A card that names a place is a street address; whether that goes along is asked. */
     private fun share(card: StoredFile) {
-        val uri = store.uri(card)
+        inBackground({ PngText.read(store.read(card))[SnapshotPlace.PNG_KEY] }) { outcome ->
+            outcome.onFailure(::failed).onSuccess { place ->
+                if (place == null) send(card.name, store.uri(card)) else askPlace(card)
+            }
+        }
+    }
+
+    private fun askPlace(card: StoredFile) {
+        val choices = arrayOf(
+            activity.getString(R.string.share_without_place),
+            activity.getString(R.string.share_with_place),
+        )
+        AlertDialog.Builder(activity)
+            .setTitle(R.string.share_place_title)
+            .setItems(choices) { _, which -> if (which == 0) shareWithoutPlace(card) else send(card.name, store.uri(card)) }
+            .show()
+    }
+
+    private fun shareWithoutPlace(card: StoredFile) {
+        inBackground({
+            SnapshotCard.withoutPlace(activity, store.read(card), bare = card.inRaw)
+                ?.let { ShareProvider.lend(activity, card.name, it) }
+        }) { outcome ->
+            val uri = outcome.getOrNull()
+            // Never the original instead: the user has just said not to send it.
+            if (uri == null) toast(activity.getString(R.string.share_place_failed)) else send(card.name, uri)
+        }
+    }
+
+    private fun send(name: String, uri: Uri) {
         val send = Intent(Intent.ACTION_SEND)
             .setType("image/png")
             .putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         // The grant goes with the clip; the chooser hands on only what is in it.
-        send.clipData = ClipData.newRawUri(card.name, uri)
+        send.clipData = ClipData.newRawUri(name, uri)
         activity.startActivity(Intent.createChooser(send, null))
     }
 

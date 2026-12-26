@@ -534,11 +534,13 @@ class ReviewScreen(
             place = place(),
             isotherm = iso,
         )
-        val card = SnapshotCard.render(activity, scene)
+        val card = SnapshotCard.draw(activity, scene)
         val name = SnapshotSaver.extraCardName(s.base, Date())
         thread(name = "flir-card") {
             val message = try {
-                val saved = SnapshotSaver.save(activity, card, name, note = scene.note, place = scene.place)
+                val saved = SnapshotSaver.save(
+                    activity, card.bitmap, name, note = scene.note, place = scene.place, caption = card.caption,
+                )
                 activity.getString(R.string.saved_to, saved.displayPath)
             } catch (e: Exception) {
                 Log.e("Kelvinscope", "card save failed", e)

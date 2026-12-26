@@ -18,6 +18,7 @@ package com.fluxfilament.thermalcam
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
@@ -105,10 +106,62 @@ object SnapshotCard {
      */
     private const val UNITS_ACROSS = 345f
 
+    /** The margin round the card, and a line of its text, in the same units. */
+    private const val PAD = 20f
+    private const val LINE_HEIGHT = 15f
+
     /** Set from the context at the start of each render; the card is drawn on one thread. */
     private var locale: Locale = Locale.ROOT
 
-    fun render(context: Context, scene: CardScene): Bitmap {
+    /**
+     * A drawn card, and the text under its picture in a form [withoutPlace] can redraw:
+     * the number of lines it takes on the card, a line break, the text unbroken.
+     */
+    class Card(val bitmap: Bitmap, val caption: String)
+
+    /** The PNG text keyword [Card.caption] is kept under, on cards that name a place. */
+    const val CAPTION_KEY = "Caption"
+
+    /**
+     * The card [png] with [SnapshotPlace] gone from both the picture and the file, or
+     * null when that cannot be done for certain - a card with no caption kept in it.
+     * Drawn anew from the pixels, so nothing the old file carried comes along but the
+     * note. [bare] is the sensor picture, which has no text drawn on it.
+     */
+    fun withoutPlace(context: Context, png: ByteArray, bare: Boolean): ByteArray? {
+        val texts = PngText.read(png)
+        val old = BitmapFactory.decodeByteArray(png, 0, png.size) ?: return null
+        val note = texts[PngText.COMMENT]
+        if (bare) return SnapshotSaver.encode(old, note)
+        val place = texts[SnapshotPlace.PNG_KEY] ?: return null
+        val caption = texts[CAPTION_KEY] ?: return null
+        val oldCount = caption.substringBefore('\n').toIntOrNull() ?: return null
+        val tokens = caption.substringAfter('\n').split(SEPARATOR)
+        val kept = tokens.filter { it != place }
+        if (kept.size == tokens.size) return null
+
+        // The card's width is the picture's and two margins; see draw.
+        val pictureW = (old.width / (1f + 2 * PAD / UNITS_ACROSS)).roundToInt()
+        val unit = pictureW / UNITS_ACROSS
+        val paint = dataPaint(unit, Fonts.mono(context))
+        val lines = wrap(kept.joinToString(SEPARATOR)) { paint.measureText(it) <= pictureW }
+        val top = old.height - (PAD + LINE_HEIGHT * oldCount) * unit
+        val card = Bitmap.createBitmap(
+            old.width, (top + (LINE_HEIGHT * lines.size + PAD) * unit).roundToInt(), Bitmap.Config.ARGB_8888,
+        )
+        val canvas = Canvas(card)
+        canvas.drawColor(BACKGROUND)
+        canvas.save()
+        canvas.clipRect(0f, 0f, old.width.toFloat(), top)
+        canvas.drawBitmap(old, 0f, 0f, null)
+        canvas.restore()
+        drawCaption(canvas, lines, top, unit, paint)
+        return SnapshotSaver.encode(card, note)
+    }
+
+    fun render(context: Context, scene: CardScene): Bitmap = draw(context, scene).bitmap
+
+    fun draw(context: Context, scene: CardScene): Card {
         val mono = Fonts.mono(context)
         locale = context.uiLocale()
         val src = scene.picture
@@ -120,18 +173,14 @@ object SnapshotCard {
         val pictureH = (srcH * scale).roundToInt()
 
         val unit = pictureW / UNITS_ACROSS
-        val pad = 20f * unit
+        val pad = PAD * unit
         val gap = 14f * unit
         val barHeight = 14f * unit
         val tickArea = 20f * unit
-        val lineHeight = 15f * unit
+        val lineHeight = LINE_HEIGHT * unit
 
         val data = dataTokens(context, scene)
-        val dataPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = MUTED
-            textSize = 10.5f * unit
-            typeface = mono
-        }
+        val dataPaint = dataPaint(unit, mono)
         val lines = wrap(data) { dataPaint.measureText(it) <= pictureW }
 
         val width = (pad * 2 + pictureW).roundToInt()
@@ -154,12 +203,22 @@ object SnapshotCard {
         drawScale(canvas, scene, pictureW.toFloat(), barHeight, unit, mono)
         canvas.restore()
 
-        var baseline = pad + pictureH + gap + barHeight + tickArea + gap + dataPaint.textSize
+        drawCaption(canvas, lines, pad + pictureH + gap + barHeight + tickArea + gap, unit, dataPaint)
+        return Card(card, "${lines.size}\n$data")
+    }
+
+    private fun dataPaint(unit: Float, mono: Typeface) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = MUTED
+        textSize = 10.5f * unit
+        typeface = mono
+    }
+
+    private fun drawCaption(canvas: Canvas, lines: List<String>, top: Float, unit: Float, paint: Paint) {
+        var baseline = top + paint.textSize
         for (line in lines) {
-            canvas.drawText(line, pad, baseline, dataPaint)
-            baseline += lineHeight
+            canvas.drawText(line, PAD * unit, baseline, paint)
+            baseline += LINE_HEIGHT * unit
         }
-        return card
     }
 
     /** The picture, in the well it sits in on screen, with the spot meters over it. */

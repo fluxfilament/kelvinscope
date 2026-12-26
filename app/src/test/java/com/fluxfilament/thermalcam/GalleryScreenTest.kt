@@ -38,7 +38,6 @@ import android.widget.ListView
 import android.widget.TextView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -307,23 +306,109 @@ class GalleryScreenTest {
         assertFalse(File(album, "raw/flir-20261220-183005.json").exists())
     }
 
+    private fun GalleryScreen.press(item: GalleryItem) =
+        GalleryScreen::class.java.getDeclaredMethod("share", StoredFile::class.java).apply { isAccessible = true }
+            .invoke(this, item.picture)
+
+    private fun MainActivity.share() {
+        // The folder dialog from before is still in the record.
+        while (shadowOf(this).nextStartedActivity != null) Unit
+        val gallery = MainActivity::class.java.getDeclaredField("gallery").apply { isAccessible = true }.get(this)
+        (gallery as GalleryScreen).press(GalleryIndex.group(GalleryStore(this, prefs).files()).single())
+    }
+
+    private fun MainActivity.sent(): Intent {
+        var chooser: Intent? = null
+        waitFor("the share sheet") { chooser = chooser ?: shadowOf(this).nextStartedActivity; chooser != null }
+        @Suppress("DEPRECATION")
+        return chooser!!.getParcelableExtra(Intent.EXTRA_INTENT)!!
+    }
+
+    /** A real card, as the app saves it, at [place]. */
+    private fun card(place: String?, note: String = "Fuse box"): ByteArray {
+        val context = RuntimeEnvironment.getApplication()
+        val s = ScreenshotTest.scene()
+        val card = SnapshotCard.draw(
+            context,
+            CardScene(
+                picture = ThermalRenderer().render(s), rotation = 90, mirrored = true, spots = emptyList(),
+                palette = Palette.IRON, window = ContrastRange(s.min.toFloat(), s.max.toFloat()),
+                planck = Planck.DEVELOPMENT_UNIT, geometry = null, blend = Blend.THERMAL, rangeFixed = false,
+                takenAt = java.util.Date(1_797_787_805_000L), note = note, place = place,
+            ),
+        )
+        return SnapshotSaver.encode(card.bitmap, note, place, card.caption)
+    }
+
+    private fun pixels(png: ByteArray): IntArray =
+        android.graphics.BitmapFactory.decodeByteArray(png, 0, png.size).let { b ->
+            IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }
+        }
+
     @Test
-    fun sharingSendsTheCardWithAReadGrant() {
+    fun aCardWithoutAPlaceIsSentStraightAwayWithAReadGrant() {
         put("flir-20261220-183005")
         val a = opened()
-        val item = GalleryIndex.group(GalleryStore(a, prefs).files()).single()
-        GalleryScreen::class.java.getDeclaredMethod("share", StoredFile::class.java).apply { isAccessible = true }
-            .invoke(MainActivity::class.java.getDeclaredField("gallery").apply { isAccessible = true }.get(a), item.picture)
-        @Suppress("DEPRECATION")
-        val send = shadowOf(a).nextStartedActivity.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
+        a.share()
+        val send = a.sent()
         assertEquals(Intent.ACTION_SEND, send.action)
         assertTrue(send.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
-        assertNotNull(send.clipData)
         assertTrue(send.clipData!!.getItemAt(0).uri.toString().endsWith("flir-20261220-183005.png"))
+    }
+
+    @Test
+    fun aCardWithAPlaceIsSentWithoutItWhenAsked() {
+        val file = File(album, "flir-20261220-183005.png").apply { writeBytes(card(PLACE)) }
+        val before = file.readBytes()
+        val a = opened()
+        a.share()
+        var dialog: AlertDialog? = null
+        waitFor("the question") { dialog = ShadowDialog.getLatestDialog() as? AlertDialog; dialog != null }
+        assertEquals("sent before the answer", null, shadowOf(a).peekNextStartedActivity())
+        shoot(a, "gallery-share-place")
+        shadowOf(dialog).clickOnItem(0)
+        val uri = a.sent().clipData!!.getItemAt(0).uri
+        assertEquals("${a.packageName}.share", uri.authority)
+        val provider = Robolectric.buildContentProvider(ShareProvider::class.java).create(uri.authority).get()
+        val sent = ParcelFileDescriptor.AutoCloseInputStream(provider.openFile(uri, "r")).use { it.readBytes() }
+        File("build/screenshots/card-place-removed.png").writeBytes(sent)
+        File("build/screenshots/card-place-kept.png").writeBytes(before)
+        assertEquals(mapOf(PngText.COMMENT to "Fuse box"), PngText.read(sent))
+        // The same pixels as a card that never had a place.
+        org.junit.Assert.assertArrayEquals(pixels(card(null)), pixels(sent))
+        org.junit.Assert.assertArrayEquals("the saved card was changed", before, file.readBytes())
+    }
+
+    @Test
+    fun aCardWithAPlaceIsSentAsItIsWhenAsked() {
+        File(album, "flir-20261220-183005.png").writeBytes(card(PLACE))
+        val a = opened()
+        a.share()
+        waitFor("the question") { ShadowDialog.getLatestDialog() is AlertDialog }
+        shadowOf(ShadowDialog.getLatestDialog() as AlertDialog).clickOnItem(1)
+        assertEquals(AUTHORITY, a.sent().clipData!!.getItemAt(0).uri.authority)
+    }
+
+    @Test
+    fun aPlaceThatCannotBeTakenOffIsNotSent() {
+        val a = start()
+        val noCaption = PngText.withText(png("n", 0), SnapshotPlace.PNG_KEY, PLACE)
+        assertEquals(null, SnapshotCard.withoutPlace(a, noCaption, bare = false))
+        // The sensor picture has no text drawn on it, so the chunk is all there is.
+        assertEquals(mapOf(PngText.COMMENT to "n"), PngText.read(SnapshotCard.withoutPlace(a, noCaption, bare = true)!!))
+    }
+
+    @Test
+    fun aLongCaptionLosesOnlyThePlace() {
+        val a = start()
+        val note = "Dacha, north wall under the window, the second visit after the repair"
+        val out = SnapshotCard.withoutPlace(a, card(PLACE, note), bare = false)!!
+        org.junit.Assert.assertArrayEquals(pixels(card(null, note)), pixels(out))
     }
 
     private companion object {
         const val AUTHORITY = "com.android.externalstorage.documents"
+        const val PLACE = "52.5208, 13.4094"
         const val ALBUM = "primary:Pictures/Kelvinscope"
     }
 }

@@ -463,7 +463,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         val counts: (note: String?, place: Fix?) -> ByteArray,
         /** Everything drawn over the shot, without the note and place, which come later. */
         val markup: SnapshotMarkup,
-        /** The visible photo as the camera sent it, or null when the frame had none. */
+        /** The visible photo as the camera sent it, marked which way up it goes, or null when the frame had none. */
         val visible: ByteArray?,
     )
 
@@ -3157,7 +3157,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         }
         // The frame's JPEG is its own copy already (FlirOneCamera copies it out of
         // the read buffer), so it can be kept as it is.
-        val visible = frame.jpeg?.takeIf { it.isNotEmpty() }
+        val visible = frame.jpeg?.takeIf { it.isNotEmpty() }?.let { JpegOrientation.mark(it, viewRotation, mirrored) }
         pendingSnapshot = PendingSnapshot(name, scene, original, counts, markupNow(), visible)
         // A fix that comes while the note is being typed still makes it onto this
         // shot; the shot itself never waits for one.
@@ -3221,7 +3221,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         val name = pending.name
         val fix = if (placeOn) placeFinder.current() else null
         val place = fix?.let(SnapshotPlace::format)
-        val card = SnapshotCard.render(this, pending.scene.copy(note = note, place = place))
+        val card = SnapshotCard.draw(this, pending.scene.copy(note = note, place = place))
         val original = pending.original
         val counts = pending.counts(note, fix)
         // The place as rounded on the card and in the counts, so all files agree.
@@ -3232,7 +3232,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
 
         thread(name = "flir-save") {
             val message = try {
-                val saved = SnapshotSaver.save(this, card, name, note = note, place = place)
+                val saved = SnapshotSaver.save(this, card.bitmap, name, note = note, place = place, caption = card.caption)
                 SnapshotSaver.saveRaw(this, original, name, note, place)
                 SnapshotSaver.saveCounts(this, counts, name)
                 // Beside the counts when the gallery's folder is known, else where MediaStore lets it.

@@ -18,7 +18,9 @@ package com.fluxfilament.thermalcam
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.media.ExifInterface
 import android.net.Uri
 import android.os.Looper
 import android.provider.MediaStore
@@ -38,6 +40,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowToast
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 
@@ -183,7 +186,7 @@ class SnapshotFilesFlowTest {
     }
 
     @Test
-    fun thePhotoIsSavedByteForByteAsTheCameraSentIt() {
+    fun thePhotoIsTheCamerasOwnBytesMarkedWithItsOrientation() {
         val photo = Bitmap.createBitmap(160, 120, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(90, 120, 60)) }
         val jpeg = ByteArrayOutputStream().also { photo.compress(Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray()
         val scene = ScreenshotTest.scene()
@@ -194,7 +197,12 @@ class SnapshotFilesFlowTest {
         val base = files.base()
         val (photoPath, saved) = files.getValue("$base-visible.jpg")
         assertEquals("beside the counts", files.getValue("$base.pgm").first, photoPath)
-        assertArrayEquals(jpeg, saved)
+        val exif = saved.size - jpeg.size
+        assertArrayEquals(jpeg, saved.copyOfRange(0, 2) + saved.copyOfRange(2 + exif, saved.size))
+        // What the platform's own reader makes of it: turned as the live view is.
+        val expected = JpegOrientation.exifValue(ViewTransform.DEFAULT_ROTATION, prefs.getBoolean("mirrored", true))
+        assertEquals(expected, ExifInterface(ByteArrayInputStream(saved)).getAttributeInt(ExifInterface.TAG_ORIENTATION, 0))
+        assertNotNull(BitmapFactory.decodeByteArray(saved, 0, saved.size))
     }
 
     @Test

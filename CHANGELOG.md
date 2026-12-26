@@ -19,13 +19,15 @@ versions follow [Semantic Versioning](https://semver.org/).
   writes `<name>.json` with what was on screen (spots, areas, line, Max/Min
   markers, isotherm, palette, scale window, unit, note and place; all
   temperatures in °C) and `<name>-visible.jpg`, the camera's visible-light
-  JPEG byte for byte.
+  JPEG, not compressed again, with an EXIF orientation so that viewers show
+  it the way up the card is.
 - Snapshots, a gallery on the main screen and in Settings: every saved
   snapshot by day with its time and note, to open, share or delete. The
   folder is chosen once in the system's dialog, so there is still no storage
   permission. A snapshot without counts can be looked at but not measured.
   Once the folder is chosen, a snapshot's markup is written beside its counts
-  instead of to `Download`.
+  instead of to `Download`. Sharing a card with coordinates on it asks first
+  whether to send it with them or a copy without; the saved card stays as it is.
 - A screen of its own for a saved snapshot. "Open a snapshot" now shows the
   picture the way it was taken: its spots, areas, line, Max/Min markers,
   isotherm, palette, scale, emissivity and reflected temperature, all of them

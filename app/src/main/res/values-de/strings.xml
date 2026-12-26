@@ -376,4 +376,8 @@
     <string name="gallery_delete_failed">Nicht gelöscht: %1$s</string>
     <string name="gallery_more_description">Teilen oder löschen</string>
     <string name="gallery_time_note">%1$s · %2$s</string>
+    <string name="share_place_title">Die Karte enthält die Koordinaten des Ortes</string>
+    <string name="share_without_place">Ohne Koordinaten senden</string>
+    <string name="share_with_place">Mit Koordinaten senden</string>
+    <string name="share_place_failed">Die Koordinaten ließen sich von dieser Karte nicht entfernen. Es wurde nichts gesendet.</string>
 </resources>

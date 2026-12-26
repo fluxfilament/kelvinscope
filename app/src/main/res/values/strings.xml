@@ -379,4 +379,8 @@
     <string name="gallery_delete_failed">Not deleted: %1$s</string>
     <string name="gallery_more_description">Share or delete</string>
     <string name="gallery_time_note">%1$s · %2$s</string>
+    <string name="share_place_title">The card carries the coordinates of the place</string>
+    <string name="share_without_place">Send without coordinates</string>
+    <string name="share_with_place">Send with coordinates</string>
+    <string name="share_place_failed">The coordinates could not be taken off this card. Nothing was sent.</string>
 </resources>

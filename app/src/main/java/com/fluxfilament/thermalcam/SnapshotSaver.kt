@@ -58,7 +58,8 @@ object SnapshotSaver {
      * Writes [bitmap] as [name]. [subfolder] puts it under the album rather than in
      * it; the returned path is what to tell the user. A [note] goes into the file as
      * a PNG `Comment`, so it travels with the picture wherever it is sent; a [place]
-     * (already [SnapshotPlace.format]ted) under [SnapshotPlace.PNG_KEY].
+     * (already [SnapshotPlace.format]ted) under [SnapshotPlace.PNG_KEY], and with it
+     * the card's [caption], from which the place can be taken out again.
      */
     fun save(
         context: Context,
@@ -67,8 +68,9 @@ object SnapshotSaver {
         subfolder: String? = null,
         note: String? = null,
         place: String? = null,
+        caption: String? = null,
     ): Result {
-        val png = encode(bitmap, note, place)
+        val png = encode(bitmap, note, place, caption)
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             saveViaMediaStore(context, png, name, subfolder)
         } else {
@@ -85,7 +87,12 @@ object SnapshotSaver {
      * into the file: Bitmap.compress cannot add text, so the chunk goes in afterwards.
      * At 80x60 and a 1000-pixel card that is well under a megabyte.
      */
-    private fun encode(bitmap: Bitmap, note: String?, place: String?): ByteArray {
+    internal fun encode(
+        bitmap: Bitmap,
+        note: String?,
+        place: String? = null,
+        caption: String? = null,
+    ): ByteArray {
         val out = ByteArrayOutputStream()
         if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) {
             throw IllegalStateException("PNG encoding failed")
@@ -93,6 +100,7 @@ object SnapshotSaver {
         var png = out.toByteArray()
         // Each chunk goes in right after the header, so the last added is read first:
         // the note before the place, as on the card.
+        if (place != null && caption != null) png = PngText.withText(png, SnapshotCard.CAPTION_KEY, caption)
         if (place != null) png = PngText.withText(png, SnapshotPlace.PNG_KEY, place)
         if (note != null) png = PngText.withText(png, PngText.COMMENT, note)
         return png
@@ -184,8 +192,9 @@ object SnapshotSaver {
     fun markupName(pngName: String): String = pngName.removeSuffix(".png") + "." + SnapshotMarkup.EXTENSION
 
     /**
-     * The visible-light JPEG of a snapshot, byte for byte as the camera sent it:
-     * re-encoding would lose detail for nothing, it is already small.
+     * The visible-light JPEG of a snapshot as the camera sent it, never re-encoded: that
+     * would lose detail for nothing. Only which way up it goes is added, see
+     * [JpegOrientation]; the app itself reads the pixels and passes that mark over.
      */
     fun saveVisible(context: Context, jpeg: ByteArray, pngName: String): Result =
         saveBytes(context, jpeg, visibleName(pngName), "image/jpeg", RAW)

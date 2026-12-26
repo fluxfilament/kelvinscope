@@ -378,4 +378,8 @@
     <string name="gallery_delete_failed">No se eliminó: %1$s</string>
     <string name="gallery_more_description">Compartir o eliminar</string>
     <string name="gallery_time_note">%1$s · %2$s</string>
+    <string name="share_place_title">La ficha lleva las coordenadas del lugar</string>
+    <string name="share_without_place">Enviar sin coordenadas</string>
+    <string name="share_with_place">Enviar con coordenadas</string>
+    <string name="share_place_failed">No se pudieron quitar las coordenadas de esta ficha. No se ha enviado nada.</string>
 </resources>
