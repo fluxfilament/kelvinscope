@@ -67,9 +67,9 @@ class GalleryScreenTest {
         override fun onCreate() = true
 
         override fun query(uri: Uri, p: Array<String>?, s: String?, a: Array<String>?, o: String?): Cursor {
-            val dir = File(root, DocumentsContract.getDocumentId(uri))
+            val asked = File(root, DocumentsContract.getDocumentId(uri))
             return MatrixCursor(p!!).apply {
-                for (f in dir.listFiles().orEmpty()) {
+                for (f in if (asked.isFile) arrayOf(asked) else asked.listFiles().orEmpty()) {
                     addRow(
                         p.map {
                             when (it) {
@@ -84,12 +84,17 @@ class GalleryScreenTest {
         }
 
         override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor =
-            ParcelFileDescriptor.open(File(root, DocumentsContract.getDocumentId(uri)), ParcelFileDescriptor.MODE_READ_ONLY)
+            ParcelFileDescriptor.open(File(root, DocumentsContract.getDocumentId(uri)), ParcelFileDescriptor.parseMode(mode))
 
-        /** Deleting a document is a call, not a delete. */
+        /** Creating and deleting a document are calls, not an insert and a delete. */
         override fun call(method: String, arg: String?, extras: Bundle?): Bundle {
             @Suppress("DEPRECATION")
             val uri = extras!!.getParcelable<Uri>("uri")!!
+            if (method == "android:createDocument") {
+                val id = DocumentsContract.getDocumentId(uri) + "/" + extras.getString(Document.COLUMN_DISPLAY_NAME)
+                check(File(root, id).createNewFile())
+                return Bundle().apply { putParcelable("uri", DocumentsContract.buildDocumentUriUsingTree(uri, id)) }
+            }
             check(method == "android:deleteDocument" && File(root, DocumentsContract.getDocumentId(uri)).delete())
             return Bundle()
         }
@@ -272,6 +277,34 @@ class GalleryScreenTest {
         waitFor("the list without it") { a.tiles().size == 1 }
         assertEquals(3, left().size)
         assertTrue(left().toString(), left().all { it.startsWith("flir-20261219-120000") })
+    }
+
+    @Test
+    fun markupIsWrittenBesideTheCountsAndReadBack() {
+        val base = "flir-20261220-183005"
+        put(base)
+        val json = File(album, "raw/$base.json").apply { delete() }
+        val a = opened()
+        val store = GalleryStore(a, prefs)
+        val markup = SnapshotMarkup(spots = listOf(Spot(0.25f, 0.75f)), note = "Cellar")
+        assertTrue(store.saveMarkup(markup, "$base.png"))
+        assertEquals(markup.encode(), json.readText())
+        assertEquals(markup.encode(), store.markup(base)!!.toString(Charsets.UTF_8))
+        assertEquals("$base.json", GalleryIndex.group(store.files()).single().markup!!.name)
+        val counts = DocumentsContract.buildDocumentUriUsingTree(tree, "$ALBUM/raw/$base.pgm")
+        val read = SnapshotFiles.open(a, counts, store)
+        assertEquals("opened by itself, not from the gallery", base, read.base)
+        assertEquals(markup, read.markup)
+    }
+
+    @Test
+    fun markupGoesNowhereWithoutTheFolderThatHoldsTheCounts() {
+        val markup = SnapshotMarkup(spots = emptyList())
+        assertFalse("no folder", GalleryStore(start(), prefs).saveMarkup(markup, "flir-20261220-183005.png"))
+        put("flir-20261219-120000")
+        val store = GalleryStore(opened(), prefs)
+        assertFalse("another folder", store.saveMarkup(markup, "flir-20261220-183005.png"))
+        assertFalse(File(album, "raw/flir-20261220-183005.json").exists())
     }
 
     @Test

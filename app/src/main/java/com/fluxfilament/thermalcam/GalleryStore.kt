@@ -22,6 +22,7 @@ import android.content.SharedPreferences
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
+import android.util.Log
 import java.io.IOException
 
 /**
@@ -62,18 +63,74 @@ class GalleryStore(private val context: Context, private val prefs: SharedPrefer
 
     /** Everything in the folder and its `raw`. Throws when the folder is out of reach. */
     fun files(): List<StoredFile> {
+        val tree = tree()
+        val top = album(tree)
+        val raw = rawIn(top)?.let { children(tree, it.id) }.orEmpty()
+        return top.filter { !it.directory }.map { StoredFile(it.name, it.id, inRaw = false) } +
+            raw.filter { !it.directory }.map { StoredFile(it.name, it.id, inRaw = true) }
+    }
+
+    /**
+     * Writes the markup of the snapshot [pngName] beside its counts, where MediaStore
+     * takes no such file. False, and nothing written, without a folder - or when the
+     * folder does not hold those counts: it is then a copy, or somebody else's.
+     */
+    fun saveMarkup(markup: SnapshotMarkup, pngName: String): Boolean = try {
+        val tree = tree()
+        val raw = rawIn(album(tree))
+        val counts = pngName.removeSuffix(".png") + "." + RawCounts.EXTENSION
+        if (raw == null || children(tree, raw.id).none { it.name == counts }) {
+            false
+        } else {
+            val made = DocumentsContract.createDocument(
+                resolver,
+                DocumentsContract.buildDocumentUriUsingTree(tree, raw.id),
+                SnapshotMarkup.MIME,
+                SnapshotSaver.markupName(pngName),
+            ) ?: throw IOException("not created")
+            try {
+                resolver.openOutputStream(made).use { out ->
+                    (out ?: throw IOException("no output stream")).write(markup.encode().toByteArray(Charsets.UTF_8))
+                }
+            } catch (e: Exception) {
+                // Half a file would be read as the markup before the good one elsewhere.
+                DocumentsContract.deleteDocument(resolver, made)
+                throw e
+            }
+            true
+        }
+    } catch (e: Exception) {
+        Log.w("Kelvinscope", "markup not written beside the snapshot", e)
+        false
+    }
+
+    /** The markup written by [saveMarkup] for the snapshot [base], or null. */
+    fun markup(base: String): ByteArray? = try {
+        val name = SnapshotSaver.markupName(base)
+        val tree = tree()
+        rawIn(album(tree))?.let { raw -> children(tree, raw.id).firstOrNull { it.name == name } }
+            ?.let { read(StoredFile(it.name, it.id, inRaw = true)) }
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun tree(): Uri {
         val tree = folder ?: throw IOException("no folder")
         if (resolver.persistedUriPermissions.none { it.uri == tree && it.isReadPermission }) {
             throw IOException("no access")
         }
-        var top = children(tree, DocumentsContract.getTreeDocumentId(tree))
-        // Pictures picked instead of Pictures/Kelvinscope: the album is one step down.
-        top.firstOrNull { it.directory && it.name == ALBUM }?.let { top = children(tree, it.id) }
-        val raw = top.firstOrNull { it.directory && it.name == SnapshotSaver.RAW }
-            ?.let { children(tree, it.id) }.orEmpty()
-        return top.filter { !it.directory }.map { StoredFile(it.name, it.id, inRaw = false) } +
-            raw.filter { !it.directory }.map { StoredFile(it.name, it.id, inRaw = true) }
+        return tree
     }
+
+    /** What is in the album itself, also when Pictures was picked and it is one step down. */
+    private fun album(tree: Uri): List<Child> {
+        val top = children(tree, DocumentsContract.getTreeDocumentId(tree))
+        val inside = top.firstOrNull { it.directory && it.name == ALBUM } ?: return top
+        return children(tree, inside.id)
+    }
+
+    private fun rawIn(album: List<Child>): Child? =
+        album.firstOrNull { it.directory && it.name == SnapshotSaver.RAW }
 
     fun uri(file: StoredFile): Uri =
         DocumentsContract.buildDocumentUriUsingTree(folder ?: throw IOException("no folder"), file.id)

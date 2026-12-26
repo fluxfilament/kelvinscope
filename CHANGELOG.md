@@ -24,6 +24,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   snapshot by day with its time and note, to open, share or delete. The
   folder is chosen once in the system's dialog, so there is still no storage
   permission. A snapshot without counts can be looked at but not measured.
+  Once the folder is chosen, a snapshot's markup is written beside its counts
+  instead of to `Download`.
 - A screen of its own for a saved snapshot. "Open a snapshot" now shows the
   picture the way it was taken: its spots, areas, line, Max/Min markers,
   isotherm, palette, scale, emissivity and reflected temperature, all of them

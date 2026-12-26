@@ -62,20 +62,21 @@ class OpenedSnapshot(
  *
  * The system picker grants that file alone, not its folder. The markup and the photo
  * beside it are asked of MediaStore instead, which shows an app its own files without
- * any permission. After a reinstall Android no longer counts them as its own; the
+ * any permission. Markup written through the gallery's folder is not in there, and is
+ * read back the way it was written, through [GalleryStore]. After a reinstall Android no longer counts them as its own; the
  * snapshot then opens on its counts alone, as one saved before the markup existed.
  */
 object SnapshotFiles {
 
     /** Throws when the file is not a snapshot's counts. */
-    fun open(context: Context, uri: Uri): OpenedSnapshot {
+    fun open(context: Context, uri: Uri, gallery: GalleryStore): OpenedSnapshot {
         val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
             ?: throw java.io.IOException("empty")
         val base = (displayName(context, uri) ?: "snapshot").substringBeforeLast('.')
         return assemble(
             base,
             bytes,
-            sibling(context, SnapshotSaver.markupName(base)),
+            sibling(context, SnapshotSaver.markupName(base)) ?: gallery.markup(base),
             sibling(context, SnapshotSaver.visibleName(base)),
         )
     }

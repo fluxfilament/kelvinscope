@@ -1582,7 +1582,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
 
     private fun openCounts(uri: android.net.Uri) {
         thread(name = "flir-open") {
-            val outcome = runCatching { SnapshotFiles.open(this, uri) }
+            val outcome = runCatching { SnapshotFiles.open(this, uri, GalleryStore(this, prefs)) }
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
                 outcome.fold(
@@ -3235,7 +3235,8 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
                 val saved = SnapshotSaver.save(this, card, name, note = note, place = place)
                 SnapshotSaver.saveRaw(this, original, name, note, place)
                 SnapshotSaver.saveCounts(this, counts, name)
-                SnapshotSaver.saveMarkup(this, markup, name)
+                // Beside the counts when the gallery's folder is known, else where MediaStore lets it.
+                if (!GalleryStore(this, prefs).saveMarkup(markup, name)) SnapshotSaver.saveMarkup(this, markup, name)
                 visible?.let { SnapshotSaver.saveVisible(this, it, name) }
                 getString(R.string.saved_to, saved.displayPath)
             } catch (e: Exception) {
