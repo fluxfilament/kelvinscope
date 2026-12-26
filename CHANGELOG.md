@@ -24,6 +24,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   a green line through the strip where the threshold falls (two for
   "between"), with its value under it in °C or °F. A threshold outside the
   scale's window is an arrow at the end it lies beyond.
+- The log's graph on the live screen labels each spot's line with the
+  spot's number, in the line's colour, at its right end - no legend taking
+  room on the picture. Numbers of lines that end close together are pushed
+  apart vertically.
 
 ### Fixed
 - The emissivity screen marks the preset or material that was picked, not

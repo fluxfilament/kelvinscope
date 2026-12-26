@@ -445,7 +445,13 @@ class ThermalView @JvmOverloads constructor(
         val loText = String.format(context.uiLocale(), "%.1f°", unit.of(lo.toDouble()))
         val textW = maxOf(areaTextPaint.measureText(hiText), areaTextPaint.measureText(loText))
         val plotLeft = pad + textW + 10f * density
-        val plotRight = width - pad - 6f * density
+        // A column on the right for the spot numbers, as wide as the widest of them.
+        var numberW = 0f
+        for ((s, values) in series.withIndex()) {
+            val number = TrendLabels.labelFor(s) ?: continue
+            if (values != null) numberW = maxOf(numberW, areaTextPaint.measureText(number))
+        }
+        val plotRight = width - pad - 6f * density - (if (numberW > 0f) numberW + 4f * density else 0f)
         val plotTop = top + 6f * density
         val plotBottom = top + graphH - 6f * density
         for ((s, values) in series.withIndex()) {
@@ -466,8 +472,42 @@ class ThermalView @JvmOverloads constructor(
             }
             canvas.drawPath(graphPath, trendPaint)
         }
+        if (numberW > 0f) drawTrendNumbers(canvas, series, lo, hi, plotRight + 4f * density, top, top + graphH, plotTop, plotBottom)
         canvas.drawText(hiText, pad + 4f * density, plotTop + areaTextPaint.textSize, areaTextPaint)
         canvas.drawText(loText, pad + 4f * density, plotBottom, areaTextPaint)
+    }
+
+    /**
+     * Each spot's number at [x], level with where its line ends and in its colour,
+     * pushed apart vertically where lines end close together - see [TrendLabels].
+     */
+    private fun drawTrendNumbers(
+        canvas: Canvas, series: Array<FloatArray?>, lo: Float, hi: Float,
+        x: Float, top: Float, bottom: Float, plotTop: Float, plotBottom: Float,
+    ) {
+        val indices = ArrayList<Int>()
+        val wanted = ArrayList<Float>()
+        for ((s, values) in series.withIndex()) {
+            if (values == null || TrendLabels.labelFor(s) == null) continue
+            val last = TrendLabels.lastValue(values)
+            if (last.isNaN()) continue
+            indices += s
+            wanted += plotBottom - (plotBottom - plotTop) * (last - lo) / (hi - lo)
+        }
+        val textH = areaTextPaint.textSize
+        // A digit stands about 0.7 of the text size tall; centres a text size apart leave
+        // a clear gap between them, and the column keeps a digit's half-height inside the strip.
+        val half = 0.36f * textH
+        val ys = TrendLabels.spread(wanted.toFloatArray(), textH, top + half + 2f * density, bottom - half - 2f * density)
+        for ((k, s) in indices.withIndex()) {
+            trendNumberPaint.color = TREND_COLOURS[s % TREND_COLOURS.size]
+            canvas.drawText(TrendLabels.labelFor(s)!!, x, ys[k] + half, trendNumberPaint)
+        }
+    }
+
+    private val trendNumberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textSize = 12f * sp
+        isFakeBoldText = true
     }
 
     private val trendPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
