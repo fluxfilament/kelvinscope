@@ -27,6 +27,11 @@ versions follow [Semantic Versioning](https://semver.org/).
   tape the matte preset. The pick is remembered across launches; moving the
   slider or − and + by hand makes the value your own and clears the mark.
   Settings from earlier versions start with no mark.
+- Aiming the camera at the floor or the ceiling no longer turns the spot
+  labels (and the interface) upside down. A new turn is taken only while the
+  phone is within 45° of upright, read from the gravity sensor or, without
+  one, the accelerometer; tilted further, the labels stay as they were.
+  Phones with neither sensor behave as before.
 
 ## [0.4.0] - 2026-12-13
 
