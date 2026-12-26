@@ -384,4 +384,8 @@
     <string name="review_as_shot">Volver a como se tomó</string>
     <string name="review_unsaved">¿Guardar los cambios en esta captura?</string>
     <string name="review_discard">No guardar</string>
+    <string name="review_tab_photo">Foto</string>
+    <string name="review_curtain">Cortina %1$d %%</string>
+    <string name="review_curtain_description">Qué parte de la imagen cubre la foto, desde la izquierda</string>
+    <string name="review_photo_none">Esta captura no tiene foto visible. Se guarda con la captura desde la versión 0.5.0.</string>
 </resources>

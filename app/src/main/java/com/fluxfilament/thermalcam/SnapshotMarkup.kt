@@ -26,6 +26,21 @@ data class IsothermMarkup(
     val fusion: Boolean,
 )
 
+/**
+ * The visible photo over the heat, and how the two were lined up: [offset] follows the
+ * subject's distance, so the one in the settings later is not this snapshot's.
+ */
+data class PhotoMarkup(
+    /** The photo's share, 0 for heat alone and 100 for the photo alone. */
+    val mix: Int,
+    /** How much of the picture the photo covers, in percent from the viewer's left. */
+    val curtain: Int = 100,
+    /** As [Compositor.fovRatio], [Compositor.parallax] and [Compositor.parallaxY]. */
+    val fov: Float,
+    val offset: Float,
+    val across: Float,
+)
+
 /** The scale window: its ends in °C, and whether they were pinned or followed the scene. */
 data class ScaleMarkup(val fixed: Boolean, val lowC: Double, val highC: Double)
 
@@ -45,6 +60,8 @@ data class SnapshotMarkup(
     val isotherm: IsothermMarkup? = null,
     val palette: Palette = Palette.IRON,
     val scale: ScaleMarkup? = null,
+    /** Null in files from before it was kept. */
+    val photo: PhotoMarkup? = null,
     val unit: TempUnit = TempUnit.CELSIUS,
     val note: String? = null,
     /** Latitude, longitude. */
@@ -90,6 +107,10 @@ data class SnapshotMarkup(
         out.append("  \"palette\": ").append(quote(palette.name.lowercase())).append(",\n")
         scale?.takeIf { it.lowC.isFinite() && it.highC.isFinite() }?.let {
             out.append("  \"scale\": {\"fixed\": ${it.fixed}, \"low_c\": ${num(it.lowC)}, \"high_c\": ${num(it.highC)}},\n")
+        }
+        photo?.let {
+            out.append("  \"photo\": {\"mix\": ${it.mix}, \"curtain\": ${it.curtain}, ")
+            out.append("\"fov\": ${num(it.fov)}, \"offset\": ${num(it.offset)}, \"across\": ${num(it.across)}},\n")
         }
         note?.let { out.append("  \"note\": ").append(quote(it)).append(",\n") }
         place?.let { (lat, lon) ->
@@ -166,6 +187,17 @@ data class SnapshotMarkup(
                 val hi = s["high_c"] as? Double ?: return@let null
                 ScaleMarkup(s["fixed"] as? Boolean ?: false, lo, hi)
             }
+            val photo = (root["photo"] as? Map<*, *>)?.let { p ->
+                fun within(key: String, limits: ClosedFloatingPointRange<Double>) =
+                    (p[key] as? Double)?.takeIf { it in limits }?.toFloat()
+                PhotoMarkup(
+                    mix = wholeOf(p["mix"])?.takeIf { it in 0..100 } ?: 0,
+                    curtain = wholeOf(p["curtain"])?.takeIf { it in 0..100 } ?: 100,
+                    fov = within("fov", 0.1..3.0) ?: return@let null,
+                    offset = within("offset", -1.0..1.0) ?: return@let null,
+                    across = within("across", -1.0..1.0) ?: return@let null,
+                )
+            }
             val place = (root["place"] as? Map<*, *>)?.let { p ->
                 val lat = p["latitude"] as? Double ?: return@let null
                 val lon = p["longitude"] as? Double ?: return@let null
@@ -179,6 +211,7 @@ data class SnapshotMarkup(
                 isotherm = isotherm,
                 palette = enumOf<Palette>(root["palette"]) ?: Palette.IRON,
                 scale = scale,
+                photo = photo,
                 unit = if (root["unit"] == "F") TempUnit.FAHRENHEIT else TempUnit.CELSIUS,
                 note = (root["note"] as? String)?.takeIf { it.isNotEmpty() },
                 place = place,

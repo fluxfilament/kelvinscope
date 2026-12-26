@@ -19,6 +19,7 @@ package com.fluxfilament.thermalcam
 import android.app.Activity
 import android.app.AlertDialog
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.drawable.GradientDrawable
 import android.text.InputFilter
 import android.text.InputType
@@ -56,7 +57,7 @@ class LiveSetup(
     /** How shown pictures are turned, for a file that does not say. */
     val rotation: Int,
     val mirrored: Boolean,
-    /** The layers' alignment, for heat on the photo. */
+    /** The layers' alignment, for a snapshot that does not hold its own. */
     val fovRatio: Float,
     val parallax: Float,
     val parallaxY: Float,
@@ -92,6 +93,7 @@ class ReviewScreen(
         EMISSIVITY(R.id.reviewTabEmissivity, R.id.reviewPanelEmissivity),
         ISOTHERM(R.id.reviewTabIsotherm, R.id.reviewPanelIsotherm),
         SCALE(R.id.reviewTabScale, R.id.reviewPanelScale),
+        PHOTO(R.id.reviewTabPhoto, R.id.reviewPanelPhoto),
     }
 
     private val locale: Locale get() = activity.uiLocale()
@@ -124,6 +126,18 @@ class ReviewScreen(
     private val highLabel: TextView = activity.findViewById(R.id.reviewHighLabel)
     private val highSeek: SeekBar = activity.findViewById(R.id.reviewHighSeek)
 
+    private val photoNone: View = activity.findViewById(R.id.reviewPhotoNone)
+    private val photoControls: View = activity.findViewById(R.id.reviewPhotoControls)
+    private val fusionSwitch: Switch = activity.findViewById(R.id.reviewFusionSwitch)
+    private val mixLabel: TextView = activity.findViewById(R.id.reviewMixLabel)
+    private val mixSeek: SeekBar = activity.findViewById(R.id.reviewMixSeek)
+    private val curtainLabel: TextView = activity.findViewById(R.id.reviewCurtainLabel)
+    private val curtainSeek: SeekBar = activity.findViewById(R.id.reviewCurtainSeek)
+    private val offsetLabel: TextView = activity.findViewById(R.id.reviewOffsetLabel)
+    private val offsetSeek: SeekBar = activity.findViewById(R.id.reviewOffsetSeek)
+    private val acrossLabel: TextView = activity.findViewById(R.id.reviewAcrossLabel)
+    private val acrossSeek: SeekBar = activity.findViewById(R.id.reviewAcrossSeek)
+
     private val renderer = ThermalRenderer()
     private val compositor = Compositor()
     private val spots = SpotMeter()
@@ -146,6 +160,12 @@ class ReviewScreen(
 
     /** What the markup asked for, kept for saving also when there is no photo to do it. */
     private var fusionAsked = false
+
+    /** The photo over the heat, as asked for; [hasPhoto] says whether there is one to show. */
+    private var photo = PhotoMarkup(
+        0, fov = Compositor.DEFAULT_FOV_RATIO, offset = Compositor.DEFAULT_PARALLAX, across = 0f,
+    )
+    private var hasPhoto = false
 
     private var note: String? = null
 
@@ -210,6 +230,17 @@ class ReviewScreen(
             highC = (RANGE_MIN_C + it).coerceAtLeast(RANGE_MIN_C + MIN_SPAN_C)
             lowC = lowC.coerceAtMost(highC - MIN_SPAN_C)
         }
+
+        fusionSwitch.setOnClickListener {
+            fusionAsked = fusionSwitch.isChecked
+            fusion = fusionAsked && hasPhoto
+            bind()
+            draw()
+        }
+        slider(mixSeek) { photo = photo.copy(mix = it) }
+        slider(curtainSeek) { photo = photo.copy(curtain = it) }
+        slider(offsetSeek) { photo = photo.copy(offset = (it - ALIGN_STEPS) / PER_MILLE) }
+        slider(acrossSeek) { photo = photo.copy(across = (it - ALIGN_STEPS) / PER_MILLE) }
     }
 
     /** Fills the screen with [opened]; the caller brings it to the front. */
@@ -233,9 +264,7 @@ class ReviewScreen(
         mirrored = counts.meta["mirrored"]?.toBooleanStrictOrNull() ?: setup.mirrored
         spots.rotation = rotation
         spots.mirrored = mirrored
-        compositor.fovRatio = setup.fovRatio
-        compositor.parallax = setup.parallax
-        compositor.parallaxY = setup.parallaxY
+        hasPhoto = opened.visible?.let(::isPicture) ?: false
 
         // The state as taken is what the controls make of it, so it is read off them.
         shot = own?.asShot?.let { apply(it); current() }
@@ -268,7 +297,11 @@ class ReviewScreen(
         isothermOn = markup.isotherm?.on ?: false
         markup.isotherm?.let { isotherm = Isotherm(it.mode, it.c, it.secondC) }
         fusionAsked = markup.isotherm?.fusion == true
-        fusion = fusionAsked && opened.visible != null
+        fusion = fusionAsked && hasPhoto
+        photo = (markup.photo ?: aligned(opened)).let {
+            // On the sliders' grid, so that moving one there and back is no change.
+            it.copy(offset = perMille(it.offset), across = perMille(it.across))
+        }
 
         renderer.palette = markup.palette
         val scale = markup.scale
@@ -282,6 +315,21 @@ class ReviewScreen(
         } else {
             seedRange()
         }
+    }
+
+    private fun perMille(share: Float) = (share * PER_MILLE).roundToInt() / PER_MILLE
+
+    /** Heat alone, lined up as the snapshot's own file says or else as on the live screen. */
+    private fun aligned(opened: OpenedSnapshot): PhotoMarkup {
+        val setup = live!!
+        return opened.markup?.photo?.copy(mix = 0, curtain = 100)
+            ?: PhotoMarkup(0, fov = setup.fovRatio, offset = setup.parallax, across = setup.parallaxY)
+    }
+
+    private fun isPicture(jpeg: ByteArray): Boolean {
+        val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, size)
+        return size.outWidth > 0 && size.outHeight > 0
     }
 
     /** What is on the screen now, in the form it is saved in. */
@@ -299,6 +347,7 @@ class ReviewScreen(
             } else {
                 ScaleMarkup(false, hundredths(autoWindow.lo), hundredths(autoWindow.hi))
             },
+            photo = photo,
             note = note,
             emissivity = planck.emissivity,
             reflectedC = reflectedC(planck),
@@ -395,6 +444,9 @@ class ReviewScreen(
         renderer.moisture = below(borrowed()?.moistureLimitC)
         renderer.insulation = below(borrowed()?.insulationLimitC)
         renderer.fusion = fusion
+        compositor.fovRatio = photo.fov
+        compositor.parallax = photo.offset
+        compositor.parallaxY = photo.across
         var thermal = renderer.snapshot(frame)
         var fused: Bitmap? = null
         if (fusion && band != null) {
@@ -407,11 +459,23 @@ class ReviewScreen(
                 thermal = renderer.snapshot(frame)
             }
         }
-        composed = fused ?: thermal
+        val covered = fused ?: compositor.compose(frame, thermal, blend())
+        if (covered != null && photo.curtain < 100) {
+            compositor.uncover(covered, thermal, ViewTransform.rightOf(photo.curtain / 100f, rotation, mirrored))
+        }
+        // A photo that says its size but does not decode: the card must not claim it either.
+        if (covered == null && !blend().isThermal) hasPhoto = false
+        composed = covered ?: thermal
         val window = currentWindow()
         scaleBar.show(renderer.palette, window.lo, window.hi, planck, unit(), shownIsotherm())
         drawTools()
     }
+
+    /** Heat on the photo is up, and takes the place of the mix. */
+    private fun fused(): Boolean = fusion && isothermOn
+
+    private fun blend(): Blend =
+        if (!hasPhoto || fused() || photo.curtain == 0) Blend.THERMAL else Blend.of(photo.mix)
 
     private fun readings() = Readings(activity, planck, unit(), locale)
 
@@ -513,6 +577,33 @@ class ReviewScreen(
         lowSeek.progress = lowC - RANGE_MIN_C
         highSeek.progress = highC - RANGE_MIN_C
         buildPalettes()
+        bindPhoto(r)
+    }
+
+    private fun bindPhoto(r: Readings) {
+        photoNone.visibility = if (hasPhoto) View.GONE else View.VISIBLE
+        photoControls.visibility = if (hasPhoto) View.VISIBLE else View.GONE
+        // It paints the isotherm's band, so without one there is nothing to switch.
+        fusionSwitch.visibility = if (isothermOn) View.VISIBLE else View.GONE
+        fusionSwitch.isChecked = fusionAsked
+        mixLabel.text = activity.getString(R.string.mix_label, photo.mix)
+        mixSeek.progress = photo.mix
+        curtainLabel.text = activity.getString(R.string.review_curtain, photo.curtain)
+        curtainSeek.progress = photo.curtain
+        offsetLabel.text = activity.getString(R.string.align_label, r.signedPercent(photo.offset))
+        offsetSeek.progress = (photo.offset * PER_MILLE).roundToInt() + ALIGN_STEPS
+        acrossLabel.text = activity.getString(R.string.shift_label, r.signedPercent(photo.across))
+        acrossSeek.progress = (photo.across * PER_MILLE).roundToInt() + ALIGN_STEPS
+        val shown = fused() || photo.mix > 0
+        enableRow(mixSeek, !fused())
+        for (seek in listOf(curtainSeek, offsetSeek, acrossSeek)) enableRow(seek, shown)
+    }
+
+    /** A slider with its label and buttons, dimmed while it would change nothing. */
+    private fun enableRow(seek: SeekBar, on: Boolean) {
+        val row = seek.parent as ViewGroup
+        (row.parent as View).alpha = if (on) 1f else 0.4f
+        for (i in 0 until row.childCount) row.getChildAt(i).isEnabled = on
     }
 
     private fun reflectedC(p: Planck): Int = (p.reflectedTemperature - KELVIN).roundToInt()
@@ -642,7 +733,7 @@ class ReviewScreen(
             geometry = SledInfo(
                 frame.width, frame.height, s.counts.meta["lepton"]?.takeIf { it.isNotEmpty() }, bigEndianThermal = false,
             ),
-            blend = Blend.THERMAL,
+            blend = blend(),
             fused = fused,
             rangeFixed = rangeFixed,
             takenAt = s.takenAt ?: Date(),
@@ -688,5 +779,9 @@ class ReviewScreen(
 
     private companion object {
         const val KELVIN = 273.15
+
+        /** The alignment sliders move in tenths of a percent, [ALIGN_STEPS] either way. */
+        const val PER_MILLE = 1000f
+        const val ALIGN_STEPS = (Compositor.ALIGN_RANGE * PER_MILLE).toInt()
     }
 }

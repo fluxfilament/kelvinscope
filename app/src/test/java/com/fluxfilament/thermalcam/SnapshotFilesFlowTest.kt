@@ -167,6 +167,7 @@ class SnapshotFilesFlowTest {
                 isotherm = IsothermMarkup(true, IsothermMode.BETWEEN, 40, 55, fusion = false),
                 palette = Palette.RAINBOW,
                 scale = ScaleMarkup(fixed = true, lowC = 10.0, highC = 50.0),
+                photo = PhotoMarkup(0, fov = Compositor.DEFAULT_FOV_RATIO, offset = Compositor.DEFAULT_PARALLAX, across = 0f),
                 unit = TempUnit.FAHRENHEIT,
                 note = "Щиток в подвале",
             ),
@@ -174,6 +175,17 @@ class SnapshotFilesFlowTest {
         )
         // An example for the journal.
         File("build/screenshots").apply { mkdirs() }.resolve("markup-example.json").writeBytes(json)
+    }
+
+    @Test
+    fun theOverlayAtTheShotIsInTheMarkup() {
+        val a = start(ScreenshotTest.scene())
+        a.findViewById<View>(R.id.blendTool).performClick()
+        shoot(a)
+        val files = files()
+        val markup = SnapshotMarkup.parse(String(files.getValue("${files.base()}.json").second, Charsets.UTF_8))!!
+        assertEquals(Blend.DEFAULT_MIX, markup.photo!!.mix)
+        assertEquals(100, markup.photo!!.curtain)
     }
 
     @Test

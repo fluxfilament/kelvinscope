@@ -22,6 +22,7 @@ import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.RectF
 
 /**
  * How much of the visible-light image to mix over the thermal one, in percent: 0 is
@@ -182,6 +183,19 @@ class Compositor {
 
     private val blockPaint = Paint()
 
+    /**
+     * Puts the thermal picture back over [part] of [composed], given as fractions of the
+     * frame: the side of the curtain where the photo is drawn aside. Blocky, as the
+     * thermal picture is when shown by itself.
+     */
+    fun uncover(composed: Bitmap, thermal: Bitmap, part: RectF) {
+        val w = composed.width
+        val h = composed.height
+        val canvas = Canvas(composed)
+        canvas.clipRect(part.left * w, part.top * h, part.right * w, part.bottom * h)
+        canvas.drawBitmap(thermal, null, Rect(0, 0, w, h), blockPaint)
+    }
+
     fun decodeVisible(frame: ThermalFrame): Bitmap? = frame.jpeg?.let { decode(it) }
 
     /**
@@ -274,5 +288,8 @@ class Compositor {
          * A starting point, not a fixed truth - see [parallax].
          */
         const val DEFAULT_PARALLAX = 0.034f
+
+        /** How far the alignment sliders go either way. */
+        const val ALIGN_RANGE = 0.10f
     }
 }

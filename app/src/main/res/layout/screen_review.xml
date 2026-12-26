@@ -113,7 +113,7 @@
             <TextView
                 android:id="@+id/reviewTabTools"
                 style="@style/Ff.Mono"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="48dp"
                 android:layout_weight="1"
                 android:clickable="true"
@@ -126,7 +126,7 @@
             <TextView
                 android:id="@+id/reviewTabEmissivity"
                 style="@style/Ff.Mono"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="48dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
@@ -140,7 +140,7 @@
             <TextView
                 android:id="@+id/reviewTabIsotherm"
                 style="@style/Ff.Mono"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="48dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
@@ -154,7 +154,7 @@
             <TextView
                 android:id="@+id/reviewTabScale"
                 style="@style/Ff.Mono"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="48dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
@@ -163,6 +163,20 @@
                 android:gravity="center"
                 android:maxLines="1"
                 android:text="@string/review_tab_scale"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/reviewTabPhoto"
+                style="@style/Ff.Mono"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="@string/review_tab_photo"
                 android:textSize="12sp" />
         </LinearLayout>
     </LinearLayout>
@@ -545,6 +559,139 @@
                     android:layout_weight="1"
                     android:contentDescription="@string/scale_high_description"
                     android:max="170" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/reviewPanelPhoto"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/reviewPhotoNone"
+                style="@style/Ff.RowSub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/review_photo_none" />
+
+            <LinearLayout
+                android:id="@+id/reviewPhotoControls"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <!-- Above the mix it replaces, and only while there is an isotherm. -->
+                <Switch
+                    android:id="@+id/reviewFusionSwitch"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:text="@string/isotherm_show_fusion"
+                    android:textColor="@color/ff_text_soft"
+                    android:textSize="13.5sp"
+                    android:thumbTint="@color/switch_thumb"
+                    android:trackTint="@color/switch_track" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/reviewMixLabel"
+                        style="@style/Ff.Mono"
+                        android:layout_width="104dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="8dp"
+                        android:maxLines="2"
+                        android:textSize="13sp" />
+
+                    <SeekBar
+                        android:id="@+id/reviewMixSeek"
+                        style="@style/Ff.Seek"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:contentDescription="@string/mix_description"
+                        android:max="100" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/reviewCurtainLabel"
+                        style="@style/Ff.Mono"
+                        android:layout_width="104dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="8dp"
+                        android:maxLines="2"
+                        android:textSize="13sp" />
+
+                    <SeekBar
+                        android:id="@+id/reviewCurtainSeek"
+                        style="@style/Ff.Seek"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:contentDescription="@string/review_curtain_description"
+                        android:max="100" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/reviewOffsetLabel"
+                        style="@style/Ff.Mono"
+                        android:layout_width="104dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="8dp"
+                        android:maxLines="2"
+                        android:textSize="13sp" />
+
+                    <SeekBar
+                        android:id="@+id/reviewOffsetSeek"
+                        style="@style/Ff.Seek"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:contentDescription="@string/align_description"
+                        android:max="200" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/reviewAcrossLabel"
+                        style="@style/Ff.Mono"
+                        android:layout_width="104dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="8dp"
+                        android:maxLines="2"
+                        android:textSize="13sp" />
+
+                    <SeekBar
+                        android:id="@+id/reviewAcrossSeek"
+                        style="@style/Ff.Seek"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:contentDescription="@string/shift_description"
+                        android:max="200" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
         </FrameLayout>

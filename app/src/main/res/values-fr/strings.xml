@@ -384,4 +384,8 @@
     <string name="review_as_shot">Revenir à l’état de la prise</string>
     <string name="review_unsaved">Enregistrer les modifications de cette capture ?</string>
     <string name="review_discard">Ne pas enregistrer</string>
+    <string name="review_tab_photo">Photo</string>
+    <string name="review_curtain">Rideau %1$d %%</string>
+    <string name="review_curtain_description">Part de l\'image couverte par la photo, depuis la gauche</string>
+    <string name="review_photo_none">Cette capture n\'a pas de photo visible. Elle est enregistrée avec la capture depuis la version 0.5.0.</string>
 </resources>

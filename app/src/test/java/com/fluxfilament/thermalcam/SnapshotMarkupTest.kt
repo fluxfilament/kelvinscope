@@ -31,6 +31,7 @@ class SnapshotMarkupTest {
         isotherm = IsothermMarkup(on = true, mode = IsothermMode.BETWEEN, c = -5, secondC = 40, fusion = true),
         palette = Palette.ARCTIC,
         scale = ScaleMarkup(fixed = false, lowC = 12.34, highC = 61.07),
+        photo = PhotoMarkup(mix = 35, curtain = 60, fov = 0.77f, offset = 0.034f, across = -0.012f),
         unit = TempUnit.FAHRENHEIT,
         note = "Дача, \"северная\" стена \\ угол\tок",
         place = 52.5208 to -13.4094,
@@ -45,6 +46,22 @@ class SnapshotMarkupTest {
     fun aBareMarkupIsReadBackBare() {
         val bare = SnapshotMarkup()
         assertEquals(bare, SnapshotMarkup.parse(bare.encode()))
+    }
+
+    @Test
+    fun aPhotoThatMakesNoSenseIsHeatAloneOrNothing() {
+        fun photo(json: String) = SnapshotMarkup.parse(
+            "{\"format\": \"kelvinscope-markup\", \"version\": 1, \"photo\": $json}",
+        )!!.photo
+        assertEquals(
+            PhotoMarkup(0, 100, 0.77f, 0.1f, 0f),
+            photo("{\"mix\": 101, \"curtain\": -1, \"fov\": 0.77, \"offset\": 0.1, \"across\": 0}"),
+        )
+        // A crop of nothing would put infinities into the drawing matrix.
+        assertNull(photo("{\"mix\": 50, \"fov\": 0, \"offset\": 0.1, \"across\": 0}"))
+        assertNull(photo("{\"mix\": 50, \"fov\": 0.77, \"offset\": 7, \"across\": 0}"))
+        assertNull(photo("{\"mix\": 50}"))
+        assertNull(photo("35"))
     }
 
     @Test

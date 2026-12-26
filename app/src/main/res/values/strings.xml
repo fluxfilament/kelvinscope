@@ -385,4 +385,8 @@
     <string name="review_as_shot">Back to how it was taken</string>
     <string name="review_unsaved">Save the changes to this snapshot?</string>
     <string name="review_discard">Don\'t save</string>
+    <string name="review_tab_photo">Photo</string>
+    <string name="review_curtain">Curtain %1$d %%</string>
+    <string name="review_curtain_description">How much of the picture the photo covers, from the left</string>
+    <string name="review_photo_none">This snapshot has no visible photo. Snapshots are saved with one since version 0.5.0.</string>
 </resources>

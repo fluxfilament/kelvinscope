@@ -28,6 +28,9 @@ import android.database.MatrixCursor
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.RectF
 import android.net.Uri
 import android.os.Looper
 import android.os.ParcelFileDescriptor
@@ -501,6 +504,140 @@ class ReviewScreenTest {
         assertTrue("photo $with, no photo $without", with > without * 3 && with > 200)
     }
 
+    /** A blue left half and a red right one, as the sensor sees them. */
+    private fun photo(): ByteArray {
+        val b = Bitmap.createBitmap(640, 480, Bitmap.Config.ARGB_8888)
+        val c = Canvas(b)
+        c.drawColor(Color.rgb(20, 40, 200))
+        c.drawRect(320f, 0f, 640f, 480f, Paint().apply { color = Color.rgb(200, 30, 20) })
+        return ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.JPEG, 95, it) }.toByteArray()
+    }
+
+    private val lined = PhotoMarkup(0, 100, 1f, 0f, 0f)
+    private val gray = SnapshotMarkup(palette = Palette.GRAYSCALE, photo = lined)
+
+    private fun MainActivity.openPhoto(m: SnapshotMarkup) {
+        media.put("s.json", m.encode().toByteArray())
+        media.put("s-visible.jpg", photo())
+        open(media.put("s.pgm", pgm()))
+    }
+
+    /** The colour at a place in the picture as the viewer sees it, in fractions. */
+    private fun MainActivity.at(x: Float, y: Float): Int {
+        idle()
+        val b = Bitmap.createBitmap(picture.width, picture.height, Bitmap.Config.ARGB_8888)
+        picture.draw(Canvas(b))
+        val m = ViewTransform.matrixFor(80f, 60f, b.width.toFloat(), b.height.toFloat(), 90, false, Matrix())
+        val r = RectF(0f, 0f, 80f, 60f).also { m.mapRect(it) }
+        return b.getPixel((r.left + x * r.width()).toInt(), (r.top + y * r.height()).toInt())
+    }
+
+    private fun blue(c: Int) = Color.blue(c) > 150 && Color.red(c) < 80
+    private fun red(c: Int) = Color.red(c) > 150 && Color.blue(c) < 80
+    private fun colourless(c: Int) = Math.abs(Color.red(c) - Color.blue(c)) < 12
+
+    private fun MainActivity.slide(id: Int, to: Int) {
+        val seek = findViewById<SeekBar>(id)
+        val button = (seek.parent as ViewGroup).getChildAt(if (to > seek.progress) 2 else 0)
+        repeat(Math.abs(to - seek.progress)) { button.performClick() }
+        assertEquals(to, seek.progress)
+    }
+
+    private fun writtenPhoto() = SnapshotMarkup.parse(media.text("s.json"))!!.photo
+
+    @Test
+    fun theMixPutsThePhotoOverTheHeatAndIsSaved() {
+        val a = start()
+        a.openPhoto(gray)
+        assertTrue("heat alone as taken", colourless(a.at(0.5f, 0.2f)))
+        assertFalse("nothing to line up yet", a.findViewById<View>(R.id.reviewOffsetSeek).isEnabled)
+        a.slide(R.id.reviewMixSeek, 100)
+        // Turned by 90 degrees: the sensor's left is the viewer's top.
+        assertTrue(blue(a.at(0.5f, 0.2f)))
+        assertTrue(red(a.at(0.5f, 0.8f)))
+        assertTrue(a.findViewById<View>(R.id.reviewOffsetSeek).isEnabled)
+        a.save()
+        assertEquals(lined.copy(mix = 100), writtenPhoto())
+        assertEquals(gray, SnapshotMarkup.parse(media.text("s.json"))!!.asShot)
+        a.findViewById<View>(R.id.reviewAsShot).performClick()
+        assertTrue(colourless(a.at(0.5f, 0.2f)))
+        a.save()
+        assertEquals("taken back", gray.encode(), media.text("s.json"))
+    }
+
+    @Test
+    fun theCurtainUncoversTheHeatOnTheViewersRight() {
+        val a = start()
+        a.openPhoto(gray.copy(photo = lined.copy(mix = 100, curtain = 60)))
+        assertTrue(blue(a.at(0.55f, 0.2f)))
+        assertTrue(red(a.at(0.05f, 0.8f)))
+        assertTrue(colourless(a.at(0.65f, 0.2f)))
+        assertTrue(colourless(a.at(0.95f, 0.8f)))
+    }
+
+    @Test
+    fun rightOfFollowsTheTurnAndTheMirror() {
+        fun part(rotation: Int, mirrored: Boolean) = ViewTransform.rightOf(0.75f, rotation, mirrored).let { r ->
+            listOf(r.left, r.top, r.right, r.bottom).map { Math.round(it * 100) }
+        }
+        assertEquals(listOf(75, 0, 100, 100), part(0, false))
+        assertEquals(listOf(0, 0, 25, 100), part(0, true))
+        assertEquals(listOf(0, 0, 100, 25), part(90, false))
+        assertEquals(listOf(0, 75, 100, 100), part(90, true))
+        assertEquals(listOf(0, 0, 25, 100), part(180, false))
+    }
+
+    @Test
+    fun theOffsetMovesThisPhotoAndNotTheCamerasSetting() {
+        val a = start()
+        a.openPhoto(gray.copy(photo = lined.copy(mix = 100)))
+        assertTrue(blue(a.at(0.5f, 0.45f)))
+        a.slide(R.id.reviewOffsetSeek, 200)
+        assertTrue("the edge did not move", red(a.at(0.5f, 0.45f)))
+        a.save()
+        assertEquals(0.1f, writtenPhoto()!!.offset, 0f)
+        assertFalse("the camera's own setting was changed", prefs.contains("parallax"))
+        a.slide(R.id.reviewOffsetSeek, 100)
+        assertFalse("there and back is no change", a.shown(R.id.reviewAsShot))
+    }
+
+    @Test
+    fun heatOnThePhotoTakesThePlaceOfTheMix() {
+        val a = start()
+        a.openPhoto(gray.copy(isotherm = IsothermMarkup(true, IsothermMode.ABOVE, 150, 160, false)))
+        assertTrue(colourless(a.at(0.5f, 0.2f)))
+        a.findViewById<View>(R.id.reviewFusionSwitch).performClick()
+        assertTrue(blue(a.at(0.5f, 0.2f)))
+        assertFalse(a.findViewById<View>(R.id.reviewMixSeek).isEnabled)
+        a.save()
+        assertTrue(SnapshotMarkup.parse(media.text("s.json"))!!.isotherm!!.fusion)
+    }
+
+    @Test
+    fun withoutAPhotoTheTabSaysSo() {
+        for ((name, jpeg) in listOf("none" to null, "broken" to byteArrayOf(1, 2, 3))) {
+            media.put("$name.json", gray.copy(photo = lined.copy(mix = 50)).encode().toByteArray())
+            jpeg?.let { media.put("$name-visible.jpg", it) }
+            val a = start()
+            a.open(media.put("$name.pgm", pgm()))
+            assertTrue(colourless(a.at(0.5f, 0.2f)))
+            assertTrue(a.shown(R.id.reviewPhotoNone))
+            assertFalse(a.shown(R.id.reviewPhotoControls))
+            assertFalse(a.shown(R.id.reviewAsShot))
+        }
+    }
+
+    @Test
+    fun aFileFromBeforeThePhotoWasKeptTakesTheLiveAlignment() {
+        prefs.edit().putFloat("parallax", 0.05f).putFloat("fovRatio", 0.8f).commit()
+        val a = start()
+        a.openPhoto(gray.copy(photo = null))
+        assertFalse(a.shown(R.id.reviewAsShot))
+        a.slide(R.id.reviewMixSeek, 10)
+        a.save()
+        assertEquals(PhotoMarkup(10, 100, 0.8f, 0.05f, 0f), writtenPhoto())
+    }
+
     @Test
     fun panelsForTheEye() = shoot("en")
 
@@ -513,12 +650,17 @@ class ReviewScreenTest {
     fun panelsForTheEyeSmallGerman() = shoot("de-small")
 
     private fun shoot(suffix: String) {
-        media.put("flir-20261220-183005.json", markup.encode().toByteArray())
+        media.put(
+            "flir-20261220-183005.json",
+            markup.copy(photo = PhotoMarkup(40, 70, 0.77f, -0.034f, 0f)).encode().toByteArray(),
+        )
+        media.put("flir-20261220-183005-visible.jpg", photo())
         val a = start()
         a.open(media.put("flir-20261220-183005.pgm", pgm()))
         for ((name, tab) in listOf(
             "tools" to R.id.reviewTabTools, "emissivity" to R.id.reviewTabEmissivity,
             "isotherm" to R.id.reviewTabIsotherm, "scale" to R.id.reviewTabScale,
+            "photo" to R.id.reviewTabPhoto,
         )) {
             a.findViewById<View>(tab).performClick()
             idle()

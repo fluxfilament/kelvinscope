@@ -43,6 +43,9 @@ class Readings(
     fun reading(celsius: Double): String = number(unit.of(celsius)) + unit.symbol
 
     /** A whole-degree setting in a sentence: "40 °C". */
+    fun signedPercent(share: Float): String =
+        (if (share < 0) "−" else "+") + String.format(locale, "%.1f", kotlin.math.abs(share) * 100)
+
     fun whole(celsius: Int?): String =
         if (celsius == null) context.getString(R.string.stat_none) else "${unit.whole(celsius)} ${unit.symbol}"
 

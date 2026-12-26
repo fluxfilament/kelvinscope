@@ -168,7 +168,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         const val THEME_SYSTEM = "system"
 
         /** Alignment slider covers +/- this fraction of the visible frame's width. */
-        const val ALIGN_RANGE = 0.10f
+        const val ALIGN_RANGE = Compositor.ALIGN_RANGE
 
         /** Where the window sits before it has ever been set: indoor scenes. */
         const val DEFAULT_RANGE_LOW_C = 15
@@ -3197,6 +3197,12 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
             isotherm = IsothermMarkup(isothermOn, isothermMode, isothermAt, isothermC2, renderer.fusion),
             palette = renderer.palette,
             scale = scale,
+            photo = PhotoMarkup(
+                mix = blend.visiblePercent,
+                fov = compositor.fovRatio,
+                offset = compositor.parallax,
+                across = compositor.parallaxY,
+            ),
             unit = tempUnit,
         )
     }

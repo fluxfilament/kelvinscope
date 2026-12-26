@@ -33,6 +33,12 @@ versions follow [Semantic Versioning](https://semver.org/).
   `.json` and adds a card; one button takes it all back to how it was at the
   shot, which the `.json` remembers. The `.pgm` is never written to. Leaving
   with unsaved changes asks first.
+- The visible photo over a saved snapshot, on a tab of its own: its share from
+  heat alone to the photo alone, a curtain that uncovers the heat from the
+  right, and the alignment, which belongs to that snapshot and leaves the
+  camera's setting alone. "Heat on photo" can be switched there too. The
+  overlay and the alignment at the shot are written to the `.json`, so a
+  snapshot taken with the overlay on opens with it.
 - A screen of its own for a saved snapshot. "Open a snapshot" now shows the
   picture the way it was taken: its spots, areas, line, Max/Min markers,
   isotherm, palette, scale, emissivity and reflected temperature, all of them

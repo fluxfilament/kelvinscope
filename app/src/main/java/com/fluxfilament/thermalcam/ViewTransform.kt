@@ -18,6 +18,7 @@ package com.fluxfilament.thermalcam
 
 import android.graphics.Bitmap
 import android.graphics.Matrix
+import android.graphics.RectF
 import kotlin.math.min
 
 /**
@@ -84,6 +85,16 @@ object ViewTransform {
         into.postScale(scale, scale)
         into.postTranslate(viewW / 2f, viewH / 2f)
         return into
+    }
+
+    /**
+     * The part of the sensor's frame, in fractions of it, that the viewer sees right of
+     * [from], itself a fraction of the picture's width on screen.
+     */
+    fun rightOf(from: Float, rotation: Int, mirrored: Boolean): RectF {
+        val toSensor = Matrix()
+        matrixFor(1f, 1f, 1f, 1f, rotation, mirrored, Matrix()).invert(toSensor)
+        return RectF(from, 0f, 1f, 1f).also { toSensor.mapRect(it) }
     }
 
     /**
