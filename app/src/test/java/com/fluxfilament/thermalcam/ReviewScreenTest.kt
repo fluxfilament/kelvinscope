@@ -388,9 +388,23 @@ class ReviewScreenTest {
         a.findViewById<View>(R.id.reviewSpotMinus).performClick()
         a.back()
         a.answer(AlertDialog.BUTTON_POSITIVE)
-        assertTrue(a.shown(R.id.screenSettings))
+        waitFor("the way out") { a.shown(R.id.screenSettings) }
+        assertEquals("left before it was written", 1, SnapshotMarkup.parse(media.text("s.json"))!!.spots.size)
+    }
+
+    @Test
+    fun aFailedSaveOnTheWayOutStaysWithTheEdits() {
+        media.put("s.json", markup.encode().toByteArray())
+        val a = start()
+        a.open(media.put("s.pgm", pgm()))
+        a.findViewById<View>(R.id.reviewSpotMinus).performClick()
+        media.full = true
+        ShadowToast.reset()
+        a.back()
+        a.answer(AlertDialog.BUTTON_POSITIVE)
         waitFor("the toast") { ShadowToast.getTextOfLatestToast() != null }
-        assertEquals(1, SnapshotMarkup.parse(media.text("s.json"))!!.spots.size)
+        assertTrue("the edits went with the screen", a.shown(R.id.screenReview))
+        assertEquals(1, a.picture.spots.size)
     }
 
     @Test

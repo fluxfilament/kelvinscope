@@ -690,7 +690,9 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         setUpLiveScreen()
         setUpNavigation()
         emissivity = EmissivityScreen(this, prefs, { planck.emissivity }, ::applyEmissivity, ::steppable)
-        review = ReviewScreen(this, { tempUnit }, ::steppable, GalleryStore(this, prefs)) { handleBack() }
+        review = ReviewScreen(this, { tempUnit }, ::steppable, GalleryStore(this, prefs), ::snapshotWritten) {
+            handleBack()
+        }
         @Suppress("DEPRECATION")
         gallery = GalleryScreen(this, prefs, { startActivityForResult(it, REQUEST_FOLDER) }, ::showSnapshot)
         setUpRange()
@@ -1601,6 +1603,11 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         if (screen == Screen.LIVE) return
         review.open(opened, liveSetup())
         go(Screen.REVIEW)
+    }
+
+    /** The gallery may have been listed before the last file was in the folder. */
+    private fun snapshotWritten() {
+        if (screen == Screen.GALLERY && !isDestroyed) gallery.refresh()
     }
 
     /** The live tools and overlays as they stand, for a snapshot that brings none. */

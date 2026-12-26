@@ -19,6 +19,7 @@ package com.fluxfilament.thermalcam
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.ContentProvider
+import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -32,10 +33,15 @@ import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
+import android.provider.MediaStore
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ListView
 import android.widget.TextView
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -50,8 +56,6 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowToast
-import java.io.ByteArrayOutputStream
-import java.io.File
 
 /** The gallery over a made-up folder: choosing it, losing it, opening, sharing, deleting. */
 @RunWith(RobolectricTestRunner::class)
@@ -100,6 +104,32 @@ class GalleryScreenTest {
 
         override fun insert(uri: Uri, v: ContentValues?): Uri? = null
         override fun update(uri: Uri, v: ContentValues?, s: String?, a: Array<String>?) = 0
+        override fun delete(uri: Uri, s: String?, a: Array<String>?) = 0
+        override fun getType(uri: Uri): String? = null
+    }
+
+    /** MediaStore as far as saving a card goes, into the same folder; [gate] holds the save up. */
+    class Media : ContentProvider() {
+        lateinit var root: File
+        val gate = CountDownLatch(1)
+        private val files = mutableListOf<File>()
+
+        override fun onCreate() = true
+
+        override fun insert(uri: Uri, values: ContentValues?): Uri {
+            gate.await(10, TimeUnit.SECONDS)
+            val folder = values!!.getAsString(MediaStore.MediaColumns.RELATIVE_PATH).removePrefix("Pictures/")
+            files += File(File(root, folder), values.getAsString(MediaStore.MediaColumns.DISPLAY_NAME))
+            return ContentUris.withAppendedId(uri, files.size - 1L)
+        }
+
+        override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor =
+            ParcelFileDescriptor.open(files[ContentUris.parseId(uri).toInt()], ParcelFileDescriptor.parseMode(mode))
+
+        override fun query(uri: Uri, p: Array<String>?, s: String?, a: Array<String>?, o: String?): Cursor =
+            MatrixCursor(p ?: arrayOf(MediaStore.MediaColumns._ID))
+
+        override fun update(uri: Uri, v: ContentValues?, s: String?, a: Array<String>?) = 1
         override fun delete(uri: Uri, s: String?, a: Array<String>?) = 0
         override fun getType(uri: Uri): String? = null
     }
@@ -309,6 +339,51 @@ class GalleryScreenTest {
         waitFor("the new markup") { SnapshotMarkup.parse(json.readText())?.spots?.isEmpty() == true }
         assertEquals(1, SnapshotMarkup.parse(json.readText())!!.asShot!!.spots.size)
         assertEquals("one markup file", 1, File(album, "raw").list()!!.count { it.endsWith(".json") })
+    }
+
+    /** A snapshot opened from the gallery with its note changed, and the save that waits for the gate. */
+    private fun renamed(): Pair<MainActivity, Media> {
+        val media = Robolectric.buildContentProvider(Media::class.java).create(MediaStore.AUTHORITY).get()
+        media.root = album.parentFile!!
+        put("flir-20261220-183005", "Fuse box")
+        val a = opened()
+        a.tiles().single().performClick()
+        waitFor("the snapshot") { a.shown(R.id.screenReview) }
+        a.findViewById<View>(R.id.reviewInfo).performClick()
+        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        dialog.findViewById<TextView>(R.id.reviewNoteField).text = "Cellar"
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        idle()
+        return a to media
+    }
+
+    @Suppress("DEPRECATION")
+    private fun MainActivity.back() {
+        onBackPressed()
+        idle()
+    }
+
+    @Test
+    fun savingOnTheWayOutShowsTheNewCardInTheGallery() {
+        val (a, media) = renamed()
+        a.back()
+        (ShadowDialog.getLatestDialog() as AlertDialog).getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        idle()
+        assertTrue("left before the card was written", a.shown(R.id.screenReview))
+        media.gate.countDown()
+        waitFor("the gallery") { a.shown(R.id.screenGallery) }
+        waitFor("the new card") { a.tiles().singleOrNull()?.caption() == "18:30 · Cellar" }
+    }
+
+    @Test
+    fun aCardWrittenAfterLeavingStillReachesTheGallery() {
+        val (a, media) = renamed()
+        a.findViewById<View>(R.id.reviewCard).performClick()
+        a.back()
+        waitFor("the old card") { a.tiles().singleOrNull()?.caption() == "18:30 · Fuse box" }
+        media.gate.countDown()
+        waitFor("the new card") { a.tiles().singleOrNull()?.caption() == "18:30 · Cellar" }
+        assertTrue("went one screen too far", a.shown(R.id.screenGallery))
     }
 
     @Test

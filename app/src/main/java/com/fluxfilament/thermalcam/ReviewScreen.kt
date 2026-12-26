@@ -82,6 +82,8 @@ class ReviewScreen(
     /** Gives a slider its - and + buttons, as everywhere else in the app. */
     private val steppable: (SeekBar, SeekBar.OnSeekBarChangeListener) -> Unit,
     private val store: GalleryStore,
+    /** The snapshot's files have changed, perhaps after its screen was left. */
+    private val written: () -> Unit,
     /** Goes back once nothing is left to ask about. */
     private val leave: () -> Unit,
 ) {
@@ -308,7 +310,7 @@ class ReviewScreen(
         if (snapshot == null || current() == saved) return false
         AlertDialog.Builder(activity)
             .setTitle(R.string.review_unsaved)
-            .setPositiveButton(R.string.note_save) { _, _ -> save(); leave() }
+            .setPositiveButton(R.string.note_save) { _, _ -> save(thenLeave = true) }
             .setNegativeButton(R.string.review_discard) { _, _ -> saved = current(); leave() }
             .setNeutralButton(android.R.string.cancel, null)
             .show()
@@ -617,7 +619,11 @@ class ReviewScreen(
         }
     }
 
-    private fun save() {
+    /**
+     * With [thenLeave] the screen goes only once everything is on file: a failed save
+     * keeps the edits in front of the user, and the gallery finds the new card.
+     */
+    private fun save(thenLeave: Boolean = false) {
         val s = snapshot ?: return
         val frame = frame ?: return
         val picture = composed ?: return
@@ -657,12 +663,18 @@ class ReviewScreen(
             saved = current()
             snapshot = OpenedSnapshot(s.base, s.counts, s.planck, markup, s.visible)
         }
+        val onScreen = snapshot
         thread(name = "flir-card") {
             val message = try {
                 if (markup != null) SnapshotFiles.saveMarkup(activity, store, s.base, markup)
                 val saved = SnapshotSaver.save(
                     activity, card.bitmap, name, note = scene.note, place = scene.place, caption = card.caption,
                 )
+                activity.runOnUiThread {
+                    written()
+                    // Not when the user has gone back meanwhile: that would be one screen too far.
+                    if (thenLeave && snapshot === onScreen) leave()
+                }
                 activity.getString(R.string.saved_to, saved.displayPath)
             } catch (e: Exception) {
                 Log.e("Kelvinscope", "card save failed", e)
