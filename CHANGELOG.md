@@ -38,7 +38,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   isotherm, palette, scale, emissivity and reflected temperature, all of them
   adjustable. The live tools and settings stay as they are, and the camera
   goes on underneath. "Save" adds a further card named after the snapshot;
-  the `.pgm` and the markup are never rewritten. A snapshot without markup
+  the `.pgm` is never rewritten. A snapshot without markup
   opens with the live tools and emissivity, as before.
 - The isotherm's thresholds on the colour scale, live and on the saved card:
   a green line through the strip where the threshold falls (two for
