@@ -20,6 +20,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   markers, isotherm, palette, scale window, unit, note and place; all
   temperatures in °C) and `<name>-visible.jpg`, the camera's visible-light
   JPEG byte for byte. Opening a snapshot does not read the markup yet.
+- The isotherm's thresholds on the colour scale, live and on the saved card:
+  a green line through the strip where the threshold falls (two for
+  "between"), with its value under it in °C or °F. A threshold outside the
+  scale's window is an arrow at the end it lies beyond.
 
 ### Fixed
 - The emissivity screen marks the preset or material that was picked, not

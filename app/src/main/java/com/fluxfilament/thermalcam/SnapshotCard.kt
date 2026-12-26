@@ -70,6 +70,8 @@ data class CardScene(
     val note: String? = null,
     /** Where it was taken, already [SnapshotPlace.format]ted; null when off or unknown. */
     val place: String? = null,
+    /** The isotherm the picture was painted with, marked on the scale; null when off. */
+    val isotherm: Isotherm? = null,
 )
 
 /**
@@ -367,14 +369,20 @@ object SnapshotCard {
 
         if (window == null) return
         val tickPaint = Paint().apply { color = MUTED }
+        val marks = IsothermScale.marks(scene.isotherm, scene.planck, window.lo, window.hi, scene.unit)
+        val isotherm = IsothermScalePainter(unit, ThermalRenderer.ISOTHERM_COLOUR, mono, labelPaint.textSize)
+        val room = isotherm.labelRoom(marks, scene.unit, bar.width())
         ScaleTicks.forEach(scene.planck, window.lo, window.hi, scene.unit) { fraction, degrees ->
             val x = bar.left + fraction * bar.width()
             canvas.drawRect(x, barHeight + 2f * unit, x + unit, barHeight + 6f * unit, tickPaint)
+            if (IsothermScale.crowds(fraction, marks, room)) return@forEach
             val text = degrees.toString()
             val textWidth = labelPaint.measureText(text)
             val left = (x - textWidth / 2f).coerceIn(bar.left, bar.right - textWidth)
             canvas.drawText(text, left, barHeight + 17f * unit, labelPaint)
         }
+        isotherm.drawOnBar(canvas, marks, bar.left, bar.width(), barHeight)
+        isotherm.drawLabels(canvas, marks, scene.unit, bar.left, bar.width(), barHeight + 17f * unit)
     }
 
     /**

@@ -134,6 +134,59 @@ class ScreenshotTest {
     @Config(qualifiers = "ru-w400dp-h860dp-port-xhdpi")
     fun calibrationRussian() = shootScreen("calibration-ru", R.id.rowCalibration)
 
+    /**
+     * The isotherm between 30 and 80 °C on a scene whose window tops out near 60: the
+     * low threshold is a line on the scale, the high one an arrow at the hot end.
+     */
+    @Test
+    @Config(qualifiers = "en-w400dp-h860dp-port-xhdpi")
+    fun liveIsothermBetween() {
+        enableOverlays()
+        prefs().edit()
+            .putString("isothermMode", "BETWEEN")
+            .putInt("isothermC", 30)
+            .putInt("isothermC2", 80)
+            .commit()
+        save(draw(startWithCamera()), "live-isotherm-between-en")
+    }
+
+    /** The same marks on saved cards: above 40 °C, and between 30 and 80 in °F. */
+    @Test
+    @Config(qualifiers = "en-w400dp-h860dp-port-xhdpi")
+    fun cardIsotherm() {
+        val context = RuntimeEnvironment.getApplication()
+        val planck = Planck.DEVELOPMENT_UNIT
+        val frame = scene()
+        val renderer = ThermalRenderer()
+        val window = ContrastRange(frame.min.toFloat(), frame.max.toFloat())
+        for ((name, iso, unit) in listOf(
+            Triple("card-isotherm-above", Isotherm(IsothermMode.ABOVE, 40, 0), TempUnit.CELSIUS),
+            Triple("card-isotherm-between-f", Isotherm(IsothermMode.BETWEEN, 30, 80), TempUnit.FAHRENHEIT),
+        )) {
+            renderer.isotherm = iso.rawBand(planck::celsiusToRaw)
+            renderer.fixedRange = window
+            val card = SnapshotCard.render(
+                context,
+                CardScene(
+                    picture = renderer.render(frame),
+                    rotation = 0,
+                    mirrored = false,
+                    spots = emptyList(),
+                    palette = renderer.palette,
+                    window = window,
+                    planck = planck,
+                    geometry = null,
+                    blend = Blend.THERMAL,
+                    rangeFixed = true,
+                    takenAt = java.util.Date(0),
+                    unit = unit,
+                    isotherm = iso,
+                ),
+            )
+            save(card, name)
+        }
+    }
+
     @Test
     @Config(qualifiers = "en-w400dp-h860dp-port-xhdpi")
     fun palettes() {
