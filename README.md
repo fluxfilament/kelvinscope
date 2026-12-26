@@ -68,8 +68,12 @@ camera the app works with.
   nothing drawn over, goes to `Pictures/Kelvinscope/raw` under the same
   name, with the sensor's 16-bit counts (`.pgm`), the markup (`.json`: spots,
   areas, line, isotherm, palette, scale window) and the camera's visible photo
-  (`-visible.jpg`, as the camera sent it). A `.pgm` can be opened again in
-  the app, or exported as a CSV table of degrees.
+  (`-visible.jpg`, as the camera sent it). A `.pgm` can be exported as a
+  CSV table of degrees.
+- **Gallery.** Saved snapshots by day, to share, delete or measure again:
+  a snapshot opens with the tools and emissivity it was taken with, and all
+  of them can be changed. The folder is chosen once in the system dialog;
+  there is no storage permission.
 - **Recording:** a temperature log of every spot, Max and Min once a
   second to a CSV file, with a graph of the last ten minutes on the
   picture; a time-lapse saved as a GIF and PGM frames.

@@ -363,4 +363,19 @@
     <string name="hint_drag_spot">Точку можно перетащить пальцем.</string>
     <string name="hint_drag_area">Область перетаскивается пальцем, точка в углу меняет размер.</string>
     <string name="hint_drag_line">Концы линии перетаскиваются пальцем.</string>
+    <string name="gallery_title">Снимки</string>
+    <string name="gallery_note">Все сохранённые снимки по дням: открыть, поделиться, удалить.</string>
+    <string name="gallery_folder">Папка</string>
+    <string name="gallery_choose">Выбрать папку</string>
+    <string name="gallery_pick_text">Один раз выберите папку Pictures/Kelvinscope. Приложение увидит снимки в ней и больше ничего на телефоне, разрешение на память не нужно.</string>
+    <string name="gallery_lost_text">Папка снимков недоступна: доступ отозван, либо папку перенесли или удалили. Выберите её заново.</string>
+    <string name="gallery_empty_text">В этой папке пока нет снимков.</string>
+    <string name="gallery_no_counts">У этого снимка нет файла отсчётов: его можно посмотреть, но не измерить.</string>
+    <string name="gallery_share">Поделиться</string>
+    <string name="gallery_delete">Удалить</string>
+    <string name="gallery_delete_title">Удалить этот снимок?</string>
+    <string name="gallery_delete_text">Карточка, отсчёты, разметка и фото будут удалены с телефона. Отменить это нельзя.</string>
+    <string name="gallery_delete_failed">Не удалено: %1$s</string>
+    <string name="gallery_more_description">Поделиться или удалить</string>
+    <string name="gallery_time_note">%1$s · %2$s</string>
 </resources>

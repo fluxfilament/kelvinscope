@@ -71,17 +71,21 @@ object SnapshotFiles {
     fun open(context: Context, uri: Uri): OpenedSnapshot {
         val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
             ?: throw java.io.IOException("empty")
-        val counts = RawCounts.decode(bytes)
-        val planck = RawCounts.planckOf(counts.meta)
-            ?: throw IllegalArgumentException("no conversion in the file")
         val base = (displayName(context, uri) ?: "snapshot").substringBeforeLast('.')
-        return OpenedSnapshot(
+        return assemble(
             base,
-            counts,
-            planck,
-            SnapshotMarkup.parse(sibling(context, SnapshotSaver.markupName(base))?.toString(Charsets.UTF_8)),
+            bytes,
+            sibling(context, SnapshotSaver.markupName(base)),
             sibling(context, SnapshotSaver.visibleName(base)),
         )
+    }
+
+    /** The snapshot out of its files' bytes. Throws when [pgm] is not a snapshot's counts. */
+    fun assemble(base: String, pgm: ByteArray, markup: ByteArray?, visible: ByteArray?): OpenedSnapshot {
+        val counts = RawCounts.decode(pgm)
+        val planck = RawCounts.planckOf(counts.meta)
+            ?: throw IllegalArgumentException("no conversion in the file")
+        return OpenedSnapshot(base, counts, planck, SnapshotMarkup.parse(markup?.toString(Charsets.UTF_8)), visible)
     }
 
     fun displayName(context: Context, uri: Uri): String? = try {
@@ -92,26 +96,38 @@ object SnapshotFiles {
     }
 
     /** One of the app's own files called [name], the newest if there are several, or null. */
-    private fun sibling(context: Context, name: String): ByteArray? = try {
+    fun sibling(context: Context, name: String): ByteArray? = try {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             // Where SnapshotSaver.saveBytes puts them on these versions.
             context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS)
                 ?.let { File(File(it, SnapshotSaver.RAW), name) }
                 ?.takeIf { it.isFile }?.readBytes()
         } else {
-            val files = MediaStore.Files.getContentUri("external")
-            context.contentResolver.query(
-                files,
-                arrayOf(MediaStore.MediaColumns._ID),
-                "${MediaStore.MediaColumns.DISPLAY_NAME} = ?",
-                arrayOf(name),
-                "${MediaStore.MediaColumns.DATE_ADDED} DESC",
-            )?.use { c -> if (c.moveToFirst()) c.getLong(0) else null }
-                ?.let { id -> context.contentResolver.openInputStream(ContentUris.withAppendedId(files, id)) }
-                ?.use { it.readBytes() }
+            find(context, name)?.let { context.contentResolver.openInputStream(it) }?.use { it.readBytes() }
         }
     } catch (_: Exception) {
         // Gone, or no longer ours: the snapshot opens without it.
         null
+    }
+
+    /** Deletes one of the app's own files called [name], if there is one. */
+    fun deleteSibling(context: Context, name: String) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        try {
+            find(context, name)?.let { context.contentResolver.delete(it, null, null) }
+        } catch (_: Exception) {
+            // Not ours to delete.
+        }
+    }
+
+    private fun find(context: Context, name: String): Uri? {
+        val files = MediaStore.Files.getContentUri("external")
+        return context.contentResolver.query(
+            files,
+            arrayOf(MediaStore.MediaColumns._ID),
+            "${MediaStore.MediaColumns.DISPLAY_NAME} = ?",
+            arrayOf(name),
+            "${MediaStore.MediaColumns.DATE_ADDED} DESC",
+        )?.use { c -> if (c.moveToFirst()) ContentUris.withAppendedId(files, c.getLong(0)) else null }
     }
 }

@@ -1,0 +1,296 @@
+/*
+ * Copyright (C) 2026 Damirusnik
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.fluxfilament.thermalcam
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.content.Context
+import android.content.Intent
+import android.database.Cursor
+import android.database.MatrixCursor
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.net.Uri
+import android.os.Bundle
+import android.os.Looper
+import android.os.ParcelFileDescriptor
+import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ListView
+import android.widget.TextView
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
+import org.robolectric.shadows.ShadowToast
+import java.io.ByteArrayOutputStream
+import java.io.File
+
+/** The gallery over a made-up folder: choosing it, losing it, opening, sharing, deleting. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "en-w400dp-h860dp-port-xhdpi")
+class GalleryScreenTest {
+
+    /** The system's storage provider, over a temporary directory. Document ids are paths in it. */
+    class Storage : ContentProvider() {
+        val root: File = File.createTempFile("tree", null).apply { delete(); mkdirs() }
+
+        override fun onCreate() = true
+
+        override fun query(uri: Uri, p: Array<String>?, s: String?, a: Array<String>?, o: String?): Cursor {
+            val dir = File(root, DocumentsContract.getDocumentId(uri))
+            return MatrixCursor(p!!).apply {
+                for (f in dir.listFiles().orEmpty()) {
+                    addRow(
+                        p.map {
+                            when (it) {
+                                Document.COLUMN_DOCUMENT_ID -> f.relativeTo(root).path
+                                Document.COLUMN_DISPLAY_NAME -> f.name
+                                else -> if (f.isDirectory) Document.MIME_TYPE_DIR else "application/octet-stream"
+                            }
+                        }
+                    )
+                }
+            }
+        }
+
+        override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor =
+            ParcelFileDescriptor.open(File(root, DocumentsContract.getDocumentId(uri)), ParcelFileDescriptor.MODE_READ_ONLY)
+
+        /** Deleting a document is a call, not a delete. */
+        override fun call(method: String, arg: String?, extras: Bundle?): Bundle {
+            @Suppress("DEPRECATION")
+            val uri = extras!!.getParcelable<Uri>("uri")!!
+            check(method == "android:deleteDocument" && File(root, DocumentsContract.getDocumentId(uri)).delete())
+            return Bundle()
+        }
+
+        override fun insert(uri: Uri, v: ContentValues?): Uri? = null
+        override fun update(uri: Uri, v: ContentValues?, s: String?, a: Array<String>?) = 0
+        override fun delete(uri: Uri, s: String?, a: Array<String>?) = 0
+        override fun getType(uri: Uri): String? = null
+    }
+
+    private lateinit var storage: Storage
+    private lateinit var album: File
+    private val tree = DocumentsContract.buildTreeDocumentUri(AUTHORITY, ALBUM)
+
+    private val prefs get() =
+        RuntimeEnvironment.getApplication().getSharedPreferences("flir-one-viewer", Context.MODE_PRIVATE)
+
+    @Before
+    fun setUp() {
+        prefs.edit().putBoolean("hintDragSpot", true).commit()
+        storage = Robolectric.buildContentProvider(Storage::class.java).create(AUTHORITY).get()
+        album = File(storage.root, ALBUM)
+        File(album, "raw").mkdirs()
+    }
+
+    private fun png(note: String?, seed: Int): ByteArray {
+        val r = ThermalRenderer().apply { palette = Palette.entries[seed % Palette.entries.size] }
+        val small = r.render(ScreenshotTest.scene())
+        val b = ViewTransform.orient(Bitmap.createScaledBitmap(small, 800, 600, false), 90, false)
+        val png = ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        return if (note == null) png else PngText.withText(png, PngText.COMMENT, note)
+    }
+
+    private fun put(base: String, note: String? = null, seed: Int = 0, counts: Boolean = true) {
+        File(album, "$base.png").writeBytes(png(note, seed))
+        if (!counts) return
+        val s = ScreenshotTest.scene()
+        File(album, "raw/$base.pgm").writeBytes(RawCounts.encode(s.width, s.height, s.raw, Planck.DEVELOPMENT_UNIT.copy(emissivity = 0.7)))
+        File(album, "raw/$base.json").writeBytes(SnapshotMarkup(spots = listOf(Spot(0.2f, 0.3f)), note = note).encode().toByteArray())
+    }
+
+    private fun start(): MainActivity {
+        val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        FakeCamera.attach(a, ScreenshotTest.scene())
+        a.findViewById<View>(R.id.galleryButton).performClick()
+        idle()
+        return a
+    }
+
+    private fun idle() = shadowOf(Looper.getMainLooper()).idle()
+
+    private fun waitFor(what: String, done: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + 3_000
+        while (!done() && System.currentTimeMillis() < deadline) {
+            Thread.sleep(10)
+            idle()
+        }
+        assertTrue("never happened: $what; last toast: ${ShadowToast.getTextOfLatestToast()}", done())
+    }
+
+    private fun MainActivity.shown(id: Int) = findViewById<View>(id).visibility == View.VISIBLE
+    private fun MainActivity.message() = findViewById<TextView>(R.id.galleryMessageText).text.toString()
+
+    /** "Choose folder" and the dialog's answer. */
+    private fun MainActivity.chooseFolder() {
+        findViewById<View>(R.id.galleryChoose).performClick()
+        val asked = shadowOf(this).nextStartedActivityForResult
+        assertEquals(Intent.ACTION_OPEN_DOCUMENT_TREE, asked.intent.action)
+        shadowOf(this).receiveResult(asked.intent, Activity.RESULT_OK, Intent().setData(tree))
+    }
+
+    private fun MainActivity.tiles(): List<View> {
+        val list = findViewById<ListView>(R.id.galleryList)
+        return (0 until list.childCount).map { list.getChildAt(it) }.filterIsInstance<ViewGroup>()
+            .flatMap { row -> (0 until row.childCount).map { row.getChildAt(it) } }
+            .filter { it.findViewById<View>(R.id.tileMore) != null }
+    }
+
+    private fun View.caption() = findViewById<TextView>(R.id.tileNote).text.toString()
+
+    private fun opened(): MainActivity = start().also { a ->
+        a.chooseFolder()
+        waitFor("the tiles") { a.tiles().isNotEmpty() }
+    }
+
+    private fun shoot(a: MainActivity, name: String) {
+        idle()
+        val root = a.window.decorView
+        val b = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+        root.draw(Canvas(b))
+        File("build/screenshots").apply { mkdirs() }.resolve("$name.png").outputStream().use {
+            b.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+
+    @Test
+    fun withoutAFolderItAsksForOne() {
+        val a = start()
+        assertTrue(a.shown(R.id.galleryMessage))
+        assertTrue(a.shown(R.id.galleryChoose))
+        assertTrue(a.message(), a.message().contains("Pictures/Kelvinscope"))
+        shoot(a, "gallery-pick-en")
+    }
+
+    @Test
+    fun theFolderIsRememberedAndListedByDay() {
+        put("flir-20261220-183005", "Fuse box, cellar", 1)
+        put("flir-20261220-100000", null, 2)
+        put("flir-20261220-090000", "Radiator", 3)
+        put("flir-20261220-080000", null, 4)
+        put("flir-20261219-120000", "Window frame", 0)
+        File(album, "holiday.png").writeBytes(png(null, 0))
+        val a = opened()
+        waitFor("the notes") { a.tiles().any { it.caption() == "18:30 · Fuse box, cellar" } }
+        assertEquals(listOf("18:30", "10:00", "09:00", "08:00", "12:00"), a.tiles().map { it.caption().take(5) })
+        waitFor("every picture") { a.tiles().all { it.findViewById<android.widget.ImageView>(R.id.tilePicture).drawable != null } }
+        shoot(a, "gallery-en")
+
+        val again = start()
+        waitFor("the tiles without asking") { again.tiles().size == 5 }
+    }
+
+    @Test
+    fun anEmptyFolderSaysSo() {
+        val a = start()
+        a.chooseFolder()
+        waitFor("the message") { a.message().startsWith("No snapshots") }
+        assertFalse(a.shown(R.id.galleryChoose))
+        assertTrue(a.shown(R.id.galleryFolder))
+    }
+
+    @Test
+    fun lostAccessSaysSoAndOffersToChooseAgain() {
+        prefs.edit().putString("galleryFolder", tree.toString()).commit()
+        val a = start()
+        waitFor("the message") { a.message().contains("out of reach") }
+        assertTrue(a.shown(R.id.galleryChoose))
+    }
+
+    @Test
+    fun aTapOpensTheSnapshotWithItsMarkupAndBackReturnsHere() {
+        put("flir-20261220-183005", "Fuse box, cellar")
+        val a = opened()
+        a.tiles().single().performClick()
+        waitFor("the snapshot") { a.shown(R.id.screenReview) }
+        assertEquals("ε 0.70", a.findViewById<TextView>(R.id.reviewEmissivityLabel).text.toString())
+        assertEquals(0.2f, a.findViewById<ThermalView>(R.id.reviewPicture).spots.single().u)
+        a.findViewById<View>(R.id.reviewBack).performClick()
+        assertTrue(a.shown(R.id.screenGallery))
+        a.findViewById<View>(R.id.galleryBack).performClick()
+        assertTrue(a.shown(R.id.screenLive))
+    }
+
+    @Test
+    fun withoutCountsOnlyThePictureIsShown() {
+        put("flir-20261220-183005", counts = false)
+        val a = opened()
+        a.tiles().single().performClick()
+        waitFor("the picture") { a.shown(R.id.galleryPicture) }
+        assertFalse(a.shown(R.id.screenReview))
+        a.findViewById<View>(R.id.galleryBack).performClick()
+        assertFalse(a.shown(R.id.galleryPicture))
+        assertTrue("back closed the picture, not the gallery", a.shown(R.id.screenGallery))
+    }
+
+    @Test
+    fun deletingAsksThenTakesEveryFileOfThatSnapshotOnly() {
+        put("flir-20261220-183005")
+        put("flir-20261219-120000")
+        File(album, "flir-20261220-183005-card-20261221-100000.png").writeBytes(png(null, 1))
+        val a = opened()
+        fun left() = album.walk().filter { it.isFile }.map { it.name }.toList()
+        val gallery = GalleryScreen::class.java.getDeclaredMethod("confirmDelete", GalleryItem::class.java).apply { isAccessible = true }
+        val item = GalleryIndex.group(GalleryStore(a, prefs).files()).first()
+        gallery.invoke(MainActivity::class.java.getDeclaredField("gallery").apply { isAccessible = true }.get(a), item)
+        idle()
+        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        assertEquals("deleted before the answer", 7, left().size)
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        waitFor("the list without it") { a.tiles().size == 1 }
+        assertEquals(3, left().size)
+        assertTrue(left().toString(), left().all { it.startsWith("flir-20261219-120000") })
+    }
+
+    @Test
+    fun sharingSendsTheCardWithAReadGrant() {
+        put("flir-20261220-183005")
+        val a = opened()
+        val item = GalleryIndex.group(GalleryStore(a, prefs).files()).single()
+        GalleryScreen::class.java.getDeclaredMethod("share", StoredFile::class.java).apply { isAccessible = true }
+            .invoke(MainActivity::class.java.getDeclaredField("gallery").apply { isAccessible = true }.get(a), item.picture)
+        @Suppress("DEPRECATION")
+        val send = shadowOf(a).nextStartedActivity.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
+        assertEquals(Intent.ACTION_SEND, send.action)
+        assertTrue(send.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+        assertNotNull(send.clipData)
+        assertTrue(send.clipData!!.getItemAt(0).uri.toString().endsWith("flir-20261220-183005.png"))
+    }
+
+    private companion object {
+        const val AUTHORITY = "com.android.externalstorage.documents"
+        const val ALBUM = "primary:Pictures/Kelvinscope"
+    }
+}

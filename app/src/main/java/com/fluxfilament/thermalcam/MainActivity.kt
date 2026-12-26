@@ -84,7 +84,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     @Volatile
     private var screen = Screen.LIVE
 
-    private enum class Screen { LIVE, SETTINGS, EMISSIVITY, FOV, CALIBRATION, LOG, LANGUAGE, REVIEW }
+    private enum class Screen { LIVE, SETTINGS, EMISSIVITY, FOV, CALIBRATION, LOG, LANGUAGE, REVIEW, GALLERY }
 
     /** Which end of the scale the sheet is editing, or null when it is closed. */
     private enum class SheetTarget { LOW, HIGH }
@@ -150,6 +150,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         const val REQUEST_COUNTS = 42
         const val REQUEST_CSV = 43
         const val REQUEST_PLACE = 44
+        const val REQUEST_FOLDER = 45
 
         /** Which "you can drag it" hints have been shown, once each. */
         const val PREF_HINT_SPOT = "hintDragSpot"
@@ -369,6 +370,11 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     private lateinit var reviewHeader: View
     private lateinit var review: ReviewScreen
 
+    // the saved snapshots
+    private lateinit var screenGallery: View
+    private lateinit var galleryHeader: View
+    private lateinit var gallery: GalleryScreen
+
     // language screen
     private lateinit var screenLanguage: View
     private lateinit var languageRows: LinearLayout
@@ -431,6 +437,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
             Screen.LOG to screenLog,
             Screen.LANGUAGE to screenLanguage,
             Screen.REVIEW to screenReview,
+            Screen.GALLERY to screenGallery,
         )
     }
 
@@ -684,6 +691,8 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         setUpNavigation()
         emissivity = EmissivityScreen(this, prefs, { planck.emissivity }, ::applyEmissivity, ::steppable)
         review = ReviewScreen(this, { tempUnit }, ::steppable)
+        @Suppress("DEPRECATION")
+        gallery = GalleryScreen(this, prefs, { startActivityForResult(it, REQUEST_FOLDER) }, ::showSnapshot)
         setUpRange()
         setUpOverlayControls()
         buildPaletteOptions()
@@ -816,6 +825,8 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         screenLanguage = findViewById(R.id.screenLanguage)
         screenReview = findViewById(R.id.screenReview)
         reviewHeader = findViewById(R.id.reviewHeader)
+        screenGallery = findViewById(R.id.screenGallery)
+        galleryHeader = findViewById(R.id.galleryHeader)
         languageRows = findViewById(R.id.languageRows)
         languageSummary = findViewById(R.id.languageSummary)
         screenEmissivity = findViewById(R.id.screenEmissivity)
@@ -900,6 +911,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
             }
             for (header in listOf(
                 topBar, settingsHeader, emissivityHeader, fovHeader, calibrationHeader, logHeader, reviewHeader,
+                galleryHeader,
             )) {
                 header.setPadding(header.paddingLeft, top, header.paddingRight, header.paddingBottom)
             }
@@ -909,6 +921,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
             // The scrolling screens end above the gesture strip rather than under it.
             for (view in listOf(
                 screenSettings, screenEmissivity, screenFov, screenCalibration, screenLog, screenReview,
+                screenGallery,
             )) {
                 view.setPadding(view.paddingLeft, view.paddingTop, view.paddingRight, bottom)
             }
@@ -946,6 +959,9 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         findViewById<View>(R.id.logBack).setOnClickListener { handleBack() }
         findViewById<View>(R.id.languageBack).setOnClickListener { handleBack() }
         findViewById<View>(R.id.reviewBack).setOnClickListener { handleBack() }
+        findViewById<View>(R.id.galleryBack).setOnClickListener { handleBack() }
+        findViewById<View>(R.id.galleryButton).setOnClickListener { go(Screen.GALLERY) }
+        findViewById<View>(R.id.rowGallery).setOnClickListener { go(Screen.GALLERY) }
         findViewById<View>(R.id.rowLanguage).setOnClickListener { go(Screen.LANGUAGE) }
         findViewById<View>(R.id.rowEmissivity).setOnClickListener { go(Screen.EMISSIVITY) }
         showExtremes = prefs.getBoolean(PREF_EXTREMES, false)
@@ -1063,6 +1079,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
             Screen.LOG -> refreshStats()
             Screen.CALIBRATION -> calibration.refreshAll()
             Screen.LANGUAGE -> buildLanguageRows()
+            Screen.GALLERY -> gallery.refresh()
             else -> Unit
         }
     }
@@ -1077,6 +1094,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
             closeSheet()
             return true
         }
+        if (screen == Screen.GALLERY && gallery.handleBack()) return true
         val previous = backStack.removeLastOrNull() ?: return false
         if (screen == Screen.REVIEW) review.close()
         show(previous)
@@ -1492,6 +1510,11 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
             }
             return
         }
+        if (requestCode == REQUEST_FOLDER) {
+            val tree = data?.data
+            if (resultCode == RESULT_OK && tree != null) gallery.onFolder(tree)
+            return
+        }
         if (!calibration.onActivityResult(requestCode, resultCode, data)) {
             super.onActivityResult(requestCode, resultCode, data)
         }
@@ -1563,16 +1586,20 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
                 outcome.fold(
-                    onSuccess = { opened ->
-                        review.open(opened, liveSetup())
-                        go(Screen.REVIEW)
-                    },
+                    onSuccess = ::showSnapshot,
                     onFailure = { e ->
                         toast(getString(R.string.review_failed, e.message ?: e.javaClass.simpleName))
                     },
                 )
             }
         }
+    }
+
+    /** Unless the user has gone back to the camera while it was being read. */
+    private fun showSnapshot(opened: OpenedSnapshot) {
+        if (screen == Screen.LIVE) return
+        review.open(opened, liveSetup())
+        go(Screen.REVIEW)
     }
 
     /** The live tools and overlays as they stand, for a snapshot that brings none. */
@@ -2289,6 +2316,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         stopTimelapse()
         tone?.release()
         tone = null
+        gallery.close()
         super.onDestroy()
         camera.stop()
         unregisterReceiver(usbReceiver)

@@ -364,4 +364,19 @@
     <string name="hint_drag_spot">Drag a spot to move it.</string>
     <string name="hint_drag_area">Drag an area to move it, its corner dot to resize it.</string>
     <string name="hint_drag_line">Drag the line\'s ends to place it.</string>
+    <string name="gallery_title">Snapshots</string>
+    <string name="gallery_note">Every saved snapshot by day: open, share or delete it.</string>
+    <string name="gallery_folder">Folder</string>
+    <string name="gallery_choose">Choose folder</string>
+    <string name="gallery_pick_text">Choose the folder Pictures/Kelvinscope, once. The app then sees the snapshots in it and nothing else on the phone, without a storage permission.</string>
+    <string name="gallery_lost_text">The snapshots\' folder is out of reach: access was taken back, or the folder was moved or deleted. Choose it again.</string>
+    <string name="gallery_empty_text">No snapshots in this folder yet.</string>
+    <string name="gallery_no_counts">This snapshot has no counts file: it can be looked at but not measured.</string>
+    <string name="gallery_share">Share</string>
+    <string name="gallery_delete">Delete</string>
+    <string name="gallery_delete_title">Delete this snapshot?</string>
+    <string name="gallery_delete_text">Its card, counts, markup and photo are deleted from the phone. This cannot be undone.</string>
+    <string name="gallery_delete_failed">Not deleted: %1$s</string>
+    <string name="gallery_more_description">Share or delete</string>
+    <string name="gallery_time_note">%1$s · %2$s</string>
 </resources>

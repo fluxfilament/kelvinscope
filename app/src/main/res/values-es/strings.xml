@@ -363,4 +363,19 @@
     <string name="hint_drag_spot">Arrastra el punto para moverlo.</string>
     <string name="hint_drag_area">Arrastra el área para moverla y su punto de esquina para cambiar el tamaño.</string>
     <string name="hint_drag_line">Arrastra los extremos de la línea para colocarla.</string>
+    <string name="gallery_title">Capturas</string>
+    <string name="gallery_note">Todas las capturas guardadas por días: abrir, compartir o eliminar.</string>
+    <string name="gallery_folder">Carpeta</string>
+    <string name="gallery_choose">Elegir carpeta</string>
+    <string name="gallery_pick_text">Elige una vez la carpeta Pictures/Kelvinscope. La aplicación verá las capturas que contiene y nada más del teléfono, sin permiso de almacenamiento.</string>
+    <string name="gallery_lost_text">No se puede acceder a la carpeta de capturas: se retiró el acceso, o la carpeta se movió o se eliminó. Elígela de nuevo.</string>
+    <string name="gallery_empty_text">Todavía no hay capturas en esta carpeta.</string>
+    <string name="gallery_no_counts">Esta captura no tiene archivo de valores: se puede ver, pero no medir.</string>
+    <string name="gallery_share">Compartir</string>
+    <string name="gallery_delete">Eliminar</string>
+    <string name="gallery_delete_title">¿Eliminar esta captura?</string>
+    <string name="gallery_delete_text">La ficha, los valores, las marcas y la foto se eliminarán del teléfono. No se puede deshacer.</string>
+    <string name="gallery_delete_failed">No se eliminó: %1$s</string>
+    <string name="gallery_more_description">Compartir o eliminar</string>
+    <string name="gallery_time_note">%1$s · %2$s</string>
 </resources>

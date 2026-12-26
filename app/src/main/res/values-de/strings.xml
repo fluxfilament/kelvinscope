@@ -361,4 +361,19 @@
     <string name="hint_drag_spot">Messpunkt mit dem Finger verschieben.</string>
     <string name="hint_drag_area">Bereich ziehen zum Verschieben, Eckpunkt zum Ändern der Größe.</string>
     <string name="hint_drag_line">Enden der Linie ziehen, um sie zu setzen.</string>
+    <string name="gallery_title">Aufnahmen</string>
+    <string name="gallery_note">Alle gespeicherten Aufnahmen nach Tagen: öffnen, teilen oder löschen.</string>
+    <string name="gallery_folder">Ordner</string>
+    <string name="gallery_choose">Ordner wählen</string>
+    <string name="gallery_pick_text">Einmal den Ordner Pictures/Kelvinscope wählen. Die App sieht dann die Aufnahmen darin und sonst nichts auf dem Telefon, ohne Speicherberechtigung.</string>
+    <string name="gallery_lost_text">Der Ordner mit den Aufnahmen ist nicht erreichbar: Der Zugriff wurde entzogen, oder der Ordner wurde verschoben oder gelöscht. Bitte erneut wählen.</string>
+    <string name="gallery_empty_text">In diesem Ordner sind noch keine Aufnahmen.</string>
+    <string name="gallery_no_counts">Diese Aufnahme hat keine Messwertdatei: Sie lässt sich ansehen, aber nicht messen.</string>
+    <string name="gallery_share">Teilen</string>
+    <string name="gallery_delete">Löschen</string>
+    <string name="gallery_delete_title">Diese Aufnahme löschen?</string>
+    <string name="gallery_delete_text">Karte, Messwerte, Markierungen und Foto werden vom Telefon gelöscht. Das lässt sich nicht rückgängig machen.</string>
+    <string name="gallery_delete_failed">Nicht gelöscht: %1$s</string>
+    <string name="gallery_more_description">Teilen oder löschen</string>
+    <string name="gallery_time_note">%1$s · %2$s</string>
 </resources>

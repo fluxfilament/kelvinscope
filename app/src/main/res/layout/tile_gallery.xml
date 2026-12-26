@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One snapshot in the gallery: its card, the time and note under it, and its menu. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_opt"
+    android:clickable="true"
+    android:focusable="true"
+    android:orientation="vertical"
+    android:padding="1dp">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="140dp">
+
+        <ImageView
+            android:id="@+id/tilePicture"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/ff_well"
+            android:contentDescription="@null"
+            android:scaleType="centerCrop" />
+
+        <ImageButton
+            android:id="@+id/tileMore"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="top|end"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/gallery_more_description"
+            android:src="@drawable/ic_more" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/tileNote"
+        style="@style/Ff.RowSub"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:paddingStart="6dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="6dp"
+        android:paddingBottom="4dp"
+        android:textSize="12sp" />
+</LinearLayout>

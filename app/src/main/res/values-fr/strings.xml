@@ -363,4 +363,19 @@
     <string name="hint_drag_spot">Faites glisser le point pour le déplacer.</string>
     <string name="hint_drag_area">Faites glisser la zone pour la déplacer, son coin pour la redimensionner.</string>
     <string name="hint_drag_line">Faites glisser les extrémités de la ligne pour la placer.</string>
+    <string name="gallery_title">Captures</string>
+    <string name="gallery_note">Toutes les captures enregistrées, par jour : ouvrir, partager ou supprimer.</string>
+    <string name="gallery_folder">Dossier</string>
+    <string name="gallery_choose">Choisir le dossier</string>
+    <string name="gallery_pick_text">Choisissez une fois le dossier Pictures/Kelvinscope. L’application voit alors les captures qu’il contient et rien d’autre sur le téléphone, sans autorisation de stockage.</string>
+    <string name="gallery_lost_text">Le dossier des captures est inaccessible : l’accès a été retiré, ou le dossier a été déplacé ou supprimé. Choisissez-le à nouveau.</string>
+    <string name="gallery_empty_text">Aucune capture dans ce dossier pour l’instant.</string>
+    <string name="gallery_no_counts">Cette capture n’a pas de fichier de valeurs : on peut la regarder, mais pas la mesurer.</string>
+    <string name="gallery_share">Partager</string>
+    <string name="gallery_delete">Supprimer</string>
+    <string name="gallery_delete_title">Supprimer cette capture ?</string>
+    <string name="gallery_delete_text">La fiche, les valeurs, les repères et la photo seront supprimés du téléphone. C’est irréversible.</string>
+    <string name="gallery_delete_failed">Non supprimé : %1$s</string>
+    <string name="gallery_more_description">Partager ou supprimer</string>
+    <string name="gallery_time_note">%1$s · %2$s</string>
 </resources>
