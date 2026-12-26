@@ -29,10 +29,7 @@ import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.graphics.Bitmap
-import android.graphics.Color
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.LayerDrawable
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import android.os.Build
@@ -88,20 +85,11 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     /** Which end of the scale the sheet is editing, or null when it is closed. */
     private enum class SheetTarget { LOW, HIGH }
 
-    private class GlossPreset(
-        val nameRes: Int,
-        val examplesRes: Int,
-        val emissivity: Double,
-        val gloss: Float,
-        val isDefault: Boolean = false,
-    )
-
     private companion object {
         const val TAG = "Kelvinscope"
         const val ACTION_USB_PERMISSION = "com.fluxfilament.thermalcam.USB_PERMISSION"
         const val MAX_LOG_LINES = 400
         const val PREFS = "flir-one-viewer"
-        const val PREF_EMISSIVITY = "emissivity"
         const val PREF_FOV_RATIO = "fovRatio"
         const val PREF_PARALLAX = "parallax"
         const val PREF_PARALLAX_Y = "parallaxY"
@@ -214,9 +202,6 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         /** The alarm's vibration: off, on, off, on, in milliseconds. */
         val ALARM_BUZZ_MS = longArrayOf(0, 250, 150, 250)
 
-        /** How close to a preset counts as being on it. */
-        const val PRESET_TOLERANCE = 0.025
-
         /** The note sheet's distance below the status bar, clear of the top bar's buttons. */
         private const val NOTE_TOP_DP = 64
 
@@ -226,17 +211,6 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         val MATCH: Int = ViewGroup.LayoutParams.MATCH_PARENT
         val WRAP: Int = ViewGroup.LayoutParams.WRAP_CONTENT
     }
-
-    /**
-     * The official app's own surface presets, which are a decent guide and worth
-     * matching: someone used to that app should find the same four choices here.
-     */
-    private val glossPresets = listOf(
-        GlossPreset(R.string.preset_matte, R.string.preset_matte_examples, 0.95, 0f, isDefault = true),
-        GlossPreset(R.string.preset_semi_matte, R.string.preset_semi_matte_examples, 0.80, 0.22f),
-        GlossPreset(R.string.preset_semi_gloss, R.string.preset_semi_gloss_examples, 0.60, 0.50f),
-        GlossPreset(R.string.preset_gloss, R.string.preset_gloss_examples, 0.30, 0.85f),
-    )
 
     private val prefs by lazy { getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
 
@@ -421,12 +395,6 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     // emissivity screen
     private lateinit var screenEmissivity: View
     private lateinit var emissivityHeader: View
-    private lateinit var emissivityBig: TextView
-    private lateinit var emissivitySurface: TextView
-    private lateinit var emissivitySeek: SeekBar
-    private lateinit var emissivityMarks: FrameLayout
-    private lateinit var presetRows: LinearLayout
-    private lateinit var materialRows: LinearLayout
     private lateinit var reflectedValue: TextView
     private lateinit var reflectedSeek: SeekBar
     private lateinit var metalSwatch: View
@@ -622,6 +590,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     private var planckBeforeReview: Planck? = null
 
     private lateinit var calibration: CalibrationScreen
+    private lateinit var emissivity: EmissivityScreen
     private lateinit var calibrationSummary: TextView
 
     private val logLines = ArrayDeque<String>()
@@ -712,7 +681,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
 
         setUpLiveScreen()
         setUpNavigation()
-        setUpEmissivity()
+        emissivity = EmissivityScreen(this, prefs, { planck.emissivity }, ::applyEmissivity, ::steppable)
         setUpRange()
         setUpOverlayControls()
         buildPaletteOptions()
@@ -731,8 +700,6 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
             buildAreaOptions()
         }
         buildAreaOptions()
-        buildPresetRows()
-        buildMaterialRows()
         setUpReflected()
         metalSwatch.background = metalSwatchDrawable()
 
@@ -849,12 +816,6 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         languageSummary = findViewById(R.id.languageSummary)
         screenEmissivity = findViewById(R.id.screenEmissivity)
         emissivityHeader = findViewById(R.id.emissivityHeader)
-        emissivityBig = findViewById(R.id.emissivityBig)
-        emissivitySurface = findViewById(R.id.emissivitySurface)
-        emissivitySeek = findViewById(R.id.emissivitySeek)
-        emissivityMarks = findViewById(R.id.emissivityMarks)
-        presetRows = findViewById(R.id.presetRows)
-        materialRows = findViewById(R.id.materialRows)
         reflectedValue = findViewById(R.id.reflectedValue)
         reflectedSeek = findViewById(R.id.reflectedSeek)
         metalSwatch = findViewById(R.id.metalSwatch)
@@ -1092,7 +1053,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         if (target == Screen.LIVE) maybeHintDrag()
         when (target) {
             Screen.SETTINGS -> refreshSummaries()
-            Screen.EMISSIVITY -> refreshEmissivityScreen()
+            Screen.EMISSIVITY -> emissivity.refresh()
             Screen.FOV -> refreshFovScreen()
             Screen.LOG -> refreshStats()
             Screen.CALIBRATION -> calibration.refreshAll()
@@ -1503,32 +1464,6 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
 
     // --- emissivity ---------------------------------------------------------------
 
-    /**
-     * Wires up the emissivity slider and restores the last value used.
-     *
-     * It is remembered across launches deliberately: someone measuring the same
-     * thing repeatedly should not silently fall back to 0.95 every time they reopen
-     * the app, which would quietly change their readings between sessions.
-     */
-    private fun setUpEmissivity() {
-        emissivitySeek.min = (Planck.MIN_EMISSIVITY * 100).roundToInt()
-        val saved = prefs.getFloat(PREF_EMISSIVITY, planck.emissivity.toFloat()).toDouble()
-        applyEmissivity(saved)
-        emissivitySeek.progress = (saved * 100).roundToInt()
-        steppable(emissivitySeek, object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
-                applyEmissivity(progress / 100.0)
-            }
-
-            override fun onStartTrackingTouch(bar: SeekBar) = Unit
-
-            /** Written only when the finger lifts - not on every pixel of the drag. */
-            override fun onStopTrackingTouch(bar: SeekBar) {
-                prefs.edit().putFloat(PREF_EMISSIVITY, planck.emissivity.toFloat()).apply()
-            }
-        })
-    }
-
     private fun applyEmissivity(value: Double) {
         val clamped = value.coerceIn(Planck.MIN_EMISSIVITY, Planck.MAX_EMISSIVITY)
         planck = planck.copy(emissivity = clamped)
@@ -1537,7 +1472,8 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         // window while the numbers beside it moved.
         applyRange()
         refreshLegend()
-        refreshEmissivityScreen()
+        // Not set yet while the screen is being built: it refreshes itself then.
+        if (::emissivity.isInitialized) emissivity.refresh()
         refreshSummaries()
     }
 
@@ -1718,118 +1654,6 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         refreshSummaries()
     }
 
-    private fun refreshEmissivityScreen() {
-        val eps = planck.emissivity
-        emissivityBig.text = getString(R.string.emissivity_big, dec(eps, 2))
-        if (::materialRows.isInitialized) buildMaterialRows()
-        val nearest = nearestPreset(eps)
-        emissivitySurface.text = if (nearest != null) {
-            getString(R.string.emissivity_surface, getString(nearest.nameRes))
-        } else {
-            getString(R.string.emissivity_own)
-        }
-        buildPresetRows()
-        placeEmissivityMarks()
-    }
-
-    private fun nearestPreset(eps: Double): GlossPreset? = glossPresets
-        .filter { abs(it.emissivity - eps) <= PRESET_TOLERANCE }
-        .minByOrNull { abs(it.emissivity - eps) }
-
-    private fun buildPresetRows() {
-        presetRows.removeAllViews()
-        for (preset in glossPresets) {
-            presetRows.addView(presetRow(preset))
-            presetRows.addView(separator())
-        }
-    }
-
-    private fun presetRow(preset: GlossPreset): View {
-        val selected = abs(preset.emissivity - planck.emissivity) < 0.005
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(72)
-            setPadding(0, dp(10), 0, dp(10))
-            isClickable = true
-            background = rippleBackground()
-            setOnClickListener { pickEmissivity(preset.emissivity) }
-        }
-        row.addView(radio(selected), LinearLayout.LayoutParams(dp(20), dp(20)))
-        row.addView(
-            View(this).apply { background = glossSwatch(preset.gloss) },
-            LinearLayout.LayoutParams(dp(32), dp(32)).apply { marginStart = dp(12) },
-        )
-        val column = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(
-                TextView(context, null, 0, R.style.Ff_RowTitle)
-                    .apply { setText(preset.nameRes) },
-                LinearLayout.LayoutParams(MATCH, WRAP),
-            )
-            addView(
-                TextView(context, null, 0, R.style.Ff_RowSub)
-                    .apply { setText(preset.examplesRes) },
-                LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(3) },
-            )
-            if (preset.isDefault) {
-                addView(
-                    TextView(context, null, 0, R.style.Ff_Stamp).apply {
-                        setText(R.string.stamp_default)
-                        setBackgroundResource(R.drawable.bg_stamp_done)
-                        setTextColor(getColor(R.color.ff_accent))
-                    },
-                    LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(6) },
-                )
-            }
-        }
-        row.addView(
-            column,
-            LinearLayout.LayoutParams(0, WRAP, 1f).apply { marginStart = dp(12) },
-        )
-        row.addView(
-            TextView(this, null, 0, R.style.Ff_Mono).apply {
-                text = dec(preset.emissivity, 2)
-                textSize = 14f
-                setTypeface(Fonts.mono(this@MainActivity), Typeface.BOLD)
-                if (selected) setTextColor(getColor(R.color.ff_accent))
-            },
-            LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = dp(12) },
-        )
-        return row
-    }
-
-    private fun buildMaterialRows() {
-        materialRows.removeAllViews()
-        for (material in Materials.ALL) {
-            val selected = abs(material.emissivity - planck.emissivity) < 0.005
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                minimumHeight = dp(44)
-                background = rippleBackground()
-                isClickable = true
-                setOnClickListener { pickEmissivity(material.emissivity) }
-            }
-            row.addView(radio(selected), LinearLayout.LayoutParams(dp(20), dp(20)))
-            row.addView(
-                TextView(this, null, 0, R.style.Ff_RowTitle).apply {
-                    setText(material.nameRes)
-                    textSize = 14.5f
-                },
-                LinearLayout.LayoutParams(0, WRAP, 1f).apply { marginStart = dp(12) },
-            )
-            row.addView(
-                TextView(this, null, 0, R.style.Ff_Mono).apply {
-                    text = dec(material.emissivity, 2)
-                    textSize = 14f
-                    if (selected) setTextColor(getColor(R.color.ff_accent))
-                },
-            )
-            materialRows.addView(row)
-        }
-    }
-
     /**
      * The reflected temperature: what the surface sees and mirrors back. Indoors that
      * is the room, which the 22 °C default stands for; outdoors facing the sky it can
@@ -1854,50 +1678,6 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
 
     private fun updateReflectedLabel() {
         reflectedValue.text = getString(R.string.reflected_value, wholeDegrees(reflectedC()))
-    }
-
-    private fun pickEmissivity(value: Double) {
-        emissivitySeek.progress = (value * 100).roundToInt()
-        prefs.edit().putFloat(PREF_EMISSIVITY, value.toFloat()).apply()
-    }
-
-    /**
-     * Puts each preset's label where its value actually falls on the slider.
-     *
-     * Evenly spaced labels would be a lie about a scale whose presets are not evenly
-     * spaced - 0.95, 0.80, 0.60, 0.30 bunch up at the top.
-     */
-    private fun placeEmissivityMarks() {
-        emissivityMarks.post {
-            emissivityMarks.removeAllViews()
-            val width = emissivityMarks.width
-            if (width == 0) return@post
-            // The thumb's edges travel between the slider's end paddings, so its
-            // centre stops half a thumb further in at each end (less any thumb
-            // offset). The marks use the same span: with the paddings alone they sat
-            // up to half a thumb off the thumb near the ends.
-            val reach = emissivitySeek.thumb.intrinsicWidth / 2 - emissivitySeek.thumbOffset
-            val start = emissivitySeek.paddingStart + reach
-            val span = width - start - emissivitySeek.paddingEnd - reach
-            val low = Planck.MIN_EMISSIVITY
-            val range = Planck.MAX_EMISSIVITY - low
-            for (preset in glossPresets) {
-                val label = TextView(this, null, 0, R.style.Ff_Mono).apply {
-                    text = dec(preset.emissivity, 2)
-                    textSize = 12f
-                    setTextColor(getColor(R.color.ff_muted))
-                }
-                label.measure(0, 0)
-                val centre = start + ((preset.emissivity - low) / range * span).roundToInt()
-                emissivityMarks.addView(
-                    label,
-                    FrameLayout.LayoutParams(WRAP, WRAP).apply {
-                        marginStart = (centre - label.measuredWidth / 2)
-                            .coerceIn(0, width - label.measuredWidth)
-                    },
-                )
-            }
-        }
     }
 
     // --- settings -----------------------------------------------------------------
@@ -2167,7 +1947,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     private fun refreshSummaries() {
         languageSummary.text = languageName(AppLanguage.current(this, prefs))
         val eps = planck.emissivity
-        val nearest = nearestPreset(eps)
+        val nearest = EmissivityScreen.nearestPreset(eps)
         emissivitySummary.text = getString(
             R.string.emissivity_summary,
             dec(eps, 2),
@@ -3583,17 +3363,6 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     private fun percent(fraction: Double): String =
         (if (fraction < 0) "−" else "+") + String.format(locale, "%.1f", abs(fraction) * 100)
 
-    /** The round choice mark of the lists, filled when [selected]. */
-    private fun radio(selected: Boolean): View = FrameLayout(this).apply {
-        setBackgroundResource(if (selected) R.drawable.bg_radio_on else R.drawable.bg_radio)
-        addView(
-            View(context).apply {
-                if (selected) setBackgroundResource(R.drawable.bg_radio_dot)
-            },
-            FrameLayout.LayoutParams(dp(8), dp(8), Gravity.CENTER),
-        )
-    }
-
     private fun languageName(tag: String?): String =
         if (tag == null) getString(R.string.language_system) else AppLanguage.nativeName(tag)
 
@@ -3630,42 +3399,12 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         if (AppLanguage.pick(this, prefs, tag)) recreate()
     }
 
-    private fun separator(): View = View(this).apply {
-        setBackgroundColor(getColor(R.color.ff_border))
-        layoutParams = LinearLayout.LayoutParams(MATCH, dp(1))
-    }
-
-    /** The theme's own touch feedback, for views built in code. */
-    private fun rippleBackground(): android.graphics.drawable.Drawable? {
-        val value = android.util.TypedValue()
-        if (!theme.resolveAttribute(android.R.attr.selectableItemBackground, value, true)) return null
-        return getDrawable(value.resourceId)
-    }
-
     private fun paletteStrip(palette: Palette): GradientDrawable {
         val colours = IntArray(16) { palette.lut[it * 255 / 15] }
         return GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, colours).apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = dp(1).toFloat()
         }
-    }
-
-    /** A dull surface with a highlight on it, the highlight growing with the gloss. */
-    private fun glossSwatch(gloss: Float): LayerDrawable {
-        val base = GradientDrawable(
-            GradientDrawable.Orientation.TL_BR,
-            intArrayOf(0xFF6A5D4F.toInt(), 0xFF3A3129.toInt()),
-        )
-        val highlight = GradientDrawable().apply {
-            gradientType = GradientDrawable.RADIAL_GRADIENT
-            setGradientCenter(0.32f, 0.28f)
-            gradientRadius = dp(16).toFloat()
-            colors = intArrayOf(
-                Color.argb((gloss * 255).roundToInt(), 255, 255, 255),
-                Color.TRANSPARENT,
-            )
-        }
-        return LayerDrawable(arrayOf(base, highlight))
     }
 
     private fun metalSwatchDrawable(): GradientDrawable = GradientDrawable(
