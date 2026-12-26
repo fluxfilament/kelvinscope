@@ -70,7 +70,7 @@ import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /**
- * The whole interface: a live view and the five screens behind it.
+ * The whole interface: a live view and the screens behind it.
  *
  * Screens are views in one window rather than separate activities. The reason is the
  * camera: this activity owns the USB connection and the one-shot sledInformation
@@ -84,7 +84,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     @Volatile
     private var screen = Screen.LIVE
 
-    private enum class Screen { LIVE, SETTINGS, EMISSIVITY, FOV, CALIBRATION, LOG, LANGUAGE }
+    private enum class Screen { LIVE, SETTINGS, EMISSIVITY, FOV, CALIBRATION, LOG, LANGUAGE, REVIEW }
 
     /** Which end of the scale the sheet is editing, or null when it is closed. */
     private enum class SheetTarget { LOW, HIGH }
@@ -113,8 +113,6 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         const val PREF_LINE = "lineProfile"
         const val PREF_REFLECTED = "reflectedC"
 
-        /** The reflected-temperature slider starts here, one step per degree. */
-        const val REFLECTED_FROM_C = -40
         const val PREF_ISOTHERM = "isothermC"
         const val PREF_ISOTHERM_MODE = "isothermMode"
         const val PREF_ISOTHERM_2 = "isothermC2"
@@ -152,7 +150,6 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         const val REQUEST_COUNTS = 42
         const val REQUEST_CSV = 43
         const val REQUEST_PLACE = 44
-        const val REVIEW_REFRESH_MS = 120L
 
         /** Which "you can drag it" hints have been shown, once each. */
         const val PREF_HINT_SPOT = "hintDragSpot"
@@ -169,23 +166,8 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         const val THEME_LIGHT = "light"
         const val THEME_SYSTEM = "system"
 
-        /** The isotherm slider: 0 is off, then one step per degree from here. */
-        const val ISOTHERM_FROM_C = -20
-
         /** Alignment slider covers +/- this fraction of the visible frame's width. */
         const val ALIGN_RANGE = 0.10f
-
-        /**
-         * Ends of the fixed-contrast scale, in whole degrees. Roughly the span this
-         * camera is specified for, widened a little at the top: readings above it are
-         * increasingly meaningless, but a window that cannot reach a soldering iron is
-         * more annoying than one that can be set somewhere useless.
-         */
-        const val RANGE_MIN_C = -20
-        const val RANGE_MAX_C = 150
-
-        /** The window never closes completely; below a degree everything saturates. */
-        const val MIN_SPAN_C = 1
 
         /** Where the window sits before it has ever been set: indoor scenes. */
         const val DEFAULT_RANGE_LOW_C = 15
@@ -382,6 +364,11 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     private lateinit var fovSummary: TextView
     private lateinit var logSummary: TextView
 
+    // a saved snapshot
+    private lateinit var screenReview: View
+    private lateinit var reviewHeader: View
+    private lateinit var review: ReviewScreen
+
     // language screen
     private lateinit var screenLanguage: View
     private lateinit var languageRows: LinearLayout
@@ -443,6 +430,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
             Screen.CALIBRATION to screenCalibration,
             Screen.LOG to screenLog,
             Screen.LANGUAGE to screenLanguage,
+            Screen.REVIEW to screenReview,
         )
     }
 
@@ -602,18 +590,6 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     @Volatile
     private var planck = Planck.DEVELOPMENT_UNIT
 
-    /**
-     * A saved snapshot being looked at again instead of the camera, or null for the
-     * live view. Everything that works on a live frame - spots, areas, markers,
-     * palettes, emissivity, the shutter - works on this one, which is the whole
-     * point of keeping the counts: the picture can be measured afresh later.
-     */
-    @Volatile
-    private var review: ThermalFrame? = null
-
-    /** The live conversion, put back when the review ends. */
-    private var planckBeforeReview: Planck? = null
-
     private lateinit var calibration: CalibrationScreen
     private lateinit var emissivity: EmissivityScreen
     private lateinit var calibrationSummary: TextView
@@ -707,6 +683,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         setUpLiveScreen()
         setUpNavigation()
         emissivity = EmissivityScreen(this, prefs, { planck.emissivity }, ::applyEmissivity, ::steppable)
+        review = ReviewScreen(this, { tempUnit }, ::steppable)
         setUpRange()
         setUpOverlayControls()
         buildPaletteOptions()
@@ -837,6 +814,8 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         logSummary = findViewById(R.id.logSummary)
 
         screenLanguage = findViewById(R.id.screenLanguage)
+        screenReview = findViewById(R.id.screenReview)
+        reviewHeader = findViewById(R.id.reviewHeader)
         languageRows = findViewById(R.id.languageRows)
         languageSummary = findViewById(R.id.languageSummary)
         screenEmissivity = findViewById(R.id.screenEmissivity)
@@ -920,7 +899,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
                 bottom = physicalTop
             }
             for (header in listOf(
-                topBar, settingsHeader, emissivityHeader, fovHeader, calibrationHeader, logHeader,
+                topBar, settingsHeader, emissivityHeader, fovHeader, calibrationHeader, logHeader, reviewHeader,
             )) {
                 header.setPadding(header.paddingLeft, top, header.paddingRight, header.paddingBottom)
             }
@@ -929,7 +908,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
             )
             // The scrolling screens end above the gesture strip rather than under it.
             for (view in listOf(
-                screenSettings, screenEmissivity, screenFov, screenCalibration, screenLog,
+                screenSettings, screenEmissivity, screenFov, screenCalibration, screenLog, screenReview,
             )) {
                 view.setPadding(view.paddingLeft, view.paddingTop, view.paddingRight, bottom)
             }
@@ -966,6 +945,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         findViewById<View>(R.id.calibrationBack).setOnClickListener { handleBack() }
         findViewById<View>(R.id.logBack).setOnClickListener { handleBack() }
         findViewById<View>(R.id.languageBack).setOnClickListener { handleBack() }
+        findViewById<View>(R.id.reviewBack).setOnClickListener { handleBack() }
         findViewById<View>(R.id.rowLanguage).setOnClickListener { go(Screen.LANGUAGE) }
         findViewById<View>(R.id.rowEmissivity).setOnClickListener { go(Screen.EMISSIVITY) }
         showExtremes = prefs.getBoolean(PREF_EXTREMES, false)
@@ -1097,11 +1077,8 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
             closeSheet()
             return true
         }
-        if (screen == Screen.LIVE && review != null) {
-            endReview()
-            return true
-        }
         val previous = backStack.removeLastOrNull() ?: return false
+        if (screen == Screen.REVIEW) review.close()
         show(previous)
         return true
     }
@@ -1153,13 +1130,8 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         val stamp: Int
         val colour: Int
         when {
-            alarm.active && review == null -> {
+            alarm.active -> {
                 state = R.string.state_alarm
-                stamp = R.drawable.bg_stamp_done
-                colour = R.color.ff_accent
-            }
-            review != null -> {
-                state = R.string.state_review
                 stamp = R.drawable.bg_stamp_done
                 colour = R.color.ff_accent
             }
@@ -1193,7 +1165,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         refreshEmptyHint()
         // Nothing to save and no window to pin without a live picture: before the
         // first frame, and once the camera is unplugged or stops.
-        val hasFrame = review != null || (sawFrame && camera.isRunning())
+        val hasFrame = sawFrame && camera.isRunning()
         setEnabled(findViewById(R.id.shutterButton), hasFrame)
         setEnabled(lockButton, hasFrame)
         stateStamp.setBackgroundResource(stamp)
@@ -1292,7 +1264,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
      * used to say so in a sentence nobody reads on the way to the camera.
      */
     private fun maybeHintDrag() {
-        if (screen != Screen.LIVE || !sawFrame || review != null) return
+        if (screen != Screen.LIVE || !sawFrame) return
         if (emptyHint.visibility == View.VISIBLE) return
         val (key, text) = when {
             spotMeter.count > 0 && !prefs.getBoolean(PREF_HINT_SPOT, false) -> PREF_HINT_SPOT to R.string.hint_drag_spot
@@ -1587,17 +1559,14 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
 
     private fun openCounts(uri: android.net.Uri) {
         thread(name = "flir-open") {
-            val outcome = runCatching {
-                val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                    ?: throw java.io.IOException("empty")
-                val decoded = RawCounts.decode(bytes)
-                val saved = RawCounts.planckOf(decoded.meta)
-                    ?: throw IllegalArgumentException("no conversion in the file")
-                decoded to saved
-            }
+            val outcome = runCatching { SnapshotFiles.open(this, uri) }
             runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
                 outcome.fold(
-                    onSuccess = { (decoded, saved) -> startReview(decoded, saved) },
+                    onSuccess = { opened ->
+                        review.open(opened, liveSetup())
+                        go(Screen.REVIEW)
+                    },
                     onFailure = { e ->
                         toast(getString(R.string.review_failed, e.message ?: e.javaClass.simpleName))
                     },
@@ -1606,6 +1575,21 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         }
     }
 
+    /** The live tools and overlays as they stand, for a snapshot that brings none. */
+    private fun liveSetup() = LiveSetup(
+        markup = markupNow(),
+        emissivity = planck.emissivity,
+        moistureLimitC = moistureLimitC(),
+        insulationLimitC = insulationLimitC(),
+        overlayNotes = dampNotes(),
+        delta = showDelta,
+        rotation = viewRotation,
+        mirrored = mirrored,
+        fovRatio = compositor.fovRatio,
+        parallax = compositor.parallax,
+        parallaxY = compositor.parallaxY,
+    )
+
     /** A saved snapshot as a table of degrees, next to the temperature logs. */
     private fun exportCsv(uri: android.net.Uri) {
         thread(name = "flir-csv") {
@@ -1613,9 +1597,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
                 val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
                     ?: throw java.io.IOException("empty")
                 val csv = RawCounts.toCsv(RawCounts.decode(bytes))
-                val picked = contentResolver.query(
-                    uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null,
-                )?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+                val picked = SnapshotFiles.displayName(this, uri)
                 val name = (picked?.substringBeforeLast('.') ?: "snapshot") + ".csv"
                 val saved = SnapshotSaver.saveBytes(this, csv.toByteArray(Charsets.UTF_8), name, "text/csv")
                 getString(R.string.csv_saved, saved.displayPath)
@@ -1628,47 +1610,6 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
                 onLog(message)
             }
         }
-    }
-
-    private fun startReview(decoded: RawCounts.Decoded, saved: Planck) {
-        val frame = ThermalFrame(
-            width = decoded.width,
-            height = decoded.height,
-            raw = decoded.raw,
-            min = decoded.raw.min(),
-            max = decoded.raw.max(),
-            status = FrameStatus("{}"),
-            jpeg = null,
-        )
-        if (planckBeforeReview == null) planckBeforeReview = planck
-        // The file's camera and correction, with the emissivity as currently set:
-        // re-reading with another emissivity is what the review is for, and the
-        // slider stays the one control for it. The saved value is shown once.
-        planck = saved.copy(emissivity = planck.emissivity)
-        renderer.resetBounds()
-        review = frame
-        toast(getString(R.string.review_started, dec(saved.emissivity, 2)))
-        backStack.clear()
-        show(Screen.LIVE)
-        refreshTopBar()
-        refreshLegend()
-        // A saved frame never arrives again by itself, so it is re-fed on a timer:
-        // dragging a spot or moving the emissivity has to redraw the readings.
-        thread(name = "flir-review") {
-            while (review === frame) {
-                onFrame(frame)
-                Thread.sleep(REVIEW_REFRESH_MS)
-            }
-        }
-    }
-
-    private fun endReview() {
-        review = null
-        planckBeforeReview?.let { planck = it.copy(emissivity = planck.emissivity) }
-        planckBeforeReview = null
-        renderer.resetBounds()
-        refreshTopBar()
-        refreshLegend()
     }
 
     /** A correction moves what every count means in degrees, just as emissivity does. */
@@ -1857,21 +1798,8 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     }
 
     /** Each area's readings, worked out on the camera thread with the frame in hand. */
-    private fun areaLabels(frame: ThermalFrame): List<AreaLabel> {
-        val calibration = planck
-        return measureAreas.positions().mapIndexed { index, area ->
-            val st = MeasureAreas.stats(frame, area)
-            AreaLabel(
-                area, index + 1,
-                getString(
-                    R.string.area_readings,
-                    reading(calibration.rawToCelsius(st.maxRaw)),
-                    reading(calibration.rawToCelsius(st.meanRaw.roundToInt())),
-                    reading(calibration.rawToCelsius(st.minRaw)),
-                ),
-            )
-        }
-    }
+    private fun areaLabels(frame: ThermalFrame): List<AreaLabel> =
+        readings().areas(frame, measureAreas.positions())
 
     private fun buildThemeOptions() {
         themeOptions.removeAllViews()
@@ -2350,7 +2278,9 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
 
     /** The spot labels have to cancel the phone's turn less whatever the window already did. */
     private fun updateLabelRotation() {
-        thermalView.labelRotation = (deviceRotation - windowTurn + 360) % 360
+        val turn = (deviceRotation - windowTurn + 360) % 360
+        thermalView.labelRotation = turn
+        if (::review.isInitialized) review.turnLabels(turn)
     }
 
     override fun onDestroy() {
@@ -2380,11 +2310,6 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
      * left from before is veiled, and the range readouts faded, while it shows.
      */
     private fun refreshEmptyHint() {
-        if (review != null) {
-            emptyHint.visibility = View.GONE
-            showStale(false)
-            return
-        }
         val diagnosis = emptyDiagnosis()
         showStale(diagnosis != EmptyDiagnosis.NONE)
         val text = when (diagnosis) {
@@ -2448,8 +2373,6 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     }
 
     override fun onFrame(frame: ThermalFrame) {
-        val reviewing = review
-        if (reviewing != null && frame !== reviewing) return
         if (!sawFrame) {
             sawFrame = true
             runOnUiThread {
@@ -2476,16 +2399,13 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
             runOnUiThread { refreshTopBar() }
         }
         val labels = spotLabels(frame)
-        // The log is a record of the camera over time; a re-read snapshot is not.
-        if (reviewing == null) {
-            feedSpotLog(frame)
-            feedAlarm(frame)
-            feedTimelapse(frame)
-        }
+        feedSpotLog(frame)
+        feedAlarm(frame)
+        feedTimelapse(frame)
         val marks = if (showExtremes && showing == Screen.LIVE) extremeLabels(frame) else emptyList()
         val areaMarks = if (showing == Screen.LIVE) areaLabels(frame) else emptyList()
         val lineMark = if (showing == Screen.LIVE) lineLabel(frame) else null
-        val trendMark = if (showing == Screen.LIVE && spotLog != null && reviewing == null) trendSnapshot else null
+        val trendMark = if (showing == Screen.LIVE && spotLog != null) trendSnapshot else null
         val zone = if (showing == Screen.CALIBRATION) calibration.zoneCelsius(frame) else Double.NaN
         if (repaintPending.compareAndSet(false, true)) {
             runOnUiThread {
@@ -2561,29 +2481,18 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     }
 
     /** The overlays as a card names them. */
-    private fun overlayNotes(): List<String> {
+    private fun overlayNotes(): List<String> =
+        listOfNotNull(currentIsotherm()?.let { readings().isothermNote(it, renderer.fusion) }) + dampNotes()
+
+    /** The surface temperature the damp check paints up to, or null while it is off. */
+    private fun moistureLimitC(): Double? =
+        if (moistureLimit == 0) null
+        else Humidity.surfaceLimit(moistureAirC.toDouble(), moistureRh.toDouble(), moistureLimit.toDouble())
+
+    /** The damp and insulation overlays as a card names them. */
+    private fun dampNotes(): List<String> {
         val notes = mutableListOf<String>()
-        isothermC?.let { c ->
-            val (lo, hi) = Isotherm(isothermMode, c, isothermC2).celsiusBand()
-            val band = when (isothermMode) {
-                IsothermMode.ABOVE -> getString(R.string.card_iso_above, wholeDegrees(lo))
-                IsothermMode.BELOW -> getString(R.string.card_iso_below, wholeDegrees(hi))
-                IsothermMode.BETWEEN -> getString(R.string.card_iso_between, wholeDegrees(lo), wholeDegrees(hi))
-            }
-            // The same band, said without the green when it is shown as heat on the photo.
-            notes += if (renderer.fusion) {
-                val range = when (isothermMode) {
-                    IsothermMode.ABOVE -> "> ${wholeDegrees(lo)}"
-                    IsothermMode.BELOW -> "< ${wholeDegrees(hi)}"
-                    IsothermMode.BETWEEN -> "${tempUnit.whole(lo!!)}…${wholeDegrees(hi)}"
-                }
-                getString(R.string.card_fusion, range)
-            } else {
-                band
-            }
-        }
-        if (moistureLimit != 0) {
-            val limitC = Humidity.surfaceLimit(moistureAirC.toDouble(), moistureRh.toDouble(), moistureLimit.toDouble())
+        moistureLimitC()?.let { limitC ->
             notes += getString(
                 R.string.card_moisture, moistureLimit, degrees(limitC), wholeDegrees(moistureAirC), moistureRh,
             )
@@ -3105,36 +3014,18 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         findViewById<Switch>(R.id.extremesSwitch).isChecked = showExtremes
     }
 
-    private fun extremeLabels(frame: ThermalFrame): List<ExtremeLabel> {
-        val e = Extremes.of(frame)
-        val calibration = planck
-        return listOf(
-            ExtremeLabel(e.cold.u, e.cold.v, hot = false, reading(calibration.rawToCelsius(e.coldRaw))),
-            ExtremeLabel(e.hot.u, e.hot.v, hot = true, reading(calibration.rawToCelsius(e.hotRaw))),
-        )
-    }
+    private fun extremeLabels(frame: ThermalFrame): List<ExtremeLabel> = readings().extremes(frame)
 
     /**
      * Reads each spot off the frame. Done on the camera thread with the frame in
      * hand, so the numbers on screen belong to the picture under them rather than to
      * whatever frame happened to be current when the UI got round to drawing.
      */
-    private fun spotLabels(frame: ThermalFrame): List<SpotLabel> {
-        val calibration = planck
-        val spots = spotMeter.positions()
-        val celsius = spots.map { calibration.rawToCelsius(frame.rawAt(it.u, it.v)) }
-        return spots.mapIndexed { index, spot ->
-            val reading = reading(celsius[index])
-            // Spot 1 is the reference: "how much hotter is this contact than that one".
-            val text = if (showDelta && index > 0) {
-                val d = celsius[index] - celsius[0]
-                reading + " Δ" + (if (d < 0) "−" else "+") + dec(tempUnit.difference(abs(d)))
-            } else {
-                reading
-            }
-            SpotLabel(spot.u, spot.v, index + 1, text)
-        }
-    }
+    private fun spotLabels(frame: ThermalFrame): List<SpotLabel> =
+        readings().spots(frame, spotMeter.positions(), showDelta)
+
+    /** What the tools read with the conversion and unit as they are now. */
+    private fun readings() = Readings(this, planck, tempUnit, locale)
 
     private fun refreshLineSummary() {
         lineSummary.text = getString(if (showLine) R.string.line_on else R.string.line_off)
@@ -3142,28 +3033,8 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     }
 
     /** The line's readings and profile, worked out with the frame in hand. */
-    private fun lineLabel(frame: ThermalFrame): LineLabel? {
-        if (!showLine) return null
-        val calibration = planck
-        val a = lineProfile.start
-        val b = lineProfile.end
-        val r = LineProfile.sample(frame.raw, frame.width, frame.height, a, b)
-        val profile = FloatArray(r.samples.size) { calibration.rawToCelsius(r.samples[it]).toFloat() }
-        val maxC = calibration.rawToCelsius(r.maxRaw)
-        val minC = calibration.rawToCelsius(r.minRaw)
-        return LineLabel(
-            a, b,
-            // Three lines like an area's: in one, the block was too wide to sit
-            // beside an upright line in a portrait picture.
-            getString(
-                R.string.area_readings,
-                reading(maxC), reading(calibration.rawToCelsius(r.meanRaw.roundToInt())), reading(minC),
-            ),
-            profile,
-            "${dec(tempUnit.of(maxC))}°",
-            "${dec(tempUnit.of(minC))}°",
-        )
-    }
+    private fun lineLabel(frame: ThermalFrame): LineLabel? =
+        if (showLine) readings().line(frame, lineProfile.start, lineProfile.end) else null
 
     private fun refreshDeltaSummary() {
         deltaSummary.text = getString(if (showDelta) R.string.delta_on else R.string.delta_off)
@@ -3189,7 +3060,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
      * camera still.
      */
     private fun saveSnapshot() {
-        val frame = review ?: camera.lastFrame
+        val frame = camera.lastFrame
         if (frame == null) {
             toast(getString(R.string.nothing_to_save))
             return

@@ -19,7 +19,14 @@ versions follow [Semantic Versioning](https://semver.org/).
   writes `<name>.json` with what was on screen (spots, areas, line, Max/Min
   markers, isotherm, palette, scale window, unit, note and place; all
   temperatures in °C) and `<name>-visible.jpg`, the camera's visible-light
-  JPEG byte for byte. Opening a snapshot does not read the markup yet.
+  JPEG byte for byte.
+- A screen of its own for a saved snapshot. "Open a snapshot" now shows the
+  picture the way it was taken: its spots, areas, line, Max/Min markers,
+  isotherm, palette, scale, emissivity and reflected temperature, all of them
+  adjustable. The live tools and settings stay as they are, and the camera
+  goes on underneath. "Card" saves a further card named after the snapshot;
+  the `.pgm` and the markup are never rewritten. A snapshot without markup
+  opens with the live tools and emissivity, as before.
 - The isotherm's thresholds on the colour scale, live and on the saved card:
   a green line through the strip where the threshold falls (two for
   "between"), with its value under it in °C or °F. A threshold outside the

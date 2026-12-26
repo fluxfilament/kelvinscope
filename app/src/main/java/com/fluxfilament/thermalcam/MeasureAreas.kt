@@ -43,6 +43,11 @@ class MeasureAreas {
 
     fun positions(): List<Area> = areas
 
+    /** Puts the areas where a saved snapshot had them. */
+    fun restore(saved: List<Area>) {
+        areas = saved.take(MAX)
+    }
+
     fun setCount(n: Int) {
         val wanted = n.coerceIn(0, MAX)
         val list = areas.toMutableList()

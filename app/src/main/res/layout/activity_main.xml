@@ -22,6 +22,7 @@
     <include layout="@layout/screen_calibration" />
     <include layout="@layout/screen_log" />
     <include layout="@layout/screen_language" />
+    <include layout="@layout/screen_review" />
 
     <!--
         The sheet sits above the legend and the bottom bar rather than over them: the

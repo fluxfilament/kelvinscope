@@ -45,6 +45,12 @@ class LineProfile {
         if (which == 0) start = p else end = p
     }
 
+    /** Puts the line where a saved snapshot had it. */
+    fun restore(from: Spot, to: Spot) {
+        start = from
+        end = to
+    }
+
     class Result(
         /** Counts along the line, from [start] to [end]. */
         val samples: IntArray,

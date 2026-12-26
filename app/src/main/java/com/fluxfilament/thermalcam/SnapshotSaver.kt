@@ -46,7 +46,7 @@ object SnapshotSaver {
     private const val ALBUM = "Kelvinscope"
 
     /** Where the untouched sensor picture goes, beside the album rather than in it. */
-    private const val RAW = "raw"
+    internal const val RAW = "raw"
 
     class Result(val displayPath: String)
 
@@ -169,6 +169,16 @@ object SnapshotSaver {
 
     /** The name of the visible photo of the snapshot [pngName]. */
     fun visibleName(pngName: String): String = pngName.removeSuffix(".png") + "-visible.jpg"
+
+    /**
+     * The name of a further card made from the snapshot [base] at [now]. It starts with
+     * the snapshot's own name, so it sorts beside it and is known to belong to it.
+     */
+    fun extraCardName(base: String, now: Date): String =
+        base + EXTRA_CARD + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(now) + ".png"
+
+    /** Between a snapshot's name and the time a further card of it was made. */
+    internal const val EXTRA_CARD = "-card-"
 
     /** The name of the markup of the snapshot [pngName]. */
     fun markupName(pngName: String): String = pngName.removeSuffix(".png") + "." + SnapshotMarkup.EXTENSION

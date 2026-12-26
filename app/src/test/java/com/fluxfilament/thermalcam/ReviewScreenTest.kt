@@ -1,0 +1,383 @@
+/*
+ * Copyright (C) 2026 Damirusnik
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.fluxfilament.thermalcam
+
+import android.app.Activity
+import android.content.ContentProvider
+import android.content.ContentUris
+import android.content.ContentValues
+import android.content.Context
+import android.content.Intent
+import android.database.Cursor
+import android.database.MatrixCursor
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.net.Uri
+import android.os.Looper
+import android.os.ParcelFileDescriptor
+import android.provider.MediaStore
+import android.provider.OpenableColumns
+import android.view.View
+import android.view.ViewGroup
+import android.widget.SeekBar
+import android.widget.Switch
+import android.widget.TextView
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowToast
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileOutputStream
+
+/**
+ * A saved snapshot opened on its own screen: as it was taken when it has markup, with
+ * the live tools when it has none, and the live screen untouched either way.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "en-w400dp-h860dp-port-xhdpi")
+class ReviewScreenTest {
+
+    /** MediaStore and the system picker in one: files by id, found by name, and inserts kept. */
+    class Media : ContentProvider() {
+        class Entry(val name: String, val file: File, val path: String?)
+
+        val entries = linkedMapOf<Long, Entry>()
+
+        fun put(name: String, bytes: ByteArray): Uri {
+            val id = entries.size + 1L
+            entries[id] = Entry(name, File.createTempFile("media", null).apply { writeBytes(bytes); deleteOnExit() }, null)
+            return ContentUris.withAppendedId(MediaStore.Files.getContentUri("external"), id)
+        }
+
+        override fun onCreate() = true
+
+        override fun query(uri: Uri, p: Array<String>?, sel: String?, args: Array<String>?, sort: String?): Cursor {
+            val columns = p ?: arrayOf(MediaStore.MediaColumns._ID)
+            val found = if (args != null) {
+                entries.filterValues { it.name == args[0] }
+            } else {
+                entries.filterKeys { it == ContentUris.parseId(uri) }
+            }
+            return MatrixCursor(columns).apply {
+                for ((id, e) in found) {
+                    addRow(columns.map { if (it == OpenableColumns.DISPLAY_NAME) e.name else id })
+                }
+            }
+        }
+
+        override fun insert(uri: Uri, values: ContentValues?): Uri {
+            val id = entries.size + 1L
+            entries[id] = Entry(
+                values!!.getAsString(MediaStore.MediaColumns.DISPLAY_NAME),
+                File.createTempFile("media", null).apply { deleteOnExit() },
+                values.getAsString(MediaStore.MediaColumns.RELATIVE_PATH),
+            )
+            return ContentUris.withAppendedId(uri, id)
+        }
+
+        override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor =
+            ParcelFileDescriptor.open(entries.getValue(ContentUris.parseId(uri)).file, ParcelFileDescriptor.parseMode(mode))
+
+        override fun update(uri: Uri, v: ContentValues?, s: String?, a: Array<String>?) = 1
+        override fun delete(uri: Uri, s: String?, a: Array<String>?) = 0
+        override fun getType(uri: Uri): String? = null
+    }
+
+    private lateinit var media: Media
+
+    private val prefs get() =
+        RuntimeEnvironment.getApplication().getSharedPreferences("flir-one-viewer", Context.MODE_PRIVATE)
+
+    private val planck = Planck.DEVELOPMENT_UNIT.copy(emissivity = 0.80, reflectedTemperature = 10 + 273.15)
+
+    private val markup = SnapshotMarkup(
+        spots = listOf(Spot(0.25f, 0.25f), Spot(0.7f, 0.5f)),
+        areas = listOf(Area(0.1f, 0.1f, 0.4f, 0.4f)),
+        line = Spot(0.1f, 0.9f) to Spot(0.9f, 0.9f),
+        extremes = true,
+        isotherm = IsothermMarkup(on = true, mode = IsothermMode.BETWEEN, c = 35, secondC = 45, fusion = false),
+        palette = Palette.RAINBOW,
+        scale = ScaleMarkup(fixed = true, lowC = 12.0, highC = 48.0),
+        note = "Fuse box, cellar",
+    )
+
+    @Before
+    fun setUp() {
+        prefs.edit()
+            .putBoolean("hintDragSpot", true).putBoolean("hintDragArea", true).putBoolean("hintDragLine", true)
+            .putInt("spots", 3)
+            .putFloat("emissivity", 0.95f)
+            .commit()
+        media = Robolectric.buildContentProvider(Media::class.java).create(MediaStore.AUTHORITY).get()
+    }
+
+    private fun pgm(): ByteArray {
+        val scene = ScreenshotTest.scene()
+        return RawCounts.encode(
+            scene.width, scene.height, scene.raw, planck,
+            mapOf("taken_at" to "2026-12-20T18:30:05+01:00", "rotation" to "90", "mirrored" to "false", "lepton" to "2.5"),
+        )
+    }
+
+    private fun start(): MainActivity {
+        val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        FakeCamera.attach(a, ScreenshotTest.scene())
+        return a
+    }
+
+    private fun idle() = shadowOf(Looper.getMainLooper()).idle()
+
+    private fun waitFor(what: String, done: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + 3_000
+        while (!done() && System.currentTimeMillis() < deadline) {
+            Thread.sleep(10)
+            idle()
+        }
+        assertTrue("never happened: $what; last toast: ${ShadowToast.getTextOfLatestToast()}", done())
+    }
+
+    /** Settings, "Open a snapshot", and the picker's answer. */
+    private fun MainActivity.pick(uri: Uri) {
+        findViewById<View>(R.id.settingsButton).performClick()
+        findViewById<View>(R.id.rowOpenSnapshot).performClick()
+        val asked = shadowOf(this).nextStartedActivityForResult
+        shadowOf(this).receiveResult(asked.intent, Activity.RESULT_OK, Intent().setData(uri))
+    }
+
+    private fun MainActivity.shown(id: Int) = findViewById<View>(id).visibility == View.VISIBLE
+
+    private fun MainActivity.open(uri: Uri) {
+        pick(uri)
+        waitFor("the snapshot screen") { shown(R.id.screenReview) }
+    }
+
+    private val MainActivity.picture get() = findViewById<ThermalView>(R.id.reviewPicture)
+    private val MainActivity.livePicture get() = findViewById<ThermalView>(R.id.thermalView)
+    private fun MainActivity.text(id: Int) = findViewById<TextView>(id).text.toString()
+    private fun ThermalView.places() = spots.map { Spot(it.u, it.v) }
+
+    @Suppress("DEPRECATION")
+    private fun MainActivity.back() {
+        onBackPressed()
+        idle()
+    }
+
+    private fun stepUp(seek: SeekBar) = (seek.parent as ViewGroup).getChildAt(2).performClick()
+
+    @Test
+    fun aSnapshotWithMarkupOpensAsItWasTaken() {
+        media.put("flir-20261220-183005.json", markup.encode().toByteArray())
+        val a = start()
+        a.open(media.put("flir-20261220-183005.pgm", pgm()))
+
+        assertEquals(markup.spots, a.picture.places())
+        assertEquals(markup.areas, a.picture.areas.map { it.area })
+        assertEquals(markup.line, a.picture.line!!.let { it.start to it.end })
+        assertEquals(2, a.picture.extremes.size)
+        assertEquals("ε 0.80", a.text(R.id.reviewEmissivityLabel))
+        assertEquals("refl. 10 °C", a.text(R.id.reviewReflectedLabel))
+        assertTrue(a.findViewById<Switch>(R.id.reviewIsothermSwitch).isChecked)
+        assertEquals("35 °C", a.text(R.id.reviewIsothermLabel))
+        assertEquals("45 °C", a.text(R.id.reviewIsothermLabel2))
+        assertTrue(a.findViewById<Switch>(R.id.reviewScaleSwitch).isChecked)
+        assertEquals("12 °C", a.text(R.id.reviewLowLabel))
+        assertEquals("48 °C", a.text(R.id.reviewHighLabel))
+        assertTrue(a.text(R.id.reviewInfo), a.text(R.id.reviewInfo).endsWith("Fuse box, cellar"))
+        // The readings come from the file's own conversion.
+        val scene = ScreenshotTest.scene()
+        val expected = planck.rawToCelsius(scene.rawAt(0.25f, 0.25f))
+        assertEquals(String.format(java.util.Locale.US, "%.1f°C", expected), a.picture.spots[0].text)
+    }
+
+    @Test
+    fun backReturnsToTheSettingsAndTheLiveToolsAreAsTheyWere() {
+        media.put("s.json", markup.encode().toByteArray())
+        val a = start()
+        val before = a.livePicture.spots.map { Triple(it.u, it.v, it.text) }
+        val stored = prefs.all.toMap()
+        a.open(media.put("s.pgm", pgm()))
+
+        // Everything on the screen touched once.
+        a.findViewById<View>(R.id.reviewSpotPlus).performClick()
+        a.picture.onSpotMoved!!(0, 0.9f, 0.9f)
+        a.findViewById<View>(R.id.reviewAreaPlus).performClick()
+        a.findViewById<View>(R.id.reviewLineSwitch).performClick()
+        stepUp(a.findViewById(R.id.reviewEmissivitySeek))
+        stepUp(a.findViewById(R.id.reviewReflectedSeek))
+        stepUp(a.findViewById(R.id.reviewIsothermSeek))
+        stepUp(a.findViewById(R.id.reviewLowSeek))
+        (a.findViewById<ViewGroup>(R.id.reviewPalettes)).getChildAt(0).performClick()
+        idle()
+        assertEquals("ε 0.81", a.text(R.id.reviewEmissivityLabel))
+        assertEquals("13 °C", a.text(R.id.reviewLowLabel))
+        assertEquals(3, a.picture.spots.size)
+        assertNull(a.picture.line)
+
+        a.back()
+        assertTrue("back goes where it was opened from", a.shown(R.id.screenSettings))
+        assertFalse(a.shown(R.id.screenReview))
+        a.back()
+        assertTrue(a.shown(R.id.screenLive))
+        FakeCamera.frame(a, ScreenshotTest.scene())
+        assertEquals(before, a.livePicture.spots.map { Triple(it.u, it.v, it.text) })
+        assertEquals("ε 0.95", a.text(R.id.emissivityChip))
+        assertEquals("a live setting was changed", stored, prefs.all.toMap())
+    }
+
+    @Test
+    fun aSnapshotWithoutMarkupBorrowsTheLiveToolsAndEmissivity() {
+        val a = start()
+        val live = a.livePicture.places()
+        a.open(media.put("old.pgm", pgm()))
+        assertEquals(live, a.picture.places())
+        assertEquals("ε 0.95", a.text(R.id.reviewEmissivityLabel))
+        assertEquals("At the shot: ε 0.80, reflected 10 °C", a.text(R.id.reviewSavedValues))
+        assertFalse(a.findViewById<Switch>(R.id.reviewScaleSwitch).isChecked)
+        // Copies, not the live tools themselves.
+        a.picture.onSpotMoved!!(0, 0.1f, 0.1f)
+        a.back()
+        a.back()
+        FakeCamera.frame(a, ScreenshotTest.scene())
+        assertEquals(live, a.livePicture.places())
+    }
+
+    @Test
+    fun framesFromTheCameraDoNotReachTheOpenSnapshot() {
+        val a = start()
+        a.open(media.put("old.pgm", pgm()))
+        val before = a.picture.spots.map { it.text }
+        val scene = ScreenshotTest.scene()
+        val hotter = IntArray(scene.raw.size) { scene.raw[it] + 300 }
+        FakeCamera.frame(a, ThermalFrame(scene.width, scene.height, hotter, hotter.min(), hotter.max(), scene.status, null))
+        assertTrue(a.shown(R.id.screenReview))
+        assertEquals(before, a.picture.spots.map { it.text })
+    }
+
+    @Test
+    fun aCardIsSavedUnderTheSnapshotsNameAndNothingElseIsWritten() {
+        media.put("flir-20261220-183005.json", markup.encode().toByteArray())
+        val counts = pgm()
+        val uri = media.put("flir-20261220-183005.pgm", counts)
+        val a = start()
+        a.open(uri)
+        val had = media.entries.size
+        a.findViewById<View>(R.id.reviewCard).performClick()
+        waitFor("the toast") { ShadowToast.getTextOfLatestToast() != null }
+        assertTrue(ShadowToast.getTextOfLatestToast(), ShadowToast.getTextOfLatestToast().startsWith("Snapshot saved"))
+        val added = media.entries.values.drop(had)
+        assertEquals(1, added.size)
+        assertTrue(added[0].name, Regex("flir-20261220-183005-card-\\d{8}-\\d{6}\\.png").matches(added[0].name))
+        assertEquals("Pictures/Kelvinscope", added[0].path)
+        assertEquals("Fuse box, cellar", PngText.read(added[0].file.readBytes())[PngText.COMMENT])
+        assertTrue(counts.contentEquals(media.entries.values.first { it.name.endsWith(".pgm") }.file.readBytes()))
+        added[0].file.copyTo(File("build/screenshots").apply { mkdirs() }.resolve("review-card-en.png"), overwrite = true)
+    }
+
+    @Test
+    fun aBrokenFileSaysSoAndLeavesTheScreenAlone() {
+        val a = start()
+        a.pick(media.put("holiday.jpg", byteArrayOf(1, 2, 3)))
+        waitFor("the toast") { ShadowToast.getTextOfLatestToast() != null }
+        assertTrue(ShadowToast.getTextOfLatestToast().startsWith("Could not open the snapshot"))
+        assertTrue(a.shown(R.id.screenSettings))
+    }
+
+    @Test
+    fun heatOnThePhotoComesBackWithThePhotoAndFallsBackToGreenWithout() {
+        val photo = Bitmap.createBitmap(160, 120, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(20, 40, 200)) }
+        val jpeg = ByteArrayOutputStream().also { photo.compress(Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray()
+        // Grayscale: no blue of its own to be taken for the photo.
+        val fused = markup.copy(palette = Palette.GRAYSCALE, isotherm = markup.isotherm!!.copy(fusion = true))
+        media.put("a.json", fused.encode().toByteArray())
+        media.put("a-visible.jpg", jpeg)
+        media.put("b.json", fused.encode().toByteArray())
+        val a = start()
+        fun blue(b: Bitmap): Int {
+            var n = 0
+            for (y in 0 until b.height step 9) for (x in 0 until b.width step 9) {
+                val c = b.getPixel(x, y)
+                if (Color.blue(c) > 170 && Color.red(c) < 60 && Color.green(c) < 80) n++
+            }
+            return n
+        }
+        fun MainActivity.pictureNow(): Bitmap {
+            idle()
+            return Bitmap.createBitmap(picture.width, picture.height, Bitmap.Config.ARGB_8888).also { picture.draw(Canvas(it)) }
+        }
+        a.open(media.put("a.pgm", pgm()))
+        val with = blue(a.pictureNow())
+        a.back()
+        a.back()
+        a.open(media.put("b.pgm", pgm()))
+        val without = blue(a.pictureNow())
+        assertTrue("photo $with, no photo $without", with > without * 3 && with > 200)
+    }
+
+    @Test
+    fun panelsForTheEye() = shoot("en")
+
+    @Test
+    @Config(qualifiers = "ru-w400dp-h860dp-port-xhdpi")
+    fun panelsForTheEyeRussian() = shoot("ru")
+
+    @Test
+    @Config(qualifiers = "de-w360dp-h640dp-port-xhdpi")
+    fun panelsForTheEyeSmallGerman() = shoot("de-small")
+
+    private fun shoot(suffix: String) {
+        media.put("flir-20261220-183005.json", markup.encode().toByteArray())
+        val a = start()
+        a.open(media.put("flir-20261220-183005.pgm", pgm()))
+        for ((name, tab) in listOf(
+            "tools" to R.id.reviewTabTools, "emissivity" to R.id.reviewTabEmissivity,
+            "isotherm" to R.id.reviewTabIsotherm, "scale" to R.id.reviewTabScale,
+        )) {
+            a.findViewById<View>(tab).performClick()
+            idle()
+            val root = a.window.decorView
+            val b = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+            root.draw(Canvas(b))
+            FileOutputStream(File("build/screenshots").apply { mkdirs() }.resolve("review-$name-$suffix.png")).use {
+                b.compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
+        }
+    }
+
+    @Test
+    fun takenAtComesFromTheFileThenFromTheName() {
+        val fromMeta = OpenedSnapshot.takenAt("2026-12-20T18:30:05+01:00", "whatever")
+        assertEquals(1_797_787_805_000L, fromMeta!!.time)
+        assertNotNull(OpenedSnapshot.takenAt(null, "flir-20261220-183005"))
+        assertNotEquals(fromMeta, OpenedSnapshot.takenAt(null, "flir-20261220-183006"))
+        assertNull(OpenedSnapshot.takenAt("yesterday", "holiday"))
+    }
+}

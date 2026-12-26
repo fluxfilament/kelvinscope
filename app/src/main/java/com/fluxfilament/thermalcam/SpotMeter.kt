@@ -54,6 +54,11 @@ class SpotMeter {
 
     fun positions(): List<Spot> = spots
 
+    /** Puts the spots where a saved snapshot had them. */
+    fun restore(saved: List<Spot>) {
+        spots = saved.take(MAX)
+    }
+
     /** Adds the next spot at its default place. False when already at the maximum. */
     fun add(): Boolean {
         if (spots.size >= MAX) return false
