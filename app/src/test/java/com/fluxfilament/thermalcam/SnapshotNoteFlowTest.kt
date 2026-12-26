@@ -202,6 +202,8 @@ class SnapshotNoteFlowTest {
         again.findViewById<View>(R.id.shutterButton).performClick()
         shadowOf(Looper.getMainLooper()).idle()
         assertFalse(again.noteShown())
+        // The save thread left running would write into the next test's files.
+        files()
     }
 
     @Test
