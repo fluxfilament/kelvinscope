@@ -6,6 +6,21 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Place of the snapshot, a switch in Settings, off by default. Turned on, it
+  asks for the location permission (only then; precise location is needed,
+  approximate turns it back off) and writes latitude and longitude with four
+  decimals into the card's data line, a `Location` text chunk in both PNGs
+  and `latitude`/`longitude` in the `.pgm` header. Positions come from the
+  platform's LocationManager, without Play Services: a fix at most ten
+  minutes old, or a current one asked for with a ten-second limit. A
+  snapshot never waits for a fix; without one it is saved without a place.
+- Snapshot markup and visible photo. Beside the `.pgm`, each snapshot now
+  writes `<name>.json` with what was on screen (spots, areas, line, Max/Min
+  markers, isotherm, palette, scale window, unit, note and place; all
+  temperatures in °C) and `<name>-visible.jpg`, the camera's visible-light
+  JPEG byte for byte. Opening a snapshot does not read the markup yet.
+
 ## [0.4.0] - 2026-12-13
 
 ### Added

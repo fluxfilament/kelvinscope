@@ -199,6 +199,15 @@
     <string name="saved_to">Captura guardada · %1$s</string>
     <string name="save_failed">No se pudo guardar: %1$s</string>
     <string name="nothing_to_save">Aún no hay imagen</string>
+    <string name="note_title">Nota de la captura</string>
+    <string name="note_hint">Por ejemplo: casa de campo, pared norte</string>
+    <string name="note_skip">Sin nota</string>
+    <string name="note_save">Guardar</string>
+    <string name="row_ask_note">Nota en cada captura</string>
+    <string name="ask_note_summary">Tras el disparo, pedir una línea sobre lo fotografiado: va en la tarjeta y en los archivos.</string>
+    <string name="row_place">Lugar de la captura</string>
+    <string name="place_summary">Escribir las coordenadas en la tarjeta y en los archivos. Necesita el permiso de ubicación; desactivado, la app nunca pregunta dónde está.</string>
+    <string name="place_denied">Sin ubicación precisa no se registra el lugar. El permiso se puede dar en los ajustes de la app en Android.</string>
 
     <!-- figures in layouts, kept here so their decimal separator follows the language -->
     <string name="fov_res_thermal">IR %1$d×%2$d</string>

@@ -16,6 +16,7 @@
  */
 package com.fluxfilament.thermalcam
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.PendingIntent
@@ -23,6 +24,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.content.res.Resources
@@ -51,6 +53,9 @@ import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.Space
 import android.widget.TextView
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
 import android.widget.Toast
 import android.window.OnBackInvokedDispatcher
 import java.text.SimpleDateFormat
@@ -111,6 +116,8 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         const val PREF_PALETTE = "palette"
         const val PREF_EXTREMES = "extremes"
         const val PREF_DELTA = "deltaToSpot1"
+        const val PREF_ASK_NOTE = "askNote"
+        const val PREF_PLACE = "place"
         const val PREF_LINE = "lineProfile"
         const val PREF_REFLECTED = "reflectedC"
 
@@ -152,6 +159,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         const val DEFAULT_TIMELAPSE_MS = 5000L
         const val REQUEST_COUNTS = 42
         const val REQUEST_CSV = 43
+        const val REQUEST_PLACE = 44
         const val REVIEW_REFRESH_MS = 120L
 
         /** Which "you can drag it" hints have been shown, once each. */
@@ -208,6 +216,9 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
 
         /** How close to a preset counts as being on it. */
         const val PRESET_TOLERANCE = 0.025
+
+        /** The note sheet's distance below the status bar, clear of the top bar's buttons. */
+        private const val NOTE_TOP_DP = 64
 
         /** Gap between the sheet and the bottom of the window, over the bars below it. */
         const val SHEET_LIFT_DP = 240
@@ -476,6 +487,40 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
     private val backStack = ArrayDeque<Screen>()
 
     private var sheetTarget: SheetTarget? = null
+
+    // snapshot note
+    private lateinit var noteLayer: View
+    private lateinit var noteSheet: View
+    private lateinit var noteText: EditText
+
+    /**
+     * A snapshot taken but not written yet, waiting for its note. Everything read from
+     * the frame is already in it, so what is saved is what was on screen at the press,
+     * however long the note takes to type.
+     */
+    private class PendingSnapshot(
+        val name: String,
+        val scene: CardScene,
+        val original: Bitmap,
+        val counts: (note: String?, place: Fix?) -> ByteArray,
+        /** Everything drawn over the shot, without the note and place, which come later. */
+        val markup: SnapshotMarkup,
+        /** The visible photo as the camera sent it, or null when the frame had none. */
+        val visible: ByteArray?,
+    )
+
+    private var pendingSnapshot: PendingSnapshot? = null
+
+    /** Whether the shutter asks for a note; off, it saves at once, as before notes. */
+    private var askNote = true
+
+    /**
+     * Whether snapshots carry where they were taken. Off by default, and while it is
+     * off nothing asks the phone for a position or for the permission to.
+     */
+    private var placeOn = false
+
+    private val placeFinder by lazy { PlaceFinder(this) }
 
     /** Mixing the visible layer costs a JPEG decode per frame, so it starts off. */
     private var blend = Blend.THERMAL
@@ -851,6 +896,9 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         sheetHint = findViewById(R.id.sheetHint)
         sheetSeek = findViewById(R.id.sheetSeek)
         sheetOther = findViewById(R.id.sheetOther)
+        noteLayer = findViewById(R.id.noteLayer)
+        noteSheet = findViewById(R.id.noteSheet)
+        noteText = findViewById(R.id.noteText)
     }
 
     // --- window edges -------------------------------------------------------------
@@ -902,6 +950,10 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
             (sheetRange.layoutParams as FrameLayout.LayoutParams).let {
                 it.bottomMargin = dp(SHEET_LIFT_DP) + bottom
                 sheetRange.layoutParams = it
+            }
+            (noteSheet.layoutParams as FrameLayout.LayoutParams).let {
+                it.topMargin = dp(NOTE_TOP_DP) + top
+                noteSheet.layoutParams = it
             }
             insets
         }
@@ -998,6 +1050,16 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         }
         showDelta = prefs.getBoolean(PREF_DELTA, false)
         refreshDeltaSummary()
+        askNote = prefs.getBoolean(PREF_ASK_NOTE, true)
+        findViewById<Switch>(R.id.askNoteSwitch).isChecked = askNote
+        findViewById<View>(R.id.rowAskNote).setOnClickListener {
+            askNote = !askNote
+            prefs.edit().putBoolean(PREF_ASK_NOTE, askNote).apply()
+            findViewById<Switch>(R.id.askNoteSwitch).isChecked = askNote
+        }
+        placeOn = prefs.getBoolean(PREF_PLACE, false)
+        findViewById<Switch>(R.id.placeSwitch).isChecked = placeOn
+        findViewById<View>(R.id.rowPlace).setOnClickListener { togglePlace() }
         findViewById<View>(R.id.rowDelta).setOnClickListener {
             showDelta = !showDelta
             prefs.edit().putBoolean(PREF_DELTA, showDelta).apply()
@@ -1041,6 +1103,10 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
 
     /** True when the press was consumed here rather than leaving the app. */
     private fun handleBack(): Boolean {
+        if (noteLayer.visibility == View.VISIBLE) {
+            finishSnapshot(null)
+            return true
+        }
         if (sheetLayer.visibility == View.VISIBLE) {
             closeSheet()
             return true
@@ -1282,6 +1348,18 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
 
         findViewById<View>(R.id.sheetScrim).setOnClickListener { closeSheet() }
         findViewById<View>(R.id.sheetDone).setOnClickListener { closeSheet() }
+        findViewById<View>(R.id.noteSave).setOnClickListener { finishSnapshot(typedNote()) }
+        findViewById<View>(R.id.noteSkip).setOnClickListener { finishSnapshot(null) }
+        // Tapping beside the sheet is a way of saying "no note", not of losing the shot.
+        findViewById<View>(R.id.noteScrim).setOnClickListener { finishSnapshot(null) }
+        noteText.setOnEditorActionListener { _, action, _ ->
+            if (action == EditorInfo.IME_ACTION_DONE) {
+                finishSnapshot(typedNote())
+                true
+            } else {
+                false
+            }
+        }
         steppable(sheetSeek, object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
                 if (!fromUser) return
@@ -1484,6 +1562,54 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         if (!calibration.onActivityResult(requestCode, resultCode, data)) {
             super.onActivityResult(requestCode, resultCode, data)
         }
+    }
+
+    // --- place of a snapshot -----------------------------------------------------
+
+    /**
+     * Turning the place on asks for the permission, if it is not there yet; turning
+     * it off just stops. The switch shows on at once and goes back off if the answer
+     * is no.
+     */
+    private fun togglePlace() {
+        if (placeOn) {
+            setPlace(false)
+            return
+        }
+        if (placeFinder.granted()) {
+            setPlace(true)
+            return
+        }
+        findViewById<Switch>(R.id.placeSwitch).isChecked = true
+        // Both, as Android 12 and later require: the dialog then offers "precise" and
+        // "approximate", and the answer decides.
+        requestPermissions(
+            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+            REQUEST_PLACE,
+        )
+    }
+
+    private fun setPlace(on: Boolean) {
+        placeOn = on
+        prefs.edit().putBoolean(PREF_PLACE, on).apply()
+        findViewById<Switch>(R.id.placeSwitch).isChecked = on
+        if (on) placeFinder.refresh() else placeFinder.stop()
+    }
+
+    /**
+     * Only a precise location turns the place on. An approximate one is snapped to a
+     * grid of a kilometre or more, and written with four decimals it would claim a
+     * house it cannot tell apart from the next street.
+     */
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        if (requestCode != REQUEST_PLACE) {
+            super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+            return
+        }
+        val fine = permissions.indexOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        val granted = fine >= 0 && grantResults.getOrNull(fine) == PackageManager.PERMISSION_GRANTED
+        setPlace(granted)
+        if (!granted) toast(getString(R.string.place_denied))
     }
 
     // --- reviewing a saved snapshot ------------------------------------------------
@@ -2380,11 +2506,22 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         // Only while the view is actually being looked at - the accelerometer has no
         // business running behind another app.
         orientationListener.enable()
+        if (placeOn) {
+            // Taken back in the system settings while the app was away: the switch
+            // says so rather than promising places that will not come.
+            if (placeFinder.granted()) placeFinder.refresh() else setPlace(false)
+        }
     }
 
     override fun onPause() {
         super.onPause()
         orientationListener.disable()
+        // No receiver left on behind another app. Only stopped if it was ever made:
+        // with the place off, the location service is not even looked up.
+        if (placeOn) placeFinder.stop()
+        // Leaving the app with the note still open: the shot is written without one
+        // rather than lost if the system reclaims the activity in the background.
+        if (pendingSnapshot != null) finishSnapshot(null)
     }
 
     private fun turnInterface(turn: Int) {
@@ -3233,11 +3370,14 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
      * pixels behind it. See [SnapshotCard] for why a bare thermal image is not worth
      * keeping on its own.
      *
-     * Everything that touches a bitmap happens here, synchronously, so the files match
-     * what the user was looking at when they pressed the button and so the compositor's
-     * reused buffer is never read from another thread. Only the PNG encoding and the
-     * write go to the background - compressing on the UI thread would stutter the live
-     * view at the exact moment the user is holding the camera still.
+     * The files are written once the user has added a note or declined to - see
+     * [finishSnapshot] - or at once when the note is turned off in the settings. Everything read from the frame is read here, at the press,
+     * so the files match what the user was looking at when they pressed the button
+     * and the compositor's reused buffer is never read from another thread (no second
+     * snapshot can start while the note sheet covers the shutter). Only the PNG
+     * encoding and the write go to the background - compressing on the UI thread
+     * would stutter the live view at the exact moment the user is holding the
+     * camera still.
      */
     private fun saveSnapshot() {
         val frame = review ?: camera.lastFrame
@@ -3266,48 +3406,128 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         }
         val composed = fused ?: snapshotCompositor.compose(frame, thermal, blend) ?: thermal
 
-        val card = SnapshotCard.render(
-            this,
-            CardScene(
-                picture = composed,
-                rotation = viewRotation,
-                mirrored = mirrored,
-                spots = spotLabels(frame),
-                palette = renderer.palette,
-                window = currentWindow(),
-                planck = planck,
-                geometry = geometry,
-                blend = blend,
-                fused = fused != null,
-                rangeFixed = rangeFixed,
-                takenAt = takenAt,
-                extremes = if (showExtremes) extremeLabels(frame) else emptyList(),
-                areas = areaLabels(frame),
-                line = lineLabel(frame),
-                overlayNotes = overlayNotes(),
-                unit = tempUnit,
-            ),
+        val scene = CardScene(
+            picture = composed,
+            rotation = viewRotation,
+            mirrored = mirrored,
+            spots = spotLabels(frame),
+            palette = renderer.palette,
+            window = currentWindow(),
+            planck = planck,
+            geometry = geometry,
+            blend = blend,
+            fused = fused != null,
+            rangeFixed = rangeFixed,
+            takenAt = takenAt,
+            extremes = if (showExtremes) extremeLabels(frame) else emptyList(),
+            areas = areaLabels(frame),
+            line = lineLabel(frame),
+            overlayNotes = overlayNotes(),
+            unit = tempUnit,
         )
         // The thermal layer alone, not the composed one: the original is there to be
         // measured from later, and a visible-light mix is a picture, not a measurement.
         // The card already carries the mix, at a size worth looking at.
         val original = ViewTransform.orient(thermal, viewRotation, mirrored)
         // The measurement itself, in sensor orientation, with how to read it.
-        val counts = RawCounts.encode(
-            frame.width, frame.height, frame.raw.copyOf(), planck,
-            mapOf(
-                "taken_at" to SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US).format(takenAt),
-                "rotation" to viewRotation.toString(),
-                "mirrored" to mirrored.toString(),
-                "lepton" to (geometry?.versionLepton ?: ""),
-            ),
+        val raw = frame.raw.copyOf()
+        val countsMeta = mapOf(
+            "taken_at" to SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US).format(takenAt),
+            "rotation" to viewRotation.toString(),
+            "mirrored" to mirrored.toString(),
+            "lepton" to (geometry?.versionLepton ?: ""),
         )
+        val width = frame.width
+        val height = frame.height
+        val conversion = planck
+        val counts = { note: String?, place: Fix? ->
+            var meta = countsMeta
+            if (note != null) meta = meta + ("note" to note)
+            if (place != null) meta = meta + SnapshotPlace.countsMeta(place)
+            RawCounts.encode(width, height, raw, conversion, meta)
+        }
+        // The frame's JPEG is its own copy already (FlirOneCamera copies it out of
+        // the read buffer), so it can be kept as it is.
+        val visible = frame.jpeg?.takeIf { it.isNotEmpty() }
+        pendingSnapshot = PendingSnapshot(name, scene, original, counts, markupNow(), visible)
+        // A fix that comes while the note is being typed still makes it onto this
+        // shot; the shot itself never waits for one.
+        if (placeOn) placeFinder.refresh()
+        if (askNote) openNote() else finishSnapshot(null)
+    }
+
+    /**
+     * The tools, isotherm and colouring as they are now, for the snapshot's markup
+     * file. The scale window is the one on screen: the pinned ends as set, or the
+     * automatic ones of this frame, to a hundredth of a degree.
+     */
+    private fun markupNow(): SnapshotMarkup {
+        val window = currentWindow()
+        val scale = when {
+            rangeFixed -> ScaleMarkup(true, rangeLowC.toDouble(), rangeHighC.toDouble())
+            window != null -> ScaleMarkup(
+                false,
+                hundredths(planck.rawToCelsius(window.lo.roundToInt())),
+                hundredths(planck.rawToCelsius(window.hi.roundToInt())),
+            )
+            else -> null
+        }
+        return SnapshotMarkup(
+            spots = spotMeter.positions(),
+            areas = measureAreas.positions(),
+            line = if (showLine) lineProfile.start to lineProfile.end else null,
+            extremes = showExtremes,
+            isotherm = IsothermMarkup(isothermOn, isothermMode, isothermAt, isothermC2, renderer.fusion),
+            palette = renderer.palette,
+            scale = scale,
+            unit = tempUnit,
+        )
+    }
+
+    private fun hundredths(c: Double): Double = Math.round(c * 100) / 100.0
+
+    private fun openNote() {
+        noteText.setText("")
+        noteLayer.visibility = View.VISIBLE
+        noteText.requestFocus()
+        // After the layer is laid out: a keyboard asked for by a view not yet shown
+        // is quietly refused.
+        noteText.post {
+            getSystemService(InputMethodManager::class.java)?.showSoftInput(noteText, InputMethodManager.SHOW_IMPLICIT)
+        }
+    }
+
+    private fun typedNote(): String? = SnapshotNote.clean(noteText.text?.toString())
+
+    /**
+     * Writes the snapshot waiting for its note, with [note] or without one. The card
+     * is drawn here, on the UI thread like before, because the note is on it.
+     */
+    private fun finishSnapshot(note: String?) {
+        getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(noteText.windowToken, 0)
+        noteText.clearFocus()
+        noteLayer.visibility = View.GONE
+        val pending = pendingSnapshot ?: return
+        pendingSnapshot = null
+        val name = pending.name
+        val fix = if (placeOn) placeFinder.current() else null
+        val place = fix?.let(SnapshotPlace::format)
+        val card = SnapshotCard.render(this, pending.scene.copy(note = note, place = place))
+        val original = pending.original
+        val counts = pending.counts(note, fix)
+        // The place as rounded on the card and in the counts, so all files agree.
+        val placeDegrees = fix?.let(SnapshotPlace::countsMeta)
+            ?.let { it.getValue("latitude").toDouble() to it.getValue("longitude").toDouble() }
+        val markup = pending.markup.copy(note = note, place = placeDegrees)
+        val visible = pending.visible
 
         thread(name = "flir-save") {
             val message = try {
-                val saved = SnapshotSaver.save(this, card, name)
-                SnapshotSaver.saveRaw(this, original, name)
+                val saved = SnapshotSaver.save(this, card, name, note = note, place = place)
+                SnapshotSaver.saveRaw(this, original, name, note, place)
                 SnapshotSaver.saveCounts(this, counts, name)
+                SnapshotSaver.saveMarkup(this, markup, name)
+                visible?.let { SnapshotSaver.saveVisible(this, it, name) }
                 getString(R.string.saved_to, saved.displayPath)
             } catch (e: Exception) {
                 Log.e(TAG, "snapshot save failed", e)

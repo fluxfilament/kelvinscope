@@ -22,8 +22,8 @@ import android.graphics.Bitmap
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -56,19 +56,47 @@ object SnapshotSaver {
 
     /**
      * Writes [bitmap] as [name]. [subfolder] puts it under the album rather than in
-     * it; the returned path is what to tell the user.
+     * it; the returned path is what to tell the user. A [note] goes into the file as
+     * a PNG `Comment`, so it travels with the picture wherever it is sent; a [place]
+     * (already [SnapshotPlace.format]ted) under [SnapshotPlace.PNG_KEY].
      */
-    fun save(context: Context, bitmap: Bitmap, name: String, subfolder: String? = null): Result {
+    fun save(
+        context: Context,
+        bitmap: Bitmap,
+        name: String,
+        subfolder: String? = null,
+        note: String? = null,
+        place: String? = null,
+    ): Result {
+        val png = encode(bitmap, note, place)
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            saveViaMediaStore(context, bitmap, name, subfolder)
+            saveViaMediaStore(context, png, name, subfolder)
         } else {
-            saveToAppStorage(context, bitmap, name, subfolder)
+            saveToAppStorage(context, png, name, subfolder)
         }
     }
 
     /** The sensor's own pixels, kept out of the album so the gallery shows one picture. */
-    fun saveRaw(context: Context, bitmap: Bitmap, name: String): Result =
-        save(context, bitmap, name, RAW)
+    fun saveRaw(context: Context, bitmap: Bitmap, name: String, note: String? = null, place: String? = null): Result =
+        save(context, bitmap, name, RAW, note, place)
+
+    /**
+     * The PNG bytes, with the note in them. Encoded in memory rather than straight
+     * into the file: Bitmap.compress cannot add text, so the chunk goes in afterwards.
+     * At 80x60 and a 1000-pixel card that is well under a megabyte.
+     */
+    private fun encode(bitmap: Bitmap, note: String?, place: String?): ByteArray {
+        val out = ByteArrayOutputStream()
+        if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) {
+            throw IllegalStateException("PNG encoding failed")
+        }
+        var png = out.toByteArray()
+        // Each chunk goes in right after the header, so the last added is read first:
+        // the note before the place, as on the card.
+        if (place != null) png = PngText.withText(png, SnapshotPlace.PNG_KEY, place)
+        if (note != null) png = PngText.withText(png, PngText.COMMENT, note)
+        return png
+    }
 
     /**
      * Any other file - the counts of a snapshot, a spot log - written as is. Images go
@@ -139,6 +167,40 @@ object SnapshotSaver {
     fun saveCounts(context: Context, bytes: ByteArray, pngName: String): Result =
         saveBytes(context, bytes, pngName.removeSuffix(".png") + "." + RawCounts.EXTENSION, RawCounts.MIME, RAW)
 
+    /** The name of the visible photo of the snapshot [pngName]. */
+    fun visibleName(pngName: String): String = pngName.removeSuffix(".png") + "-visible.jpg"
+
+    /** The name of the markup of the snapshot [pngName]. */
+    fun markupName(pngName: String): String = pngName.removeSuffix(".png") + "." + SnapshotMarkup.EXTENSION
+
+    /**
+     * The visible-light JPEG of a snapshot, byte for byte as the camera sent it:
+     * re-encoding would lose detail for nothing, it is already small.
+     */
+    fun saveVisible(context: Context, jpeg: ByteArray, pngName: String): Result =
+        saveBytes(context, jpeg, visibleName(pngName), "image/jpeg", RAW)
+
+    /**
+     * The [SnapshotMarkup] of a snapshot, meant to sit beside its counts. MediaStore
+     * files only images under Pictures, so on Android 10+ the general Files
+     * collection is asked for the same folder first; where a phone refuses a
+     * non-image there, it goes to Downloads/Kelvinscope/raw like any other file.
+     */
+    fun saveMarkup(context: Context, markup: SnapshotMarkup, pngName: String): Result {
+        val bytes = markup.encode().toByteArray(Charsets.UTF_8)
+        val name = markupName(pngName)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val relative = "${Environment.DIRECTORY_PICTURES}/$ALBUM/$RAW"
+            try {
+                writeEntry(context, MediaStore.Files.getContentUri("external"), relative, name, SnapshotMarkup.MIME, bytes)
+                return Result("$relative/$name")
+            } catch (_: Exception) {
+                // Refused beside the pictures: fall through to Downloads.
+            }
+        }
+        return saveBytes(context, bytes, name, SnapshotMarkup.MIME, RAW)
+    }
+
     /**
      * Android 10+: MediaStore takes the file into shared storage with no storage
      * permission at all. IS_PENDING hides the entry until the bytes are written, so
@@ -146,35 +208,13 @@ object SnapshotSaver {
      */
     private fun saveViaMediaStore(
         context: Context,
-        bitmap: Bitmap,
+        png: ByteArray,
         name: String,
         subfolder: String?,
     ): Result {
         val album = if (subfolder == null) ALBUM else "$ALBUM/$subfolder"
         val relative = "${Environment.DIRECTORY_PICTURES}/$album"
-        val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, name)
-            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-            put(MediaStore.Images.Media.RELATIVE_PATH, relative)
-            put(MediaStore.Images.Media.IS_PENDING, 1)
-        }
-        val resolver = context.contentResolver
-        val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-            ?: throw IllegalStateException("MediaStore refused to create an entry")
-        try {
-            resolver.openOutputStream(uri).use { out ->
-                checkNotNull(out) { "MediaStore returned no output stream" }
-                if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) {
-                    throw IllegalStateException("PNG encoding failed")
-                }
-            }
-        } catch (e: Exception) {
-            resolver.delete(uri, null, null) // no orphaned pending rows
-            throw e
-        }
-        values.clear()
-        values.put(MediaStore.Images.Media.IS_PENDING, 0)
-        resolver.update(uri, values, null, null)
+        writeEntry(context, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, relative, name, "image/png", png)
         return Result("$relative/$name")
     }
 
@@ -186,7 +226,7 @@ object SnapshotSaver {
      */
     private fun saveToAppStorage(
         context: Context,
-        bitmap: Bitmap,
+        png: ByteArray,
         name: String,
         subfolder: String?,
     ): Result {
@@ -195,11 +235,7 @@ object SnapshotSaver {
         val dir = if (subfolder == null) pictures else File(pictures, subfolder)
         dir.mkdirs()
         val file = File(dir, name)
-        FileOutputStream(file).use { out ->
-            if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) {
-                throw IllegalStateException("PNG encoding failed")
-            }
-        }
+        file.writeBytes(png)
         return Result(file.absolutePath)
     }
 }

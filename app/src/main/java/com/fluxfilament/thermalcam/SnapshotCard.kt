@@ -37,7 +37,7 @@ import kotlin.math.roundToInt
  * A snapshot of the state rather than a handle on the live objects: the file is
  * written on a background thread, and the camera keeps running meanwhile.
  */
-class CardScene(
+data class CardScene(
     /** The composed picture in sensor orientation, exactly as the live view is handed it. */
     val picture: Bitmap,
     val rotation: Int,
@@ -66,6 +66,10 @@ class CardScene(
     val overlayNotes: List<String> = emptyList(),
     /** The unit the scale and the settings line are written in, as on screen. */
     val unit: TempUnit = TempUnit.CELSIUS,
+    /** The user's own line about what the picture is of, already [SnapshotNote.clean]ed. */
+    val note: String? = null,
+    /** Where it was taken, already [SnapshotPlace.format]ted; null when off or unknown. */
+    val place: String? = null,
 )
 
 /**
@@ -382,7 +386,11 @@ object SnapshotCard {
      */
     private fun dataTokens(context: Context, scene: CardScene): String {
         val tokens = mutableListOf<String>()
+        // First: what the picture is of comes before how it was measured.
+        scene.note?.let { tokens += it }
         tokens += DateFormat.format(DateFormat.getBestDateTimePattern(locale, "ddMMyyyyHHmm"), scene.takenAt).toString()
+        // Where beside when.
+        scene.place?.let { tokens += it }
         val info = scene.geometry
         tokens += when {
             info == null -> context.getString(R.string.geometry_unknown)

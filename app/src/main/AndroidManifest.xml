@@ -4,12 +4,24 @@
     <uses-feature android:name="android.hardware.usb.host" android:required="true" />
 
     <!--
-        The alarm's vibration, the app's only permission: a normal one, granted at
-        install without a prompt. performHapticFeedback needs none, but phones play
+        The alarm's vibration: a normal permission, granted at install without a
+        prompt. performHapticFeedback needs none, but phones play
         it as a 7 ms touch tick scaled down by the touch-feedback setting, and with
         the camera in hand it could not be felt.
     -->
     <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!--
+        Optional: the place of a snapshot, off by default. Asked for only when the user
+        turns "Place of the snapshot" on in the settings; until then never requested
+        and never used. COARSE is declared beside FINE because Android 12 and later
+        refuse a request for FINE alone; only a precise answer turns the place on.
+        No background location: a position is asked for only while the app is open.
+    -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- A phone without GPS still installs the app; it just has no places. -->
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
     <!--
         Backup: no cloud copy of the settings, but a direct transfer to a new phone

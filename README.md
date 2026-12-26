@@ -65,9 +65,11 @@ camera the app works with.
   adjustment.
 - **Snapshots.** Each press saves a card to `Pictures/Kelvinscope` with the
   picture, spots, scale and settings on it. The bare sensor picture,
-  nothing drawn over, and the sensor's 16-bit counts as a `.pgm` go to
-  `Pictures/Kelvinscope/raw` under the same name; a `.pgm` can be opened
-  again in the app, or exported as a CSV table of degrees.
+  nothing drawn over, goes to `Pictures/Kelvinscope/raw` under the same
+  name, with the sensor's 16-bit counts (`.pgm`), the markup (`.json`: spots,
+  areas, line, isotherm, palette, scale window) and the camera's visible photo
+  (`-visible.jpg`, as the camera sent it). A `.pgm` can be opened again in
+  the app, or exported as a CSV table of degrees.
 - **Recording:** a temperature log of every spot, Max and Min once a
   second to a CSV file, with a graph of the last ten minutes on the
   picture; a time-lapse saved as a GIF and PGM frames.
@@ -78,8 +80,11 @@ camera the app works with.
   themes. Interface in English, Russian, German, Spanish, French and
   Portuguese (the last four machine-assisted and not yet reviewed by
   native speakers; corrections welcome).
-- **No network, and one permission: vibration**, for the alarm (granted
-  at install, no prompt). Snapshots go through the system
+- **No network, and one permission you are asked for only if you want
+  it.** Vibration, for the alarm, is granted at install with no prompt.
+  Location is optional: it is requested only when you turn on *Place of the
+  snapshot* in Settings (off by default), is used only while the app is
+  open, and only to write the coordinates onto your own snapshots. Snapshots go through the system
   media store, and a JPEG for calibration is opened through the system
   file picker, one file at a time. Settings are left out of the cloud
   backup; a direct transfer to a new phone carries them.
