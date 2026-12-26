@@ -255,8 +255,7 @@
     <string name="area_readings">Max %1$s\nMoy %2$s\nMin %3$s</string>
     <string name="row_open_snapshot">Ouvrir une capture</string>
     <string name="open_snapshot_note">Choisissez un .pgm dans Pictures/Kelvinscope/raw. Il s’ouvre avec les points, zones et émissivité enregistrés, modifiables ; les réglages de la caméra restent inchangés.</string>
-    <string name="review_card">Fiche</string>
-    <string name="review_card_description">Enregistrer une nouvelle fiche de ce qui est à l’écran</string>
+    <string name="review_card_description">Enregistrer les modifications et une nouvelle fiche</string>
     <string name="review_picture_description">Capture enregistrée</string>
     <string name="review_tab_tools">Mesure</string>
     <string name="review_tab_scale">Échelle</string>
@@ -382,4 +381,7 @@
     <string name="share_without_place">Envoyer sans coordonnées</string>
     <string name="share_with_place">Envoyer avec coordonnées</string>
     <string name="share_place_failed">Impossible de retirer les coordonnées de cette fiche. Rien n’a été envoyé.</string>
+    <string name="review_as_shot">Revenir à l’état de la prise</string>
+    <string name="review_unsaved">Enregistrer les modifications de cette capture ?</string>
+    <string name="review_discard">Ne pas enregistrer</string>
 </resources>

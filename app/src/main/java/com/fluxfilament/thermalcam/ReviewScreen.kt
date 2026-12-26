@@ -17,13 +17,17 @@
 package com.fluxfilament.thermalcam
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.graphics.Bitmap
 import android.graphics.drawable.GradientDrawable
+import android.text.InputFilter
+import android.text.InputType
 import android.text.format.DateFormat
 import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.SeekBar
@@ -65,8 +69,11 @@ class LiveSetup(
  * Kept out of MainActivity, as [CalibrationScreen] and [EmissivityScreen] are, and
  * with a renderer, conversion and set of tools of its own. A snapshot with markup
  * opens the way it looked when it was taken; one without it borrows the live tools
- * and emissivity, which is how every snapshot used to open. The counts and the markup
- * are never written back; "Card" saves a further picture of what is on screen.
+ * and emissivity, which is how every snapshot used to open.
+ *
+ * "Save" keeps what was changed in the markup file, together with how the snapshot was
+ * taken, so that can always be had back, and adds a card of what is on screen. The
+ * counts are the measurement and are never written.
  */
 class ReviewScreen(
     private val activity: Activity,
@@ -74,6 +81,9 @@ class ReviewScreen(
     private val unit: () -> TempUnit,
     /** Gives a slider its - and + buttons, as everywhere else in the app. */
     private val steppable: (SeekBar, SeekBar.OnSeekBarChangeListener) -> Unit,
+    private val store: GalleryStore,
+    /** Goes back once nothing is left to ask about. */
+    private val leave: () -> Unit,
 ) {
     private enum class Panel(val tab: Int, val view: Int) {
         TOOLS(R.id.reviewTabTools, R.id.reviewPanelTools),
@@ -86,6 +96,7 @@ class ReviewScreen(
 
     private val picture: ThermalView = activity.findViewById(R.id.reviewPicture)
     private val info: TextView = activity.findViewById(R.id.reviewInfo)
+    private val asShotButton: View = activity.findViewById(R.id.reviewAsShot)
     private val palettes: LinearLayout = activity.findViewById(R.id.reviewPalettes)
     private val scaleBar: ScaleBarView = activity.findViewById(R.id.reviewScaleBar)
     private val spotCount: TextView = activity.findViewById(R.id.reviewSpotCount)
@@ -131,6 +142,15 @@ class ReviewScreen(
     /** Heat on the photo, asked for by the markup and possible: there is a photo. */
     private var fusion = false
 
+    /** What the markup asked for, kept for saving also when there is no photo to do it. */
+    private var fusionAsked = false
+
+    private var note: String? = null
+
+    /** The screen as last opened or saved, and as the snapshot was taken. */
+    private var saved: SnapshotMarkup? = null
+    private var shot: SnapshotMarkup? = null
+
     private var rangeFixed = false
     private var lowC = 0
     private var highC = 0
@@ -146,7 +166,9 @@ class ReviewScreen(
             activity.findViewById<View>(panel.tab).setOnClickListener { choose(panel) }
         }
         choose(Panel.TOOLS)
-        activity.findViewById<View>(R.id.reviewCard).setOnClickListener { saveCard() }
+        activity.findViewById<View>(R.id.reviewCard).setOnClickListener { save() }
+        info.setOnClickListener { editNote() }
+        asShotButton.setOnClickListener { backToShot() }
 
         picture.onSpotMoved = { index, u, v -> spots.move(index, u, v); drawTools() }
         picture.onLineMoved = { which, u, v -> line.moveEnd(which, u, v); drawTools() }
@@ -204,15 +226,36 @@ class ReviewScreen(
             status = FrameStatus("{}"),
             jpeg = opened.visible,
         )
-        // Without markup only the camera's side of the conversion is the file's: the
-        // emissivity stays as set, for re-reading with another one is what that is for.
-        planck = if (own != null) opened.planck else opened.planck.copy(emissivity = setup.emissivity)
-
         // Before any spot is placed: the defaults are laid out as the viewer sees them.
         rotation = counts.meta["rotation"]?.toIntOrNull() ?: setup.rotation
         mirrored = counts.meta["mirrored"]?.toBooleanStrictOrNull() ?: setup.mirrored
         spots.rotation = rotation
         spots.mirrored = mirrored
+        compositor.fovRatio = setup.fovRatio
+        compositor.parallax = setup.parallax
+        compositor.parallaxY = setup.parallaxY
+
+        // The state as taken is what the controls make of it, so it is read off them.
+        shot = own?.asShot?.let { apply(it); current() }
+        apply(markup)
+        saved = current()
+        if (shot == null) shot = saved
+
+        choose(Panel.TOOLS)
+        refresh()
+    }
+
+    /** Sets the tools, the conversion and the colours to [markup]. */
+    private fun apply(markup: SnapshotMarkup) {
+        val opened = snapshot ?: return
+        val own = opened.markup != null
+        // Without markup only the camera's side of the conversion is the file's: the
+        // emissivity stays as set, for re-reading with another one is what that is for.
+        planck = opened.planck.copy(
+            emissivity = markup.emissivity ?: if (own) opened.planck.emissivity else live!!.emissivity,
+            reflectedTemperature = markup.reflectedC?.let { it + KELVIN } ?: opened.planck.reflectedTemperature,
+        )
+        note = if (own) markup.note else opened.counts.meta["note"]
         spots.restore(markup.spots)
         areas.restore(markup.areas)
         showLine = markup.line != null
@@ -222,16 +265,14 @@ class ReviewScreen(
 
         isothermOn = markup.isotherm?.on ?: false
         markup.isotherm?.let { isotherm = Isotherm(it.mode, it.c, it.secondC) }
-        fusion = markup.isotherm?.fusion == true && opened.visible != null
-        compositor.fovRatio = setup.fovRatio
-        compositor.parallax = setup.parallax
-        compositor.parallaxY = setup.parallaxY
+        fusionAsked = markup.isotherm?.fusion == true
+        fusion = fusionAsked && opened.visible != null
 
         renderer.palette = markup.palette
         val scale = markup.scale
         rangeFixed = scale?.fixed ?: false
         // The live window follows another scene; only the snapshot's own fits it.
-        autoWindow = own?.scale?.takeIf { !it.fixed }?.let { window(it.lowC, it.highC) }
+        autoWindow = scale?.takeIf { own && !it.fixed }?.let { window(it.lowC, it.highC) }
             ?: ContrastRange(frame!!.min.toFloat(), frame!!.max.toFloat())
         if (scale != null && rangeFixed) {
             lowC = scale.lowC.roundToInt().coerceIn(RANGE_MIN_C, RANGE_MAX_C - MIN_SPAN_C)
@@ -239,10 +280,70 @@ class ReviewScreen(
         } else {
             seedRange()
         }
+    }
 
-        choose(Panel.TOOLS)
-        showInfo()
+    /** What is on the screen now, in the form it is saved in. */
+    private fun current(): SnapshotMarkup {
+        fun hundredths(raw: Float) = Math.round(planck.rawToCelsius(raw.roundToInt()) * 100) / 100.0
+        return SnapshotMarkup(
+            spots = spots.positions(),
+            areas = areas.positions(),
+            line = if (showLine) line.start to line.end else null,
+            extremes = showExtremes,
+            isotherm = IsothermMarkup(isothermOn, isotherm.mode, isotherm.c, isotherm.secondC, fusionAsked),
+            palette = renderer.palette,
+            scale = if (rangeFixed) {
+                ScaleMarkup(true, lowC.toDouble(), highC.toDouble())
+            } else {
+                ScaleMarkup(false, hundredths(autoWindow.lo), hundredths(autoWindow.hi))
+            },
+            note = note,
+            emissivity = planck.emissivity,
+            reflectedC = reflectedC(planck),
+        )
+    }
+
+    /** Asks about unsaved changes; false when there are none and the screen can go. */
+    fun handleBack(): Boolean {
+        if (snapshot == null || current() == saved) return false
+        AlertDialog.Builder(activity)
+            .setTitle(R.string.review_unsaved)
+            .setPositiveButton(R.string.note_save) { _, _ -> save(); leave() }
+            .setNegativeButton(R.string.review_discard) { _, _ -> saved = current(); leave() }
+            .setNeutralButton(android.R.string.cancel, null)
+            .show()
+        return true
+    }
+
+    private fun backToShot() {
+        apply(shot ?: return)
         refresh()
+    }
+
+    private fun editNote() {
+        if (snapshot == null) return
+        val field = EditText(activity).apply {
+            id = R.id.reviewNoteField
+            setText(note)
+            setSelection(text.length)
+            setHint(R.string.note_hint)
+            setSingleLine()
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            filters = arrayOf(InputFilter.LengthFilter(SnapshotNote.MAX_LENGTH))
+        }
+        val frame = FrameLayout(activity).apply {
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(field)
+        }
+        AlertDialog.Builder(activity)
+            .setTitle(R.string.note_title)
+            .setView(frame)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                note = SnapshotNote.clean(field.text.toString())
+                bind()
+            }
+            .show()
     }
 
     /** Lets go of the snapshot once its screen is left. */
@@ -325,6 +426,7 @@ class ReviewScreen(
         picture.line = lineLabel(frame, r)
         picture.extremes = if (showExtremes) r.extremes(frame) else emptyList()
         composed?.let { picture.setImage(it, rotation, mirrored) }
+        asShotButton.visibility = if (current() == shot) View.GONE else View.VISIBLE
     }
 
     // --- controls -------------------------------------------------------------------
@@ -370,6 +472,8 @@ class ReviewScreen(
     /** Sets every control to the state it stands for. */
     private fun bind() {
         val r = readings()
+        showInfo()
+        asShotButton.visibility = if (current() == shot) View.GONE else View.VISIBLE
         spotCount.text = spots.count.toString()
         enable(R.id.reviewSpotMinus, spots.count > 0)
         enable(R.id.reviewSpotPlus, spots.count < SpotMeter.MAX)
@@ -481,8 +585,6 @@ class ReviewScreen(
 
     // --- what the snapshot is, and further cards of it ---------------------------------
 
-    private fun note(): String? = snapshot?.let { it.markup?.note ?: it.counts.meta["note"] }
-
     private fun place(): String? {
         val s = snapshot ?: return null
         val (lat, lon) = s.markup?.place ?: run {
@@ -498,10 +600,24 @@ class ReviewScreen(
         val date = s.takenAt?.let {
             DateFormat.format(DateFormat.getBestDateTimePattern(locale, "ddMMyyyyHHmm"), it).toString()
         }
-        info.text = listOfNotNull(date ?: s.base, note()).joinToString(" · ")
+        info.text = listOfNotNull(date ?: s.base, note).joinToString(" · ")
     }
 
-    private fun saveCard() {
+    /** The markup to write, or null when what is on file already says it. */
+    private fun edited(s: OpenedSnapshot): SnapshotMarkup? {
+        val now = current()
+        // An emissivity of its own means markup made here, for a snapshot that came without:
+        // that is the first edit, not how it was taken.
+        val before = s.markup?.let { m -> m.asShot ?: m.takeIf { it.emissivity == null } }
+        return when {
+            now == saved -> null
+            // Taken back to how it was: nothing is left of the editing.
+            before != null && now == shot -> before
+            else -> now.copy(unit = unit(), place = s.markup?.place, asShot = before)
+        }
+    }
+
+    private fun save() {
         val s = snapshot ?: return
         val frame = frame ?: return
         val picture = composed ?: return
@@ -530,20 +646,28 @@ class ReviewScreen(
             overlayNotes = listOfNotNull(iso?.let { r.isothermNote(it, fused) }) +
                 borrowed()?.overlayNotes.orEmpty(),
             unit = unit(),
-            note = note(),
+            note = note,
             place = place(),
             isotherm = iso,
         )
         val card = SnapshotCard.draw(activity, scene)
         val name = SnapshotSaver.extraCardName(s.base, Date())
+        val markup = edited(s)
+        if (markup != null) {
+            saved = current()
+            snapshot = OpenedSnapshot(s.base, s.counts, s.planck, markup, s.visible)
+        }
         thread(name = "flir-card") {
             val message = try {
+                if (markup != null) SnapshotFiles.saveMarkup(activity, store, s.base, markup)
                 val saved = SnapshotSaver.save(
                     activity, card.bitmap, name, note = scene.note, place = scene.place, caption = card.caption,
                 )
                 activity.getString(R.string.saved_to, saved.displayPath)
             } catch (e: Exception) {
                 Log.e("Kelvinscope", "card save failed", e)
+                // Not on file: "Save" has to try again, and leaving has to ask.
+                if (markup != null) activity.runOnUiThread { if (snapshot?.markup === markup) saved = null }
                 activity.getString(R.string.save_failed, e.message ?: e.javaClass.simpleName)
             }
             activity.runOnUiThread { Toast.makeText(activity, message, Toast.LENGTH_LONG).show() }

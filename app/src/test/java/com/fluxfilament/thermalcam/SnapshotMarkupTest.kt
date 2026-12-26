@@ -162,4 +162,16 @@ class SnapshotMarkupTest {
         assert("\"unit\": \"F\"" in text)
         assert("\\\"северная\\\"" in text)
     }
+
+    @Test
+    fun anEditedSnapshotRemembersHowItWasTaken() {
+        val shot = SnapshotMarkup(spots = listOf(Spot(0.5f, 0.5f)), note = "a \"b\"\n{", place = 1.5 to -2.25)
+        val edited = shot.copy(note = null, emissivity = 0.8, reflectedC = -5, asShot = shot)
+        assertEquals(edited, SnapshotMarkup.parse(edited.encode()))
+        // One step back only, and values from a damaged file are dropped.
+        assertEquals(edited, SnapshotMarkup.parse(edited.copy(asShot = shot.copy(asShot = shot)).encode()))
+        val odd = SnapshotMarkup.parse(edited.encode().replace("0.8", "7.0").replace("-5,", "9999,"))!!
+        assertEquals(null, odd.emissivity)
+        assertEquals(null, odd.reflectedC)
+    }
 }

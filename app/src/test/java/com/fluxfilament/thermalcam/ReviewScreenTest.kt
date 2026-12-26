@@ -17,6 +17,7 @@
 package com.fluxfilament.thermalcam
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ContentProvider
 import android.content.ContentUris
 import android.content.ContentValues
@@ -52,6 +53,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowToast
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -71,6 +73,10 @@ class ReviewScreenTest {
         class Entry(val name: String, val file: File, val path: String?)
 
         val entries = linkedMapOf<Long, Entry>()
+
+        /** Refuses to be written to. */
+        @Volatile
+        var full = false
 
         fun put(name: String, bytes: ByteArray): Uri {
             val id = entries.size + 1L
@@ -105,7 +111,7 @@ class ReviewScreenTest {
         }
 
         override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor =
-            ParcelFileDescriptor.open(entries.getValue(ContentUris.parseId(uri)).file, ParcelFileDescriptor.parseMode(mode))
+            if (full && mode != "r") throw java.io.FileNotFoundException("full") else ParcelFileDescriptor.open(entries.getValue(ContentUris.parseId(uri)).file, ParcelFileDescriptor.parseMode(mode))
 
         override fun update(uri: Uri, v: ContentValues?, s: String?, a: Array<String>?) = 1
         override fun delete(uri: Uri, s: String?, a: Array<String>?) = 0
@@ -191,6 +197,21 @@ class ReviewScreenTest {
         idle()
     }
 
+    private fun MainActivity.answer(button: Int) {
+        (ShadowDialog.getLatestDialog() as AlertDialog).getButton(button).performClick()
+        idle()
+    }
+
+    private fun Media.text(name: String) = entries.values.single { it.name == name }.file.readText()
+
+    /** "Save", and the thread behind it. */
+    private fun MainActivity.save() {
+        ShadowToast.reset()
+        findViewById<View>(R.id.reviewCard).performClick()
+        waitFor("the toast") { ShadowToast.getTextOfLatestToast() != null }
+        assertTrue(ShadowToast.getTextOfLatestToast(), ShadowToast.getTextOfLatestToast().startsWith("Snapshot saved"))
+    }
+
     private fun stepUp(seek: SeekBar) = (seek.parent as ViewGroup).getChildAt(2).performClick()
 
     @Test
@@ -243,6 +264,9 @@ class ReviewScreenTest {
         assertNull(a.picture.line)
 
         a.back()
+        assertTrue("left without asking about the changes", a.shown(R.id.screenReview))
+        a.answer(AlertDialog.BUTTON_NEGATIVE)
+        assertEquals("changes written though refused", markup.encode(), media.text("s.json"))
         assertTrue("back goes where it was opened from", a.shown(R.id.screenSettings))
         assertFalse(a.shown(R.id.screenReview))
         a.back()
@@ -265,6 +289,7 @@ class ReviewScreenTest {
         // Copies, not the live tools themselves.
         a.picture.onSpotMoved!!(0, 0.1f, 0.1f)
         a.back()
+        a.answer(AlertDialog.BUTTON_NEGATIVE)
         a.back()
         FakeCamera.frame(a, ScreenshotTest.scene())
         assertEquals(live, a.livePicture.places())
@@ -300,6 +325,126 @@ class ReviewScreenTest {
         assertEquals("Fuse box, cellar", PngText.read(added[0].file.readBytes())[PngText.COMMENT])
         assertTrue(counts.contentEquals(media.entries.values.first { it.name.endsWith(".pgm") }.file.readBytes()))
         added[0].file.copyTo(File("build/screenshots").apply { mkdirs() }.resolve("review-card-en.png"), overwrite = true)
+    }
+
+    @Test
+    fun editsAreKeptAndCanBeTakenBack() {
+        val name = "flir-20261220-183005"
+        media.put("$name.json", markup.encode().toByteArray())
+        val counts = pgm()
+        val uri = media.put("$name.pgm", counts)
+        val a = start()
+        a.open(uri)
+        assertFalse("nothing to take back yet", a.shown(R.id.reviewAsShot))
+        a.picture.onSpotMoved!!(0, 0.9f, 0.9f)
+        assertTrue(a.shown(R.id.reviewAsShot))
+        a.findViewById<View>(R.id.reviewLineSwitch).performClick()
+        stepUp(a.findViewById(R.id.reviewEmissivitySeek))
+        stepUp(a.findViewById(R.id.reviewReflectedSeek))
+        a.findViewById<View>(R.id.reviewInfo).performClick()
+        (ShadowDialog.getLatestDialog() as AlertDialog).findViewById<TextView>(R.id.reviewNoteField).text = " Cellar,  after repair "
+        a.answer(AlertDialog.BUTTON_POSITIVE)
+        assertTrue(a.text(R.id.reviewInfo), a.text(R.id.reviewInfo).endsWith("Cellar, after repair"))
+        a.save()
+
+        val written = SnapshotMarkup.parse(media.text("$name.json"))!!
+        assertEquals(markup, written.asShot)
+        assertEquals(0.81, written.emissivity!!, 1e-9)
+        assertEquals(11, written.reflectedC)
+        assertEquals("Cellar, after repair", written.note)
+        assertTrue("the counts were written to", counts.contentEquals(media.entries.values.first { it.name == "$name.pgm" }.file.readBytes()))
+        a.back()
+        assertTrue("asked though saved", a.shown(R.id.screenSettings))
+        a.back()
+
+        a.open(uri)
+        assertEquals(Spot(0.9f, 0.9f), a.picture.places()[0])
+        assertNull(a.picture.line)
+        assertEquals("ε 0.81", a.text(R.id.reviewEmissivityLabel))
+        assertEquals("refl. 11 °C", a.text(R.id.reviewReflectedLabel))
+        assertEquals("At the shot: ε 0.80, reflected 10 °C", a.text(R.id.reviewSavedValues))
+        a.window.decorView.let { root ->
+            idle()
+            val b = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+            root.draw(Canvas(b))
+            FileOutputStream(File("build/screenshots").apply { mkdirs() }.resolve("review-edited-en.png")).use {
+                b.compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
+        }
+        a.findViewById<View>(R.id.reviewAsShot).performClick()
+        assertEquals(markup.spots, a.picture.places())
+        assertEquals("ε 0.80", a.text(R.id.reviewEmissivityLabel))
+        assertTrue(a.text(R.id.reviewInfo), a.text(R.id.reviewInfo).endsWith("Fuse box, cellar"))
+        assertFalse(a.shown(R.id.reviewAsShot))
+        a.save()
+        assertEquals("the file is as the shutter left it", markup.encode(), media.text("$name.json"))
+    }
+
+    @Test
+    fun savingOnTheWayOutWritesAndLeaves() {
+        media.put("s.json", markup.encode().toByteArray())
+        val a = start()
+        a.open(media.put("s.pgm", pgm()))
+        a.findViewById<View>(R.id.reviewSpotMinus).performClick()
+        a.back()
+        a.answer(AlertDialog.BUTTON_POSITIVE)
+        assertTrue(a.shown(R.id.screenSettings))
+        waitFor("the toast") { ShadowToast.getTextOfLatestToast() != null }
+        assertEquals(1, SnapshotMarkup.parse(media.text("s.json"))!!.spots.size)
+    }
+
+    @Test
+    fun aClearedNoteStaysCleared() {
+        media.put("s.json", markup.encode().toByteArray())
+        val uri = media.put("s.pgm", RawCounts.encode(80, 60, ScreenshotTest.scene().raw, planck, mapOf("note" to "Fuse box, cellar")))
+        val a = start()
+        a.open(uri)
+        a.findViewById<View>(R.id.reviewInfo).performClick()
+        (ShadowDialog.getLatestDialog() as AlertDialog).findViewById<TextView>(R.id.reviewNoteField).text = ""
+        a.answer(AlertDialog.BUTTON_POSITIVE)
+        a.save()
+        a.back()
+        a.back()
+        a.open(uri)
+        assertFalse(a.text(R.id.reviewInfo), a.text(R.id.reviewInfo).contains("cellar"))
+    }
+
+    @Test
+    fun aSnapshotWithoutMarkupGetsItsOwnOnSaving() {
+        val uri = media.put("old.pgm", pgm())
+        val a = start()
+        a.open(uri)
+        a.picture.onSpotMoved!!(0, 0.1f, 0.2f)
+        a.save()
+        val written = SnapshotMarkup.parse(media.text("old.json"))!!
+        assertEquals(Spot(0.1f, 0.2f), written.spots[0])
+        assertEquals(0.95, written.emissivity!!, 1e-6)
+        assertNull("how it was taken is not known", written.asShot)
+        a.picture.onSpotMoved!!(0, 0.3f, 0.3f)
+        a.save()
+        val again = SnapshotMarkup.parse(media.text("old.json"))!!
+        assertEquals(Spot(0.3f, 0.3f), again.spots[0])
+        assertNull("the first edit passed off as how it was taken", again.asShot)
+    }
+
+    @Test
+    fun aFailedSaveIsNotTakenForASavedOne() {
+        media.put("s.json", markup.encode().toByteArray())
+        val a = start()
+        a.open(media.put("s.pgm", pgm()))
+        a.findViewById<View>(R.id.reviewSpotMinus).performClick()
+        media.full = true
+        ShadowToast.reset()
+        a.findViewById<View>(R.id.reviewCard).performClick()
+        waitFor("the toast") { ShadowToast.getTextOfLatestToast() != null }
+        assertFalse(ShadowToast.getTextOfLatestToast().startsWith("Snapshot saved"))
+        assertEquals("the markup was damaged", markup.encode(), media.text("s.json"))
+        a.back()
+        assertTrue("left as if saved", a.shown(R.id.screenReview))
+        media.full = false
+        a.answer(AlertDialog.BUTTON_NEUTRAL)
+        a.save()
+        assertEquals(1, SnapshotMarkup.parse(media.text("s.json"))!!.spots.size)
     }
 
     @Test

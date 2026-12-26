@@ -76,7 +76,7 @@ object SnapshotFiles {
         return assemble(
             base,
             bytes,
-            sibling(context, SnapshotSaver.markupName(base)) ?: gallery.markup(base),
+            gallery.markup(base) ?: sibling(context, SnapshotSaver.markupName(base)),
             sibling(context, SnapshotSaver.visibleName(base)),
         )
     }
@@ -109,6 +109,38 @@ object SnapshotFiles {
     } catch (_: Exception) {
         // Gone, or no longer ours: the snapshot opens without it.
         null
+    }
+
+    /**
+     * Puts [markup] in place of what the snapshot [base] had, wherever that is, or
+     * beside its counts when it had none. The counts file is never touched.
+     */
+    fun saveMarkup(context: Context, gallery: GalleryStore, base: String, markup: SnapshotMarkup) {
+        val bytes = markup.encode().toByteArray(Charsets.UTF_8)
+        if (gallery.replaceMarkup(base, bytes) || replaceSibling(context, SnapshotSaver.markupName(base), bytes)) return
+        if (!gallery.saveMarkup(markup, base)) SnapshotSaver.saveMarkup(context, markup, base)
+    }
+
+    private fun replaceSibling(context: Context, name: String, bytes: ByteArray): Boolean {
+        // On older versions SnapshotSaver writes to the same path again anyway.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
+        replace(context, find(context, name) ?: return false, bytes)
+        return true
+    }
+
+    /** Overwrites [uri], and puts the old content back when that goes wrong halfway. */
+    fun replace(context: Context, uri: Uri, bytes: ByteArray) {
+        val resolver = context.contentResolver
+        fun write(content: ByteArray) = resolver.openOutputStream(uri, "wt").use {
+            (it ?: throw java.io.IOException("no output stream")).write(content)
+        }
+        val before = resolver.openInputStream(uri)?.use { it.readBytes() }
+        try {
+            write(bytes)
+        } catch (e: Exception) {
+            if (before != null) runCatching { write(before) }
+            throw e
+        }
     }
 
     /** Deletes one of the app's own files called [name], if there is one. */

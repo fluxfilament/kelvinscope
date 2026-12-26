@@ -49,6 +49,11 @@ data class SnapshotMarkup(
     val note: String? = null,
     /** Latitude, longitude. */
     val place: Pair<Double, Double>? = null,
+    /** Emissivity and reflected temperature when edited since; null for those in the counts file. */
+    val emissivity: Double? = null,
+    val reflectedC: Int? = null,
+    /** What the snapshot was saved with, once it has been edited; never has one itself. */
+    val asShot: SnapshotMarkup? = null,
 ) {
 
     /**
@@ -59,7 +64,9 @@ data class SnapshotMarkup(
      * stub. Floats are written with Kotlin's shortest round-tripping form, so what
      * is read back is exactly what was written.
      */
-    fun encode(): String {
+    fun encode(): String = body() + "\n"
+
+    private fun body(): String {
         val out = StringBuilder()
         out.append("{\n")
         out.append("  \"format\": ").append(quote(FORMAT)).append(",\n")
@@ -88,8 +95,11 @@ data class SnapshotMarkup(
         place?.let { (lat, lon) ->
             out.append("  \"place\": {\"latitude\": ${num(lat)}, \"longitude\": ${num(lon)}},\n")
         }
+        emissivity?.let { out.append("  \"emissivity\": ").append(num(it)).append(",\n") }
+        reflectedC?.let { out.append("  \"reflected_c\": ").append(it).append(",\n") }
+        asShot?.let { out.append("  \"as_shot\": ").append(it.copy(asShot = null).body().replace("\n", "\n  ")).append(",\n") }
         out.append("  \"unit\": ").append(quote(if (unit == TempUnit.CELSIUS) "C" else "F")).append("\n")
-        out.append("}\n")
+        out.append("}")
         return out.toString()
     }
 
@@ -102,6 +112,9 @@ data class SnapshotMarkup(
          * not need it: [parse] skips what it does not know.
          */
         const val VERSION = 1
+
+        /** Anything outside is a damaged file, not a room. */
+        private val REFLECTED_RANGE_C = -100..500
 
         const val EXTENSION = "json"
         const val MIME = "application/json"
@@ -169,6 +182,9 @@ data class SnapshotMarkup(
                 unit = if (root["unit"] == "F") TempUnit.FAHRENHEIT else TempUnit.CELSIUS,
                 note = (root["note"] as? String)?.takeIf { it.isNotEmpty() },
                 place = place,
+                emissivity = (root["emissivity"] as? Double)?.takeIf { it in Planck.MIN_EMISSIVITY..1.0 },
+                reflectedC = wholeOf(root["reflected_c"])?.takeIf { it in REFLECTED_RANGE_C },
+                asShot = (root["as_shot"] as? Map<*, *>)?.let { fromJson(it - "as_shot") },
             )
         }
 

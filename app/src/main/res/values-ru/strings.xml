@@ -254,8 +254,7 @@
     <string name="area_readings">Max %1$s\nСр %2$s\nMin %3$s</string>
     <string name="row_open_snapshot">Открыть снимок</string>
     <string name="open_snapshot_note">Выберите .pgm из Pictures/Kelvinscope/raw. Снимок откроется со своими точками, областями и излучательной способностью, их можно менять; настройки камеры останутся прежними.</string>
-    <string name="review_card">Карточка</string>
-    <string name="review_card_description">Сохранить новую карточку с тем, что на экране</string>
+    <string name="review_card_description">Сохранить правки и новую карточку</string>
     <string name="review_picture_description">Сохранённый снимок</string>
     <string name="review_tab_tools">Замер</string>
     <string name="review_tab_scale">Шкала</string>
@@ -382,4 +381,7 @@
     <string name="share_without_place">Отправить без координат</string>
     <string name="share_with_place">Отправить с координатами</string>
     <string name="share_place_failed">Убрать координаты с этой карточки не удалось. Ничего не отправлено.</string>
+    <string name="review_as_shot">Вернуть как при съёмке</string>
+    <string name="review_unsaved">Сохранить правки в снимке?</string>
+    <string name="review_discard">Не сохранять</string>
 </resources>

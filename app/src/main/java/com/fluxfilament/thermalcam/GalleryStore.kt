@@ -106,12 +106,27 @@ class GalleryStore(private val context: Context, private val prefs: SharedPrefer
 
     /** The markup written by [saveMarkup] for the snapshot [base], or null. */
     fun markup(base: String): ByteArray? = try {
-        val name = SnapshotSaver.markupName(base)
-        val tree = tree()
-        rawIn(album(tree))?.let { raw -> children(tree, raw.id).firstOrNull { it.name == name } }
-            ?.let { read(StoredFile(it.name, it.id, inRaw = true)) }
+        markupFile(base)?.let(::read)
     } catch (_: Exception) {
         null
+    }
+
+    /** Overwrites the markup of [base]; false when there is none in the folder. */
+    fun replaceMarkup(base: String, bytes: ByteArray): Boolean {
+        val file = try {
+            markupFile(base)
+        } catch (_: Exception) {
+            null
+        } ?: return false
+        SnapshotFiles.replace(context, uri(file), bytes)
+        return true
+    }
+
+    private fun markupFile(base: String): StoredFile? {
+        val name = SnapshotSaver.markupName(base)
+        val tree = tree()
+        return rawIn(album(tree))?.let { raw -> children(tree, raw.id).firstOrNull { it.name == name } }
+            ?.let { StoredFile(it.name, it.id, inRaw = true) }
     }
 
     private fun tree(): Uri {

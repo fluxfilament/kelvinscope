@@ -72,8 +72,9 @@ camera the app works with.
   CSV table of degrees.
 - **Gallery.** Saved snapshots by day, to share (without the coordinates,
   if the card has them), delete or measure again:
-  a snapshot opens with the tools and emissivity it was taken with, and all
-  of them can be changed. The folder is chosen once in the system dialog;
+  a snapshot opens with the tools and emissivity it was taken with. All of
+  them and the note can be changed and saved, and taken back to how they were
+  at the shot; the measured counts are never written to. The folder is chosen once in the system dialog;
   there is no storage permission.
 - **Recording:** a temperature log of every spot, Max and Min once a
   second to a CSV file, with a graph of the last ten minutes on the

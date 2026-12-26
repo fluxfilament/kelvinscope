@@ -297,6 +297,21 @@ class GalleryScreenTest {
     }
 
     @Test
+    fun editedMarkupReplacesTheFileBesideTheCounts() {
+        val base = "flir-20261220-183005"
+        put(base, "Fuse box, cellar")
+        val a = opened()
+        a.tiles().single().performClick()
+        waitFor("the snapshot") { a.shown(R.id.screenReview) }
+        a.findViewById<View>(R.id.reviewSpotMinus).performClick()
+        a.findViewById<View>(R.id.reviewCard).performClick()
+        val json = File(album, "raw/$base.json")
+        waitFor("the new markup") { SnapshotMarkup.parse(json.readText())?.spots?.isEmpty() == true }
+        assertEquals(1, SnapshotMarkup.parse(json.readText())!!.asShot!!.spots.size)
+        assertEquals("one markup file", 1, File(album, "raw").list()!!.count { it.endsWith(".json") })
+    }
+
+    @Test
     fun markupGoesNowhereWithoutTheFolderThatHoldsTheCounts() {
         val markup = SnapshotMarkup(spots = emptyList())
         assertFalse("no folder", GalleryStore(start(), prefs).saveMarkup(markup, "flir-20261220-183005.png"))

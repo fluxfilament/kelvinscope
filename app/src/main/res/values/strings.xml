@@ -257,8 +257,7 @@
     <string name="area_readings">Max %1$s\nAvg %2$s\nMin %3$s</string>
     <string name="row_open_snapshot">Open a snapshot</string>
     <string name="open_snapshot_note">Pick a .pgm from Pictures/Kelvinscope/raw. It opens with the spots, areas and emissivity it was saved with, and they can be changed; the camera\'s own settings stay as they are.</string>
-    <string name="review_card">Card</string>
-    <string name="review_card_description">Save a new card with what is on screen</string>
+    <string name="review_card_description">Save the changes and a new card</string>
     <string name="review_picture_description">Saved snapshot</string>
     <string name="review_tab_tools">Tools</string>
     <string name="review_tab_scale">Scale</string>
@@ -383,4 +382,7 @@
     <string name="share_without_place">Send without coordinates</string>
     <string name="share_with_place">Send with coordinates</string>
     <string name="share_place_failed">The coordinates could not be taken off this card. Nothing was sent.</string>
+    <string name="review_as_shot">Back to how it was taken</string>
+    <string name="review_unsaved">Save the changes to this snapshot?</string>
+    <string name="review_discard">Don\'t save</string>
 </resources>

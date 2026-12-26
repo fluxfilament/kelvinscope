@@ -255,8 +255,7 @@
     <string name="area_readings">Máx %1$s\nMéd %2$s\nMín %3$s</string>
     <string name="row_open_snapshot">Abrir uma captura</string>
     <string name="open_snapshot_note">Escolha um .pgm em Pictures/Kelvinscope/raw. Ele abre com os pontos, as áreas e a emissividade com que foi salvo, e tudo pode ser alterado; os ajustes da câmera não mudam.</string>
-    <string name="review_card">Ficha</string>
-    <string name="review_card_description">Salvar uma nova ficha com o que está na tela</string>
+    <string name="review_card_description">Salvar as alterações e uma ficha nova</string>
     <string name="review_picture_description">Captura salva</string>
     <string name="review_tab_tools">Medir</string>
     <string name="review_tab_scale">Escala</string>
@@ -382,4 +381,7 @@
     <string name="share_without_place">Enviar sem coordenadas</string>
     <string name="share_with_place">Enviar com coordenadas</string>
     <string name="share_place_failed">Não foi possível tirar as coordenadas desta ficha. Nada foi enviado.</string>
+    <string name="review_as_shot">Voltar a como foi capturada</string>
+    <string name="review_unsaved">Salvar as alterações nesta captura?</string>
+    <string name="review_discard">Não salvar</string>
 </resources>

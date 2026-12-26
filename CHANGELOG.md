@@ -28,11 +28,16 @@ versions follow [Semantic Versioning](https://semver.org/).
   Once the folder is chosen, a snapshot's markup is written beside its counts
   instead of to `Download`. Sharing a card with coordinates on it asks first
   whether to send it with them or a copy without; the saved card stays as it is.
+- Editing a saved snapshot. "Save" keeps the changed tools, emissivity,
+  reflected temperature, isotherm, palette, scale and note in the snapshot's
+  `.json` and adds a card; one button takes it all back to how it was at the
+  shot, which the `.json` remembers. The `.pgm` is never written to. Leaving
+  with unsaved changes asks first.
 - A screen of its own for a saved snapshot. "Open a snapshot" now shows the
   picture the way it was taken: its spots, areas, line, Max/Min markers,
   isotherm, palette, scale, emissivity and reflected temperature, all of them
   adjustable. The live tools and settings stay as they are, and the camera
-  goes on underneath. "Card" saves a further card named after the snapshot;
+  goes on underneath. "Save" adds a further card named after the snapshot;
   the `.pgm` and the markup are never rewritten. A snapshot without markup
   opens with the live tools and emissivity, as before.
 - The isotherm's thresholds on the colour scale, live and on the saved card:

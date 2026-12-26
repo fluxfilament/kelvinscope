@@ -690,7 +690,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
         setUpLiveScreen()
         setUpNavigation()
         emissivity = EmissivityScreen(this, prefs, { planck.emissivity }, ::applyEmissivity, ::steppable)
-        review = ReviewScreen(this, { tempUnit }, ::steppable)
+        review = ReviewScreen(this, { tempUnit }, ::steppable, GalleryStore(this, prefs)) { handleBack() }
         @Suppress("DEPRECATION")
         gallery = GalleryScreen(this, prefs, { startActivityForResult(it, REQUEST_FOLDER) }, ::showSnapshot)
         setUpRange()
@@ -1095,6 +1095,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
             return true
         }
         if (screen == Screen.GALLERY && gallery.handleBack()) return true
+        if (screen == Screen.REVIEW && review.handleBack()) return true
         val previous = backStack.removeLastOrNull() ?: return false
         if (screen == Screen.REVIEW) review.close()
         show(previous)
