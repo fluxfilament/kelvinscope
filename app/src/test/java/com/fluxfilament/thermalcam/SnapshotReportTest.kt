@@ -157,6 +157,12 @@ class SnapshotReportTest {
     }
 
     @Test
+    fun theReflectedTemperatureIsNamedAlsoAtItsDefault() {
+        val html = report(snapshot(markup.copy(reflectedC = Materials.DEFAULT_REFLECTED_C)))
+        assertTrue(html.contains("refl. ${Materials.DEFAULT_REFLECTED_C} °C"))
+    }
+
+    @Test
     fun nothingIsFetchedFromOutside() {
         val html = report(snapshot(markup), snapshot(markup))
         assertFalse(Regex("https?://|//[a-z]").containsMatchIn(html.replace(Regex("base64,[^\"]+"), "")))

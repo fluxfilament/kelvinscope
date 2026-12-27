@@ -121,7 +121,7 @@ class SnapshotReport(
             photoPicture?.let { figure(it, false, R.string.report_photo, "") }
             append("</div>\n<p class=\"hint\">${text(R.string.report_point)}</p>\n</div>\n")
             append(tables(frame, markup, planck, r, extremes))
-            append("<p class=\"settings\">${escape(SnapshotCard.settings(context, scene).joinToString(" · "))}</p>\n</section>\n")
+            append("<p class=\"settings\">${escape(SnapshotCard.settings(context, scene, full = true).joinToString(" · "))}</p>\n</section>\n")
         }
         return Part(escape(name), escape(taken), extremes.first { it.hot }.text, extremes.first { !it.hot }.text, html)
     }

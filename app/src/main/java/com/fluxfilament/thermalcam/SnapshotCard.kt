@@ -472,8 +472,11 @@ object SnapshotCard {
         return (tokens + settings(context, scene)).joinToString(SEPARATOR)
     }
 
-    /** What the readings of [scene] depend on, and what was painted on it, in words. */
-    fun settings(context: Context, scene: CardScene): List<String> {
+    /**
+     * What the readings of [scene] depend on, and what was painted on it, in words. The
+     * room default of the reflected temperature is left out unless [full].
+     */
+    fun settings(context: Context, scene: CardScene, full: Boolean = false): List<String> {
         val locale = context.uiLocale()
         val tokens = mutableListOf<String>()
         val info = scene.geometry
@@ -495,7 +498,7 @@ object SnapshotCard {
         }
         // Only when moved off the room default: it is part of what the numbers mean.
         val reflectedC = (scene.planck.reflectedTemperature - 273.15).roundToInt()
-        if (reflectedC != Materials.DEFAULT_REFLECTED_C) {
+        if (full || reflectedC != Materials.DEFAULT_REFLECTED_C) {
             tokens += context.getString(
                 R.string.card_reflected, "${scene.unit.whole(reflectedC)} ${scene.unit.symbol}",
             )
