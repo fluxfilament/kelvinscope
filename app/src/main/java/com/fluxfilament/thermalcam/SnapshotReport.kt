@@ -112,15 +112,18 @@ class SnapshotReport(
             if (withPlace) s.place?.let { append(" · ${escape(it)}") }
             append("</p>\n")
             val turned = temperatures(frame, planck, rotation, mirrored)
+            val photoBeside = photoPicture?.takeIf { withPhotos }
+            // Where no photo is, the readings go beside the picture; on a phone, under it.
+            append(if (photoBeside == null) "<div class=\"alone\">\n" else "<div>\n")
             append("<div class=\"shot\" data-w=\"${turned.width}\" data-t=\"${turned.text}\" ")
             append("data-unit=\"${unit.symbol}\" data-point=\"${String.format(locale, "%.1f", 0.0)[1]}\">\n<div class=\"pics\">\n")
             // Drawn blocks compress best as PNG; with a photo mixed in, that would be a megabyte.
             val plain = scene.blend.isThermal && !scene.fused
             figure(SnapshotCard.picture(context, scene), plain, R.string.report_heat, scale(scene, r))
-            photoPicture?.takeIf { withPhotos }?.let { figure(it, false, R.string.report_photo, "") }
-            append("</div>\n<p class=\"hint\">${text(R.string.report_point)}</p>\n</div>\n")
+            photoBeside?.let { figure(it, false, R.string.report_photo, "") }
+            append("</div>\n<p class=\"hint\">${text(R.string.report_point)}</p>\n</div>\n<div class=\"readings\">\n")
             append(tables(frame, markup, planck, r, extremes))
-            append("<p class=\"settings\">${escape(settings(scene, r).joinToString(" · "))}</p>\n</section>\n")
+            append("<p class=\"settings\">${escape(settings(scene, r).joinToString(" · "))}</p>\n</div>\n</div>\n</section>\n")
         }
         return Part(escape(name), escape(taken), extremes.first { it.hot }.text, extremes.first { !it.hot }.text, html)
     }
@@ -371,13 +374,16 @@ figcaption{margin-bottom:6px}
 .hint{display:none;margin:10px 0 0;color:#6b6152;font-size:14px}
 .js .hint{display:block}
 .tables{display:flex;flex-wrap:wrap;gap:0 32px;align-items:flex-start}
+.alone{display:flex;flex-wrap:wrap;gap:0 32px;align-items:flex-start}
+.alone .shot{flex:1 1 280px;max-width:460px}
+.alone .readings{flex:1 1 280px;padding-top:12px}
 table{border-collapse:collapse;margin:14px 0;font-variant-numeric:tabular-nums}
 th,td{text-align:right;padding:5px 12px 5px 0;border-bottom:1px solid #e8e1d4}
 th:first-child,td:first-child{text-align:left}
 thead th{font-size:13px;font-weight:600;color:#6b6152}
 tbody th{font-weight:400}
 a{color:#9a4a12}
-@media print{body{max-width:none;padding:0;font-size:12px}section{break-inside:avoid}figure{flex-basis:0;max-width:300px}.pic i,.js .hint{display:none!important}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+@media print{body{max-width:none;padding:0;font-size:12px}section{break-inside:avoid}figure{flex-basis:0;max-width:300px}.alone .shot{flex:0 0 300px}.alone .readings{flex-basis:0}.pic i,.js .hint{display:none!important}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 """.trim()
 
         private val SCRIPT = """

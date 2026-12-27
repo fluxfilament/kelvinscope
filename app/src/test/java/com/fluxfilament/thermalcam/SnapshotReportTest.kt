@@ -178,6 +178,15 @@ class SnapshotReportTest {
     }
 
     @Test
+    fun withoutAPhotoTheReadingsGoBesideThePicture() {
+        val html = report(snapshot(markup), withPhotos = false)
+        keep("alone.html", html)
+        assertTrue(html.contains("<div class=\"alone\">"))
+        assertFalse(report(snapshot(markup)).contains("<div class=\"alone\">"))
+        assertEquals("every block closed", Regex("<div").findAll(html).count(), Regex("</div>").findAll(html).count())
+    }
+
+    @Test
     fun thePhotosCanBeLeftOut() {
         val mixed = snapshot(markup.copy(photo = markup.photo!!.copy(mix = 100)))
         val only = pictures(report(mixed, withPhotos = false)).single()
