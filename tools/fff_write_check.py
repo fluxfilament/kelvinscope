@@ -27,6 +27,11 @@ What goes into the file:
 Usage, from the repository root:
   python3 tools/fff_write_check.py SNAPSHOT.pgm [--card CARD.png] [-o OUT.jpg]
       [--raw-format png|raw] [--no-extra] [--exiftool PATH] [--write-only]
+  python3 tools/fff_write_check.py SNAPSHOT.pgm --check SHARED-flir.jpg [--exiftool PATH]
+
+--check reads a JPEG the app wrote ("Share -> JPEG FLIR", or the samples
+FlirJpegTest leaves in app/build/flir-jpeg/) instead of writing one, and runs
+the same checks against the PGM it was made from.
 
 Needs Pillow. The checks use exiftool when found (--exiftool, $EXIFTOOL or
 PATH; an unpacked release tarball runs with plain perl, no install needed) and
@@ -310,11 +315,25 @@ def after_app_segments(jpeg, segments):
     return jpeg[:i] + b"".join(segments) + jpeg[i:]
 
 
-def write(pgm, card, out, raw_format, extra, model):
+def expected(pgm):
+    """What a file made from the PGM should hold: counts turned and on the full scale."""
     width, height, counts, meta = read_pgm(pgm)
     w, h, oriented = orient(counts, width, height, int(meta.get("rotation", 0)),
                             meta.get("mirrored") == "true")
     full = [min(65535, v * USB_SCALE) for v in oriented]
+    return w, h, full, meta
+
+
+def existing(pgm, jpeg):
+    """--check: a file written elsewhere (the app's FlirJpeg), PNG RawData assumed."""
+    w, h, full, meta = expected(pgm)
+    return dict(width=w, height=h, full=full, meta=meta, raw_format="png",
+                raw_image_bytes=None, fff_bytes=len(fff_parse.collect_fff(open(jpeg, "rb").read())),
+                jpeg_bytes=os.path.getsize(jpeg))
+
+
+def write(pgm, card, out, raw_format, extra, model):
+    w, h, full, meta = expected(pgm)
     taken_at = dt.datetime.fromisoformat(meta["taken_at"]) if meta.get("taken_at") else None
     subtype, raw_rec = raw_data_record(w, h, full, raw_format)
     records = [(RAW_DATA, subtype, 101, raw_rec),
@@ -409,6 +428,16 @@ def check_self(report, out, exp, want_c):
     compare_values(report, "fff_parse: RawData", values, exp["full"])
 
 
+def fff_raw_image(path):
+    """The PNG inside RawData, or None."""
+    fff = fff_parse.collect_fff(open(path, "rb").read())
+    order = fff_parse.byte_order(fff)
+    for kind, _sub, off, n in fff_parse.records(fff, order):
+        if kind == RAW_DATA:
+            return fff[off + 32:off + n]
+    return None
+
+
 def find_exiftool(given):
     path = given or os.environ.get("EXIFTOOL") or shutil.which("exiftool")
     if not path:
@@ -481,10 +510,17 @@ def main():
     ap.add_argument("--camera-model", default="", help="CameraModel string; empty by default")
     ap.add_argument("--exiftool", help="exiftool script or binary")
     ap.add_argument("--write-only", action="store_true")
+    ap.add_argument("--check", metavar="JPEG", help="check this JPEG (made from the PGM) instead of writing one")
     args = ap.parse_args()
 
-    out = args.out or os.path.splitext(args.pgm)[0] + "-flir.jpg"
-    exp = write(args.pgm, args.card, out, args.raw_format, not args.no_extra, args.camera_model)
+    if args.check:
+        out = args.check
+        exp = existing(args.pgm, out)
+        raw = fff_raw_image(out)
+        exp["raw_image_bytes"] = len(raw) if raw is not None else 0
+    else:
+        out = args.out or os.path.splitext(args.pgm)[0] + "-flir.jpg"
+        exp = write(args.pgm, args.card, out, args.raw_format, not args.no_extra, args.camera_model)
     m = exp["meta"]
     print(f"{out}: {exp['jpeg_bytes']} bytes, FFF {exp['fff_bytes']} bytes, "
           f"raw {exp['width']}x{exp['height']} as {exp['raw_format']} ({exp['raw_image_bytes']} bytes)")
