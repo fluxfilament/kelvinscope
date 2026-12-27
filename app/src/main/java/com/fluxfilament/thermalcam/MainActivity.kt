@@ -694,7 +694,7 @@ class MainActivity : Activity(), FlirOneCamera.Listener {
             handleBack()
         }
         @Suppress("DEPRECATION")
-        gallery = GalleryScreen(this, prefs, { startActivityForResult(it, REQUEST_FOLDER) }, ::showSnapshot)
+        gallery = GalleryScreen(this, prefs, { startActivityForResult(it, REQUEST_FOLDER) }, ::showSnapshot) { tempUnit }
         setUpRange()
         setUpOverlayControls()
         buildPaletteOptions()

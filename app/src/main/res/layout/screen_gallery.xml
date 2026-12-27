@@ -25,12 +25,24 @@
             android:src="@drawable/ic_back" />
 
         <TextView
+            android:id="@+id/galleryHeading"
             style="@style/Ff.Title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
             android:layout_weight="1"
             android:text="@string/gallery_title" />
+
+        <TextView
+            android:id="@+id/galleryReport"
+            style="@style/Ff.Button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:text="@string/report_make"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/galleryFolder"

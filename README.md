@@ -77,7 +77,9 @@ camera the app works with.
   at the shot; the measured counts are never written to. Tap a spot or an area to
   move it a pixel at a time or delete just that one. The visible photo
   can be mixed in after the shot, drawn aside like a curtain and lined up
-  with the heat for that snapshot alone. The folder is chosen once in the system dialog;
+  with the heat for that snapshot alone. Several of them make a report: one
+  HTML file with the pictures, photos and tables, which shows the temperature
+  under the pointer and needs neither the app nor the internet. The folder is chosen once in the system dialog;
   there is no storage permission.
 - **Recording:** a temperature log of every spot, Max and Min once a
   second to a CSV file, with a graph of the last ten minutes on the

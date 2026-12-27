@@ -33,6 +33,12 @@ versions follow [Semantic Versioning](https://semver.org/).
   `.json` and adds a card; one button takes it all back to how it was at the
   shot, which the `.json` remembers. The `.pgm` is never written to. Leaving
   with unsaved changes asks first.
+- A report on saved snapshots. Hold a snapshot in the gallery, tap the others,
+  then "Report": one HTML file in `Download/Kelvinscope` with the thermal
+  pictures and visible photos side by side, the readings in tables and the
+  settings they depend on. Pointing at a picture shows the temperature there.
+  Nothing in it is loaded from the internet, and it prints. Coordinates go in
+  only when asked for.
 - One spot or area of a saved snapshot at a time. A tap picks it out, and then
   arrows move it by one pixel of the sensor and a button deletes it; the ones
   after it move up a number. Touching a tool there no longer shifts it: it

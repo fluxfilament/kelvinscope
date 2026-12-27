@@ -120,6 +120,7 @@ class GalleryScreenTest {
             gate.await(10, TimeUnit.SECONDS)
             val folder = values!!.getAsString(MediaStore.MediaColumns.RELATIVE_PATH).removePrefix("Pictures/")
             files += File(File(root, folder), values.getAsString(MediaStore.MediaColumns.DISPLAY_NAME))
+            files.last().parentFile!!.mkdirs()
             return ContentUris.withAppendedId(uri, files.size - 1L)
         }
 
@@ -494,6 +495,82 @@ class GalleryScreenTest {
         val note = "Dacha, north wall under the window, the second visit after the repair"
         val out = SnapshotCard.withoutPlace(a, card(PLACE, note), bare = false)!!
         org.junit.Assert.assertArrayEquals(pixels(card(null, note)), pixels(out))
+    }
+
+    private fun MainActivity.heading() = findViewById<TextView>(R.id.galleryHeading).text.toString()
+
+    /** The dialog that comes up after [before]. */
+    private fun nextDialog(before: android.app.Dialog?): AlertDialog {
+        waitFor("a dialog") { ShadowDialog.getLatestDialog() !== before }
+        return ShadowDialog.getLatestDialog() as AlertDialog
+    }
+
+    @Test
+    fun snapshotsArePickedForAReportAndBackEndsThat() {
+        put("flir-20261220-183005", "Fuse box", 1)
+        put("flir-20261220-100000", null, 2)
+        put("flir-20261219-120000", counts = false)
+        val a = opened()
+        waitFor("all tiles") { a.tiles().size == 3 }
+        a.tiles()[0].performLongClick()
+        assertEquals("Picked: 1", a.heading())
+        assertFalse(a.shown(R.id.galleryFolder))
+        assertFalse("nothing opened", a.shown(R.id.screenReview))
+        idle()
+        a.tiles()[1].performClick()
+        idle()
+        assertEquals("Picked: 2", a.heading())
+        a.tiles()[2].performClick()
+        assertEquals("no counts, nothing to report", "Picked: 2", a.heading())
+        shoot(a, "gallery-picking-en")
+        a.tiles()[0].performClick()
+        assertEquals("Picked: 1", a.heading())
+        a.findViewById<View>(R.id.galleryBack).performClick()
+        assertTrue(a.shown(R.id.screenGallery))
+        assertEquals("Snapshots", a.heading())
+        assertTrue(a.shown(R.id.galleryFolder))
+        assertFalse(a.shown(R.id.galleryReport))
+    }
+
+    @Test
+    fun aReportIsSavedThenOpenedOrSharedAndKeepsThePlaceBack() {
+        put("flir-20261220-183005", "Fuse box", 1)
+        put("flir-20261220-100000", "Radiator", 2)
+        val json = File(album, "raw/flir-20261220-183005.json")
+        json.writeText(SnapshotMarkup.parse(json.readText())!!.copy(place = 52.5208 to 13.4094).encode())
+        val media = Robolectric.buildContentProvider(Media::class.java).create(MediaStore.AUTHORITY).get()
+        media.root = storage.root
+        media.gate.countDown()
+        fun reports() = storage.root.walk().filter { it.extension == "html" }.sortedBy { it.lastModified() }.toList()
+        val a = opened()
+        waitFor("both tiles") { a.tiles().size == 2 }
+        a.tiles()[0].performLongClick()
+        idle()
+        a.tiles()[1].performClick()
+        val none = ShadowDialog.getLatestDialog()
+        a.findViewById<View>(R.id.galleryReport).performClick()
+        val ask = nextDialog(none)
+        assertEquals(View.VISIBLE, ask.findViewById<View>(R.id.reportPlace).visibility)
+        assertFalse("off unless asked for", ask.findViewById<android.widget.CheckBox>(R.id.reportPlace).isChecked)
+        ask.findViewById<TextView>(R.id.reportTitle).text = "House <1>"
+        ask.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        val done = nextDialog(ask)
+        val html = reports().single().readText()
+        assertTrue(html.contains("<h1>House &lt;1&gt;</h1>"))
+        assertFalse("the place leaked", html.contains("52.5208"))
+        assertTrue("oldest first", html.indexOf("1. Radiator") in 0 until html.indexOf("2. Fuse box"))
+        assertEquals("Snapshots", a.heading())
+
+        done.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        idle()
+        val view = shadowOf(a).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, view.action)
+        assertEquals("text/html", view.type)
+        assertTrue(view.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+        val provider = Robolectric.buildContentProvider(ShareProvider::class.java).create(view.data!!.authority).get()
+        assertEquals("text/html", provider.getType(view.data!!))
+        val lent = ParcelFileDescriptor.AutoCloseInputStream(provider.openFile(view.data!!, "r")).use { it.readBytes() }
+        assertEquals(html, lent.toString(Charsets.UTF_8))
     }
 
     private companion object {

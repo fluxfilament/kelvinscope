@@ -44,6 +44,16 @@ class OpenedSnapshot(
     /** When it was taken: from the counts file, else from the name, else null. */
     val takenAt: Date? get() = takenAt(counts.meta["taken_at"], base)
 
+    /** Where it was taken, [SnapshotPlace.format]ted; null when that was not kept. */
+    val place: String? get() {
+        val (lat, lon) = markup?.place ?: run {
+            val lat = counts.meta["latitude"]?.toDoubleOrNull() ?: return null
+            val lon = counts.meta["longitude"]?.toDoubleOrNull() ?: return null
+            lat to lon
+        }
+        return SnapshotPlace.format(lat, lon)
+    }
+
     companion object {
         fun takenAt(meta: String?, base: String): Date? =
             parse("yyyy-MM-dd'T'HH:mm:ssXXX", meta)

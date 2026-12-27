@@ -2,4 +2,6 @@
 <resources>
     <!-- Made in code: the note's field in its dialog. -->
     <item name="reviewNoteField" type="id" />
+    <item name="reportTitle" type="id" />
+    <item name="reportPlace" type="id" />
 </resources>

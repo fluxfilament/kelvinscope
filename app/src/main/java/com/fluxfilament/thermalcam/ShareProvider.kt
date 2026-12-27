@@ -28,7 +28,8 @@ import java.io.File
 import java.io.FileNotFoundException
 
 /**
- * Lends another app a card made only to be sent: the copy without the coordinates.
+ * Lends another app a file made only to be sent: a card's copy without the coordinates,
+ * or a report on its way to a browser or a mail.
  *
  * Such a copy has no place among the snapshots, so it lives in the app's cache. The
  * provider is not exported; an app reads one file, and only when handed its address.
@@ -72,7 +73,8 @@ class ShareProvider : ContentProvider() {
         return cursor
     }
 
-    override fun getType(uri: Uri) = "image/png"
+    override fun getType(uri: Uri) =
+        if (uri.lastPathSegment?.endsWith("." + SnapshotReport.EXTENSION) == true) SnapshotReport.MIME else "image/png"
     override fun insert(uri: Uri, values: ContentValues?): Uri? = null
     override fun update(uri: Uri, values: ContentValues?, selection: String?, args: Array<String>?) = 0
     override fun delete(uri: Uri, selection: String?, args: Array<String>?) = 0
@@ -83,11 +85,11 @@ class ShareProvider : ContentProvider() {
 
         private fun folder(context: Context) = File(context.cacheDir, "share")
 
-        /** Puts [png] up under [name], sweeps out old ones, and returns its address. */
-        fun lend(context: Context, name: String, png: ByteArray): Uri {
+        /** Puts [bytes] up under [name], sweeps out old ones, and returns its address. */
+        fun lend(context: Context, name: String, bytes: ByteArray): Uri {
             val dir = folder(context).apply { mkdirs() }
             dir.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > KEEP_MS }?.forEach { it.delete() }
-            File(dir, name).writeBytes(png)
+            File(dir, name).writeBytes(bytes)
             return Uri.Builder().scheme("content").authority("${context.packageName}.share").appendPath(name).build()
         }
     }

@@ -18,18 +18,22 @@ package com.fluxfilament.thermalcam
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Intent
 import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.text.InputType
 import android.text.format.DateFormat
 import android.util.Log
 import android.util.LruCache
 import android.view.View
 import android.view.ViewGroup
 import android.widget.BaseAdapter
+import android.widget.CheckBox
+import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ListView
@@ -37,14 +41,16 @@ import android.widget.PopupMenu
 import android.widget.Space
 import android.widget.TextView
 import android.widget.Toast
+import java.io.ByteArrayOutputStream
 import java.text.ParseException
 import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Executors
 import kotlin.math.roundToInt
 
 /**
- * The saved snapshots by day, newest first: open, share, delete.
+ * The saved snapshots by day, newest first: open, share, delete, or pick some for a report.
  *
  * The folder is read and the thumbnails decoded on one background thread of its own;
  * the list holds only what is on screen and a few dozen thumbnails.
@@ -56,6 +62,8 @@ class GalleryScreen(
     private val pickFolder: (Intent) -> Unit,
     /** Shows a snapshot that has its counts. */
     private val openSnapshot: (OpenedSnapshot) -> Unit,
+    /** The unit a report is written in. */
+    private val unit: () -> TempUnit,
 ) {
     private class Thumb(val picture: Bitmap?, val note: String?)
 
@@ -70,6 +78,12 @@ class GalleryScreen(
     private val worker = Executors.newSingleThreadExecutor { Thread(it, "flir-gallery").apply { isDaemon = true } }
     private val thumbs = LruCache<String, Thumb>(60)
     private var rows: List<GalleryRow> = emptyList()
+
+    /** The snapshots picked for a report, by their names; empty when not picking. */
+    private val picked = linkedSetOf<String>()
+    private var items: List<GalleryItem> = emptyList()
+    private val heading: TextView = activity.findViewById(R.id.galleryHeading)
+    private val reportButton: View = activity.findViewById(R.id.galleryReport)
 
     private val adapter = object : BaseAdapter() {
         override fun getCount() = rows.size
@@ -91,6 +105,7 @@ class GalleryScreen(
         choose.setOnClickListener { pickFolder(store.pickIntent()) }
         folderButton.setOnClickListener { pickFolder(store.pickIntent()) }
         large.setOnClickListener { closeLarge() }
+        reportButton.setOnClickListener { prepareReport() }
     }
 
     /** The folder dialog's answer. */
@@ -113,6 +128,9 @@ class GalleryScreen(
         inBackground({ GalleryIndex.group(store.files()) }) { outcome ->
             outcome.onFailure { say(R.string.gallery_lost_text, offerFolder = true) }
             outcome.onSuccess { items ->
+                this.items = items
+                picked.retainAll(items.map { it.base }.toSet())
+                showPicked()
                 rows = GalleryIndex.rows(items, COLUMNS)
                 adapter.notifyDataSetChanged()
                 if (items.isEmpty()) say(R.string.gallery_empty_text, offerFolder = false) else showList()
@@ -120,8 +138,12 @@ class GalleryScreen(
         }
     }
 
-    /** True when back closed the large picture rather than the gallery. */
+    /** True when back closed the large picture or ended picking rather than leave the gallery. */
     fun handleBack(): Boolean {
+        if (picked.isNotEmpty()) {
+            endPicking()
+            return true
+        }
         if (large.visibility != View.VISIBLE) return false
         closeLarge()
         return true
@@ -134,11 +156,14 @@ class GalleryScreen(
     private fun showList() {
         message.visibility = View.GONE
         list.visibility = View.VISIBLE
-        folderButton.visibility = View.VISIBLE
+        folderButton.visibility = if (picked.isEmpty()) View.VISIBLE else View.GONE
     }
 
     private fun say(text: Int, offerFolder: Boolean) {
         rows = emptyList()
+        items = emptyList()
+        picked.clear()
+        showPicked()
         adapter.notifyDataSetChanged()
         messageText.setText(text)
         choose.visibility = if (offerFolder) View.VISIBLE else View.GONE
@@ -216,8 +241,16 @@ class GalleryScreen(
                 }
             }
         }
-        view.setOnClickListener { open(item) }
-        view.findViewById<View>(R.id.tileMore).setOnClickListener { menu(item, it) }
+        val chosen = item.base in picked
+        view.isSelected = chosen
+        view.setBackgroundResource(if (chosen) R.drawable.bg_opt_on else R.drawable.bg_opt)
+        view.findViewById<View>(R.id.tilePicked).visibility = if (chosen) View.VISIBLE else View.GONE
+        view.setOnClickListener { if (picked.isEmpty()) open(item) else toggle(item) }
+        view.setOnLongClickListener { toggle(item); true }
+        view.findViewById<View>(R.id.tileMore).apply {
+            visibility = if (picked.isEmpty()) View.VISIBLE else View.GONE
+            setOnClickListener { menu(item, it) }
+        }
         return view
     }
 
@@ -263,6 +296,9 @@ class GalleryScreen(
             if (item.picture != null) {
                 menu.add(R.string.gallery_share).setOnMenuItemClickListener { share(item.picture); true }
             }
+            if (item.counts != null) {
+                menu.add(R.string.gallery_to_report).setOnMenuItemClickListener { toggle(item); true }
+            }
             menu.add(R.string.gallery_delete).setOnMenuItemClickListener { confirmDelete(item); true }
             show()
         }
@@ -272,7 +308,7 @@ class GalleryScreen(
     private fun share(card: StoredFile) {
         inBackground({ PngText.read(store.read(card))[SnapshotPlace.PNG_KEY] }) { outcome ->
             outcome.onFailure(::failed).onSuccess { place ->
-                if (place == null) send(card.name, store.uri(card)) else askPlace(card)
+                if (place == null) sendCard(card.name, store.uri(card)) else askPlace(card)
             }
         }
     }
@@ -284,7 +320,7 @@ class GalleryScreen(
         )
         AlertDialog.Builder(activity)
             .setTitle(R.string.share_place_title)
-            .setItems(choices) { _, which -> if (which == 0) shareWithoutPlace(card) else send(card.name, store.uri(card)) }
+            .setItems(choices) { _, which -> if (which == 0) shareWithoutPlace(card) else sendCard(card.name, store.uri(card)) }
             .show()
     }
 
@@ -295,13 +331,15 @@ class GalleryScreen(
         }) { outcome ->
             val uri = outcome.getOrNull()
             // Never the original instead: the user has just said not to send it.
-            if (uri == null) toast(activity.getString(R.string.share_place_failed)) else send(card.name, uri)
+            if (uri == null) toast(activity.getString(R.string.share_place_failed)) else sendCard(card.name, uri)
         }
     }
 
-    private fun send(name: String, uri: Uri) {
+    private fun sendCard(name: String, uri: Uri) = send(name, uri, "image/png")
+
+    private fun send(name: String, uri: Uri, type: String) {
         val send = Intent(Intent.ACTION_SEND)
-            .setType("image/png")
+            .setType(type)
             .putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         // The grant goes with the clip; the chooser hands on only what is in it.
@@ -325,6 +363,122 @@ class GalleryScreen(
             refresh()
         }
     }
+
+    // --- the report -------------------------------------------------------------------
+
+    private fun toggle(item: GalleryItem) {
+        when {
+            picked.remove(item.base) -> Unit
+            item.counts == null -> return toast(activity.getString(R.string.report_no_counts))
+            picked.size >= SnapshotReport.MAX -> return toast(activity.getString(R.string.report_limit, SnapshotReport.MAX))
+            else -> picked += item.base
+        }
+        showPicked()
+        adapter.notifyDataSetChanged()
+    }
+
+    private fun endPicking() {
+        picked.clear()
+        showPicked()
+        adapter.notifyDataSetChanged()
+    }
+
+    private fun showPicked() {
+        val on = picked.isNotEmpty()
+        heading.text =
+            if (on) activity.getString(R.string.report_picked, picked.size) else activity.getString(R.string.gallery_title)
+        reportButton.visibility = if (on) View.VISIBLE else View.GONE
+        folderButton.visibility = if (on || list.visibility != View.VISIBLE) View.GONE else View.VISIBLE
+    }
+
+    /** Asks for the title, and about the coordinates when any of the snapshots has them. */
+    private fun prepareReport() {
+        // Oldest first: a report is read in the order things were looked at.
+        val chosen = items.filter { it.base in picked }.sortedBy { it.base }
+        if (chosen.isEmpty()) return
+        inBackground({ chosen.any { store.open(it).place != null } }) { outcome ->
+            outcome.onFailure(::reportFailed).onSuccess { askTitle(chosen, it) }
+        }
+    }
+
+    private fun askTitle(chosen: List<GalleryItem>, placed: Boolean) {
+        val title = EditText(activity).apply {
+            id = R.id.reportTitle
+            setText(R.string.report_title)
+            setSelection(text.length)
+            setHint(R.string.report_title_hint)
+            setSingleLine()
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        }
+        val place = CheckBox(activity).apply {
+            id = R.id.reportPlace
+            setText(R.string.report_place)
+            visibility = if (placed) View.VISIBLE else View.GONE
+        }
+        val fields = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(title)
+            addView(place)
+        }
+        AlertDialog.Builder(activity)
+            .setTitle(R.string.report_make)
+            .setView(fields)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.report_create) { _, _ ->
+                val typed = title.text.toString().trim().ifEmpty { activity.getString(R.string.report_title) }
+                makeReport(chosen, typed, place.isChecked)
+            }
+            .show()
+    }
+
+    private fun makeReport(chosen: List<GalleryItem>, title: String, withPlace: Boolean) {
+        toast(activity.getString(R.string.report_working))
+        val unit = unit()
+        val name = SnapshotReport.nameFor(Date())
+        inBackground({
+            val bytes = ByteArrayOutputStream()
+            bytes.writer(Charsets.UTF_8).use { out ->
+                SnapshotReport(activity, unit, title, withPlace, version()).write(chosen.size, out) { store.open(chosen[it]) }
+            }
+            val file = bytes.toByteArray()
+            val saved = SnapshotSaver.saveBytes(activity, file, name, SnapshotReport.MIME)
+            saved.displayPath to ShareProvider.lend(activity, name, file)
+        }) { outcome ->
+            outcome.onFailure(::reportFailed).onSuccess { (path, uri) ->
+                endPicking()
+                offerReport(name, path, uri)
+            }
+        }
+    }
+
+    private fun version(): String =
+        activity.packageManager.getPackageInfo(activity.packageName, 0).versionName.orEmpty()
+
+    private fun offerReport(name: String, path: String, uri: Uri) {
+        AlertDialog.Builder(activity)
+            .setTitle(R.string.report_done)
+            .setMessage(path)
+            .setPositiveButton(R.string.report_open) { _, _ -> view(name, uri) }
+            .setNegativeButton(R.string.gallery_share) { _, _ -> send(name, uri, SnapshotReport.MIME) }
+            .setNeutralButton(R.string.report_close, null)
+            .show()
+    }
+
+    private fun view(name: String, uri: Uri) {
+        val view = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, SnapshotReport.MIME)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        view.clipData = ClipData.newRawUri(name, uri)
+        try {
+            activity.startActivity(view)
+        } catch (_: ActivityNotFoundException) {
+            toast(activity.getString(R.string.report_no_app))
+        }
+    }
+
+    private fun reportFailed(e: Throwable) =
+        toast(activity.getString(R.string.report_failed, e.message ?: e.javaClass.simpleName))
 
     private fun closeLarge() {
         large.visibility = View.GONE

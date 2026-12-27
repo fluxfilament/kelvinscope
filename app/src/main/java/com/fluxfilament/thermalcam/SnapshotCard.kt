@@ -207,6 +207,17 @@ object SnapshotCard {
         return Card(card, "${lines.size}\n$data")
     }
 
+    /** The picture of [scene] alone, turned as seen, with its tools and readings on it. */
+    fun picture(context: Context, scene: CardScene): Bitmap {
+        val turned = scene.rotation % 180 != 0
+        val srcW = if (turned) scene.picture.height else scene.picture.width
+        val srcH = if (turned) scene.picture.width else scene.picture.height
+        val scale = PICTURE_LONG_SIDE.toFloat() / maxOf(srcW, srcH)
+        val out = Bitmap.createBitmap((srcW * scale).roundToInt(), (srcH * scale).roundToInt(), Bitmap.Config.ARGB_8888)
+        drawPicture(Canvas(out), scene, out.width, out.height, out.width / UNITS_ACROSS, Fonts.mono(context))
+        return out
+    }
+
     private fun dataPaint(unit: Float, mono: Typeface) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = MUTED
         textSize = 10.5f * unit
@@ -458,6 +469,13 @@ object SnapshotCard {
         tokens += DateFormat.format(DateFormat.getBestDateTimePattern(locale, "ddMMyyyyHHmm"), scene.takenAt).toString()
         // Where beside when.
         scene.place?.let { tokens += it }
+        return (tokens + settings(context, scene)).joinToString(SEPARATOR)
+    }
+
+    /** What the readings of [scene] depend on, and what was painted on it, in words. */
+    fun settings(context: Context, scene: CardScene): List<String> {
+        val locale = context.uiLocale()
+        val tokens = mutableListOf<String>()
         val info = scene.geometry
         tokens += when {
             info == null -> context.getString(R.string.geometry_unknown)
@@ -488,7 +506,7 @@ object SnapshotCard {
         tokens += scene.overlayNotes
         if (scene.rangeFixed) tokens += context.getString(R.string.card_range_fixed)
         if (scene.mirrored) tokens += context.getString(R.string.mirror_label)
-        return tokens.joinToString(SEPARATOR)
+        return tokens
     }
 
     /**

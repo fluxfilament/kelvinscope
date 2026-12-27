@@ -488,11 +488,7 @@ class ReviewScreen(
 
     // --- drawing --------------------------------------------------------------------
 
-    private fun window(lowC: Double, highC: Double): ContrastRange? {
-        val lo = planck.celsiusToRaw(lowC)
-        val hi = planck.celsiusToRaw(highC)
-        return if (lo.isNaN() || hi.isNaN() || hi <= lo) null else ContrastRange(lo.toFloat(), hi.toFloat())
-    }
+    private fun window(lowC: Double, highC: Double): ContrastRange? = SnapshotPainter.window(planck, lowC, highC)
 
     private fun currentWindow(): ContrastRange =
         (if (rangeFixed) window(lowC.toDouble(), highC.toDouble()) else null) ?: autoWindow
@@ -513,29 +509,13 @@ class ReviewScreen(
         renderer.isotherm = band
         renderer.moisture = below(borrowed()?.moistureLimitC)
         renderer.insulation = below(borrowed()?.insulationLimitC)
-        renderer.fusion = fusion
-        compositor.fovRatio = photo.fov
-        compositor.parallax = photo.offset
-        compositor.parallaxY = photo.across
-        var thermal = renderer.snapshot(frame)
-        var fused: Bitmap? = null
-        if (fusion && band != null) {
-            // The compositor draws into one bitmap of its own, and only here.
-            fused = compositor.composeFusion(frame, renderer.maskCopy(frame, thermal, band))
-            if (fused == null) {
-                // A photo that does not decode: the band is painted green instead.
-                fusion = false
-                renderer.fusion = false
-                thermal = renderer.snapshot(frame)
-            }
-        }
-        val covered = fused ?: compositor.compose(frame, thermal, blend())
-        if (covered != null && photo.curtain < 100) {
-            compositor.uncover(covered, thermal, ViewTransform.rightOf(photo.curtain / 100f, rotation, mirrored))
-        }
-        // A photo that says its size but does not decode: the card must not claim it either.
-        if (covered == null && !blend().isThermal) hasPhoto = false
-        composed = covered ?: thermal
+        val painted = SnapshotPainter.paint(
+            renderer, compositor, frame, band, fusion, photo, hasPhoto, rotation, mirrored,
+        )
+        if (band != null && !painted.fused) fusion = false
+        // The card must not claim a photo that is not in the picture either.
+        if (painted.photoFailed) hasPhoto = false
+        composed = painted.picture
         val window = currentWindow()
         scaleBar.show(renderer.palette, window.lo, window.hi, planck, unit(), shownIsotherm())
         drawTools()
@@ -770,15 +750,7 @@ class ReviewScreen(
 
     // --- what the snapshot is, and further cards of it ---------------------------------
 
-    private fun place(): String? {
-        val s = snapshot ?: return null
-        val (lat, lon) = s.markup?.place ?: run {
-            val lat = s.counts.meta["latitude"]?.toDoubleOrNull() ?: return null
-            val lon = s.counts.meta["longitude"]?.toDoubleOrNull() ?: return null
-            lat to lon
-        }
-        return SnapshotPlace.format(lat, lon)
-    }
+    private fun place(): String? = snapshot?.place
 
     private fun showInfo() {
         val s = snapshot ?: return
