@@ -295,6 +295,25 @@ class SnapshotReport(
         fun nameFor(at: Date): String =
             "kelvinscope-report-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(at) + "." + EXTENSION
 
+        /** When the report called [name] was made; null when it is not one of ours. */
+        fun madeAt(name: String): Date? {
+            val stamp = NAME.matchEntire(name)?.groupValues?.get(1) ?: return null
+            return OpenedSnapshot.takenAt(null, stamp)
+        }
+
+        /** Android adds " (1)" where a name is taken. */
+        private val NAME = Regex("""kelvinscope-report-(\d{8}-\d{6})(?: \(\d+\))?\.html""")
+
+        /** The title out of the [head] of a report's file, which begins with it. */
+        fun titleIn(head: String): String? =
+            head.substringAfter("<title>", "").substringBefore("</title>", "").ifEmpty { null }?.let(::unescape)
+
+        /** Enough of the file for [titleIn], with the longest title anyone types. */
+        const val HEAD = 8192
+
+        private fun unescape(text: String): String = text.replace("&lt;", "<").replace("&gt;", ">")
+            .replace("&quot;", "\"").replace("&#39;", "'").replace("&amp;", "&")
+
         /** Safe between tags and inside a quoted attribute. */
         fun escape(text: String): String = buildString(text.length) {
             for (c in text) when (c) {

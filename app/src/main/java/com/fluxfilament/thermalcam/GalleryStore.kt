@@ -111,6 +111,59 @@ class GalleryStore(private val context: Context, private val prefs: SharedPrefer
         null
     }
 
+    /** The reports in the folder, newest first. Throws when the folder is out of reach. */
+    fun reports(): List<StoredFile> {
+        val tree = tree()
+        val folder = album(tree).firstOrNull { it.directory && it.name == REPORTS } ?: return emptyList()
+        return children(tree, folder.id)
+            .filter { !it.directory && SnapshotReport.madeAt(it.name) != null }
+            .map { StoredFile(it.name, it.id, inRaw = false) }
+            .sortedByDescending { it.name }
+    }
+
+    /**
+     * Puts a report beside the snapshots, in a folder of its own, and returns where, for
+     * the user to read. Throws when it could not be written; nothing is left then.
+     */
+    fun saveReport(bytes: ByteArray, name: String): String {
+        val tree = tree()
+        val album = albumId(tree)
+        fun make(parent: String, mime: String, called: String): Uri = DocumentsContract.createDocument(
+            resolver, DocumentsContract.buildDocumentUriUsingTree(tree, parent), mime, called,
+        ) ?: throw IOException("not created")
+        val folder = children(tree, album).firstOrNull { it.directory && it.name == REPORTS }?.id
+            ?: DocumentsContract.getDocumentId(make(album, Document.MIME_TYPE_DIR, REPORTS))
+        val made = make(folder, SnapshotReport.MIME, name)
+        try {
+            resolver.openOutputStream(made).use { (it ?: throw IOException("no output stream")).write(bytes) }
+        } catch (e: Exception) {
+            runCatching { DocumentsContract.deleteDocument(resolver, made) }
+            throw e
+        }
+        // "primary:Pictures/Kelvinscope/reports/…": the part after the volume is the path.
+        return DocumentsContract.getDocumentId(made).substringAfter(':')
+    }
+
+    /** The first [limit] bytes of [file], or all of it when it is shorter. */
+    fun head(file: StoredFile, limit: Int): ByteArray =
+        resolver.openInputStream(uri(file))?.use { input ->
+            val out = ByteArray(limit)
+            var n = 0
+            while (n < limit) {
+                val read = input.read(out, n, limit - n)
+                if (read < 0) break
+                n += read
+            }
+            out.copyOf(n)
+        } ?: throw IOException(file.name)
+
+    /** False when [file] would not go. */
+    fun delete(file: StoredFile): Boolean = try {
+        DocumentsContract.deleteDocument(resolver, uri(file))
+    } catch (_: Exception) {
+        false
+    }
+
     /** Overwrites the markup of [base]; false when there is none in the folder. */
     fun replaceMarkup(base: String, bytes: ByteArray): Boolean {
         val file = try {
@@ -142,6 +195,11 @@ class GalleryStore(private val context: Context, private val prefs: SharedPrefer
         val top = children(tree, DocumentsContract.getTreeDocumentId(tree))
         val inside = top.firstOrNull { it.directory && it.name == ALBUM } ?: return top
         return children(tree, inside.id)
+    }
+
+    private fun albumId(tree: Uri): String {
+        val top = DocumentsContract.getTreeDocumentId(tree)
+        return children(tree, top).firstOrNull { it.directory && it.name == ALBUM }?.id ?: top
     }
 
     private fun rawIn(album: List<Child>): Child? =
@@ -203,6 +261,7 @@ class GalleryStore(private val context: Context, private val prefs: SharedPrefer
     private companion object {
         const val PREF_FOLDER = "galleryFolder"
         const val ALBUM = "Kelvinscope"
+        const val REPORTS = "reports"
         const val STORAGE = "com.android.externalstorage.documents"
         const val ACCESS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
     }

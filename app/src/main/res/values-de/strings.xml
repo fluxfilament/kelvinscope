@@ -414,6 +414,11 @@
     <string name="report_point">Auf ein Bild zeigen oder tippen, um dort die Temperatur abzulesen.</string>
     <string name="report_method">Ein Punkt, Max und Min des ganzen Bildes und die Temperatur unter dem Zeiger sind Mittel aus 3×3 Pixeln. Alle Werte hängen vom Emissionsgrad und der reflektierten Temperatur ab, die unter jeder Aufnahme stehen.</string>
     <string name="report_made">Erstellt mit Kelvinscope %1$s · %2$s</string>
+    <string name="reports_title">Berichte</string>
+    <string name="reports_empty">Noch keine Berichte. In der Galerie eine Aufnahme gedrückt halten, die anderen antippen, dann „Bericht“.</string>
+    <string name="report_not_read">Bericht nicht lesbar: %1$s</string>
+    <string name="report_delete_title">Diesen Bericht löschen?</string>
+    <string name="report_delete_text">„%1$s“ wird vom Telefon gelöscht. Die Aufnahmen bleiben.</string>
     <string name="review_as_shot">Zurück zum Stand der Aufnahme</string>
     <string name="review_unsaved">Änderungen an dieser Aufnahme speichern?</string>
     <string name="review_discard">Nicht speichern</string>

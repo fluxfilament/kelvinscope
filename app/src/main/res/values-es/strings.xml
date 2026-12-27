@@ -416,6 +416,11 @@
     <string name="report_point">Señala o toca una imagen para leer la temperatura en ese lugar.</string>
     <string name="report_method">Un punto, el máximo y el mínimo de toda la imagen y la temperatura bajo el puntero son medias de 3×3 píxeles. Todas las lecturas dependen de la emisividad y la temperatura reflejada indicadas bajo cada captura.</string>
     <string name="report_made">Creado con Kelvinscope %1$s · %2$s</string>
+    <string name="reports_title">Informes</string>
+    <string name="reports_empty">Aún no hay informes. Mantén pulsada una captura en la galería, toca las demás y luego «Informe».</string>
+    <string name="report_not_read">No se pudo leer el informe: %1$s</string>
+    <string name="report_delete_title">¿Eliminar este informe?</string>
+    <string name="report_delete_text">«%1$s» se eliminará del teléfono. Las capturas se conservan.</string>
     <string name="review_as_shot">Volver a como se tomó</string>
     <string name="review_unsaved">¿Guardar los cambios en esta captura?</string>
     <string name="review_discard">No guardar</string>

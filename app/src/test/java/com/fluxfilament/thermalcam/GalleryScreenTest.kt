@@ -95,7 +95,8 @@ class GalleryScreenTest {
             val uri = extras!!.getParcelable<Uri>("uri")!!
             if (method == "android:createDocument") {
                 val id = DocumentsContract.getDocumentId(uri) + "/" + extras.getString(Document.COLUMN_DISPLAY_NAME)
-                check(File(root, id).createNewFile())
+                val folder = extras.getString(Document.COLUMN_MIME_TYPE) == Document.MIME_TYPE_DIR
+                check(File(root, id).run { if (folder) mkdir() else createNewFile() })
                 return Bundle().apply { putParcelable("uri", DocumentsContract.buildDocumentUriUsingTree(uri, id)) }
             }
             check(method == "android:deleteDocument" && File(root, DocumentsContract.getDocumentId(uri)).delete())
@@ -538,9 +539,6 @@ class GalleryScreenTest {
         put("flir-20261220-100000", "Radiator", 2)
         val json = File(album, "raw/flir-20261220-183005.json")
         json.writeText(SnapshotMarkup.parse(json.readText())!!.copy(place = 52.5208 to 13.4094).encode())
-        val media = Robolectric.buildContentProvider(Media::class.java).create(MediaStore.AUTHORITY).get()
-        media.root = storage.root
-        media.gate.countDown()
         fun reports() = storage.root.walk().filter { it.extension == "html" }.sortedBy { it.lastModified() }.toList()
         val a = opened()
         waitFor("both tiles") { a.tiles().size == 2 }
@@ -571,6 +569,64 @@ class GalleryScreenTest {
         assertEquals("text/html", provider.getType(view.data!!))
         val lent = ParcelFileDescriptor.AutoCloseInputStream(provider.openFile(view.data!!, "r")).use { it.readBytes() }
         assertEquals(html, lent.toString(Charsets.UTF_8))
+        assertEquals("beside the snapshots", File(album, "reports"), reports().single().parentFile)
+
+        a.findViewById<View>(R.id.galleryReportsButton).performClick()
+        waitFor("the list") { a.reportRows().size == 1 }
+        assertEquals("House <1>", a.reportRows().single().findViewById<TextView>(R.id.reportRowTitle).text.toString())
+        a.reportRows().single().performClick()
+        waitFor("the browser") { shadowOf(a).peekNextStartedActivity()?.action == Intent.ACTION_VIEW }
+        assertEquals(Intent.ACTION_VIEW, shadowOf(a).nextStartedActivity.action)
+    }
+
+    private fun MainActivity.reportRows(): List<View> =
+        findViewById<ListView>(R.id.reportsList).let { l -> (0 until l.childCount).map(l::getChildAt) }
+
+    private fun report(name: String, title: String) = File(album, "reports").apply { mkdirs() }.resolve(name)
+        .writeText("<!DOCTYPE html>\n<head><title>${SnapshotReport.escape(title)}</title></head>" + "x".repeat(20_000))
+
+    @Test
+    fun reportsAreListedNewestFirstAndDeletedAfterAsking() {
+        put("flir-20261220-183005", "Fuse box")
+        report("kelvinscope-report-20261220-190000.html", "Cellar & \"attic\"")
+        report("kelvinscope-report-20261227-204357.html", "Windows, north side")
+        report("somebody-elses.html", "Not ours")
+        val a = opened()
+        a.findViewById<View>(R.id.galleryReportsButton).performClick()
+        waitFor("the list") { a.reportRows().size == 2 }
+        assertEquals("Reports", a.heading())
+        assertFalse(a.shown(R.id.galleryFolder))
+        assertEquals(
+            listOf("Windows, north side", "Cellar & \"attic\""),
+            a.reportRows().map { it.findViewById<TextView>(R.id.reportRowTitle).text.toString() },
+        )
+        shoot(a, "reports-en")
+        val list = ReportsList(a, GalleryStore(a, prefs))
+        list.show()
+        waitFor("the list again") { a.reportRows().size == 2 }
+        val row = a.findViewById<ListView>(R.id.reportsList).adapter.getItem(0)
+        list.javaClass.getDeclaredMethod("confirmDelete", row.javaClass).apply { isAccessible = true }.invoke(list, row)
+        idle()
+        assertEquals("deleted before the answer", 3, File(album, "reports").list()!!.size)
+        (ShadowDialog.getLatestDialog() as AlertDialog).getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        waitFor("one left") { a.reportRows().size == 1 }
+        assertFalse(File(album, "reports/kelvinscope-report-20261227-204357.html").exists())
+        a.findViewById<View>(R.id.galleryBack).performClick()
+        assertTrue("back to the snapshots", a.shown(R.id.screenGallery))
+        assertFalse(a.shown(R.id.galleryReports))
+        assertEquals("Snapshots", a.heading())
+        assertTrue(a.shown(R.id.galleryFolder))
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w360dp-h640dp-port-xhdpi")
+    fun withoutReportsItSaysHowToMakeOne() {
+        put("flir-20261220-183005", "Щиток")
+        val a = opened()
+        shoot(a, "gallery-ru-small")
+        a.findViewById<View>(R.id.galleryReportsButton).performClick()
+        waitFor("the message") { a.shown(R.id.reportsMessage) }
+        shoot(a, "reports-empty-ru")
     }
 
     private companion object {

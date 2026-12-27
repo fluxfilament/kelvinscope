@@ -416,6 +416,11 @@
     <string name="report_point">Наведите курсор на снимок или коснитесь его, чтобы узнать температуру.</string>
     <string name="report_method">Точка, максимум и минимум всего кадра и температура под курсором — среднее по 3×3 пикселям. Все показания зависят от излучательной способности и отражённой температуры, указанных под снимком.</string>
     <string name="report_made">Создано в Kelvinscope %1$s · %2$s</string>
+    <string name="reports_title">Отчёты</string>
+    <string name="reports_empty">Отчётов пока нет. Подержите палец на снимке в галерее, отметьте остальные и нажмите «Отчёт».</string>
+    <string name="report_not_read">Не удалось прочитать отчёт: %1$s</string>
+    <string name="report_delete_title">Удалить этот отчёт?</string>
+    <string name="report_delete_text">«%1$s» будет удалён с телефона. Снимки останутся.</string>
     <string name="review_as_shot">Вернуть как при съёмке</string>
     <string name="review_unsaved">Сохранить правки в снимке?</string>
     <string name="review_discard">Не сохранять</string>

@@ -416,6 +416,11 @@
     <string name="report_point">Pointez une image ou touchez-la pour lire la température à cet endroit.</string>
     <string name="report_method">Un point, le maximum et le minimum de l’image entière et la température sous le pointeur sont des moyennes sur 3×3 pixels. Toutes les valeurs dépendent de l’émissivité et de la température réfléchie indiquées sous chaque capture.</string>
     <string name="report_made">Créé avec Kelvinscope %1$s · %2$s</string>
+    <string name="reports_title">Rapports</string>
+    <string name="reports_empty">Aucun rapport pour l’instant. Maintenez le doigt sur une capture dans la galerie, touchez les autres, puis « Rapport ».</string>
+    <string name="report_not_read">Impossible de lire le rapport : %1$s</string>
+    <string name="report_delete_title">Supprimer ce rapport ?</string>
+    <string name="report_delete_text">« %1$s » sera supprimé du téléphone. Les captures restent.</string>
     <string name="review_as_shot">Revenir à l’état de la prise</string>
     <string name="review_unsaved">Enregistrer les modifications de cette capture ?</string>
     <string name="review_discard">Ne pas enregistrer</string>
