@@ -587,6 +587,7 @@ class GalleryScreenTest {
         assertEquals("sent before the answer", null, shadowOf(a).peekNextStartedActivity())
         shadowOf(dialog).clickOnItem(0)
         val jpeg = a.lent(a.sent())
+        File("build/screenshots").apply { mkdirs() }.resolve("flir-jpeg-shared.jpg").writeBytes(jpeg)
         val text = String(jpeg, Charsets.ISO_8859_1)
         assertTrue(text.contains("rotation=90\n"))
         assertFalse("coordinates in the counts' header", text.contains("latitude") || text.contains("longitude"))
