@@ -74,9 +74,10 @@ class SnapshotReportTest {
     }
 
     private fun report(
-        vararg shots: OpenedSnapshot, title: String = "House", withPlace: Boolean = false, unit: TempUnit = TempUnit.CELSIUS,
+        vararg shots: OpenedSnapshot, title: String = "House", withPlace: Boolean = false,
+        withPhotos: Boolean = true, unit: TempUnit = TempUnit.CELSIUS,
     ): String = StringWriter().also { out ->
-        SnapshotReport(RuntimeEnvironment.getApplication(), unit, title, withPlace, "0.5.0").write(shots.size, out) { shots[it] }
+        SnapshotReport(RuntimeEnvironment.getApplication(), unit, title, withPlace, withPhotos, "0.5.0").write(shots.size, out) { shots[it] }
     }.toString()
 
     private fun keep(name: String, html: String) =
@@ -102,7 +103,7 @@ class SnapshotReportTest {
         assertTrue(html.contains("<th>Area 1 (A1)</th><td>${area[0]}</td><td>${area[1]}</td><td>${area[2]}</td>"))
         val line = r.line(frame, markup.line!!.first, markup.line!!.second).text.lines().map { it.substringAfter(' ') }
         assertTrue(html.contains("<th>Measuring line</th><td>${line[0]}</td><td>${line[1]}</td><td>${line[2]}</td>"))
-        assertTrue(html.contains("ε 0.80"))
+        assertTrue(html.contains("Emissivity 0.80"))
         keep("one.html", html)
         keep("three.html", report(s, snapshot(markup.copy(note = "Radiator", photo = markup.photo!!.copy(mix = 50))), snapshot(null)))
     }
@@ -159,7 +160,29 @@ class SnapshotReportTest {
     @Test
     fun theReflectedTemperatureIsNamedAlsoAtItsDefault() {
         val html = report(snapshot(markup.copy(reflectedC = Materials.DEFAULT_REFLECTED_C)))
-        assertTrue(html.contains("refl. ${Materials.DEFAULT_REFLECTED_C} °C"))
+        assertTrue(html.contains("Reflected temperature ${Materials.DEFAULT_REFLECTED_C} °C"))
+    }
+
+    @Test
+    fun theSettingsAndDatesAreInWords() {
+        val mixed = markup.copy(photo = markup.photo!!.copy(mix = 41))
+        val html = report(snapshot(mixed, meta = mapOf("mirrored" to "true")))
+        assertTrue(
+            html.contains(
+                "Emissivity 0.80 · Reflected temperature 10 °C · Marked green: from 35 °C to 45 °C · " +
+                    "Visible photo mixed in, 41 % · Sensor 80×60 pixels</p>",
+            ),
+        )
+        assertTrue(html, Regex("""<p class="when">\d{1,2} Dec 2026, \d\d:\d\d</p>""").containsMatchIn(html))
+        for (shorthand in listOf("MIRROR", "FIXED", "LEPTON", "IR ")) assertFalse(shorthand, html.contains(">$shorthand") || html.contains("· $shorthand"))
+    }
+
+    @Test
+    fun thePhotosCanBeLeftOut() {
+        val mixed = snapshot(markup.copy(photo = markup.photo!!.copy(mix = 100)))
+        val only = pictures(report(mixed, withPhotos = false)).single()
+        val top = only.getPixel(only.width / 2, only.height / 20)
+        assertTrue("one mixed in stays", Color.blue(top) > 150)
     }
 
     @Test

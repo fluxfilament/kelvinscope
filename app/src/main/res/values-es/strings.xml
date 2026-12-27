@@ -416,6 +416,17 @@
     <string name="report_point">Señala o toca una imagen para leer la temperatura en ese lugar.</string>
     <string name="report_method">Un punto, el máximo y el mínimo de toda la imagen y la temperatura bajo el puntero son medias de 3×3 píxeles. Todas las lecturas dependen de la emisividad y la temperatura reflejada indicadas bajo cada captura.</string>
     <string name="report_made">Creado con Kelvinscope %1$s · %2$s</string>
+    <string name="report_photos">Fotos visibles</string>
+    <string name="report_emissivity">Emisividad %1$s</string>
+    <string name="report_reflected">Temperatura reflejada %1$s</string>
+    <string name="report_correction">Corrección %1$s</string>
+    <string name="report_above">por encima de %1$s</string>
+    <string name="report_below">por debajo de %1$s</string>
+    <string name="report_between">de %1$s a %2$s</string>
+    <string name="report_green">Marcado en verde: %1$s</string>
+    <string name="report_fusion">Calor sobre la foto: %1$s</string>
+    <string name="report_mixed">Foto visible mezclada, %1$d %%</string>
+    <string name="report_sensor">Sensor de %1$d×%2$d píxeles</string>
     <string name="reports_title">Informes</string>
     <string name="reports_empty">Aún no hay informes. Mantén pulsada una captura en la galería, toca las demás y luego «Informe».</string>
     <string name="report_not_read">No se pudo leer el informe: %1$s</string>

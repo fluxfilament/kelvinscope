@@ -38,7 +38,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   pictures and visible photos side by side, the readings in tables and the
   settings they depend on. Pointing at a picture shows the temperature there.
   Nothing in it is loaded from the internet, and it prints. Coordinates go in
-  only when asked for. "Reports" in the gallery lists those made, to open,
+  only when asked for, and the photos can be left out. "Reports" in the gallery lists those made, to open,
   share or delete.
 - One spot or area of a saved snapshot at a time. A tap picks it out, and then
   arrows move it by one pixel of the sensor and a button deletes it; the ones

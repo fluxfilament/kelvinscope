@@ -414,6 +414,17 @@
     <string name="report_point">Auf ein Bild zeigen oder tippen, um dort die Temperatur abzulesen.</string>
     <string name="report_method">Ein Punkt, Max und Min des ganzen Bildes und die Temperatur unter dem Zeiger sind Mittel aus 3×3 Pixeln. Alle Werte hängen vom Emissionsgrad und der reflektierten Temperatur ab, die unter jeder Aufnahme stehen.</string>
     <string name="report_made">Erstellt mit Kelvinscope %1$s · %2$s</string>
+    <string name="report_photos">Sichtbare Fotos</string>
+    <string name="report_emissivity">Emissionsgrad %1$s</string>
+    <string name="report_reflected">Reflektierte Temperatur %1$s</string>
+    <string name="report_correction">Korrektur %1$s</string>
+    <string name="report_above">über %1$s</string>
+    <string name="report_below">unter %1$s</string>
+    <string name="report_between">von %1$s bis %2$s</string>
+    <string name="report_green">Grün markiert: %1$s</string>
+    <string name="report_fusion">Wärme über dem Foto: %1$s</string>
+    <string name="report_mixed">Sichtbares Foto beigemischt, %1$d %%</string>
+    <string name="report_sensor">Sensor %1$d×%2$d Pixel</string>
     <string name="reports_title">Berichte</string>
     <string name="reports_empty">Noch keine Berichte. In der Galerie eine Aufnahme gedrückt halten, die anderen antippen, dann „Bericht“.</string>
     <string name="report_not_read">Bericht nicht lesbar: %1$s</string>

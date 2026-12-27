@@ -48,6 +48,8 @@ class SnapshotReport(
     private val title: String,
     /** The coordinates are a street address: only when the user has said so. */
     private val withPlace: Boolean,
+    /** The visible photos beside the thermal pictures; one mixed into a picture stays in it. */
+    private val withPhotos: Boolean,
     private val version: String,
 ) {
     private val locale: Locale = context.uiLocale()
@@ -118,10 +120,10 @@ class SnapshotReport(
             // Drawn blocks compress best as PNG; with a photo mixed in, that would be a megabyte.
             val plain = scene.blend.isThermal && !scene.fused
             figure(SnapshotCard.picture(context, scene), plain, R.string.report_heat, scale(scene, r))
-            photoPicture?.let { figure(it, false, R.string.report_photo, "") }
+            photoPicture?.takeIf { withPhotos }?.let { figure(it, false, R.string.report_photo, "") }
             append("</div>\n<p class=\"hint\">${text(R.string.report_point)}</p>\n</div>\n")
             append(tables(frame, markup, planck, r, extremes))
-            append("<p class=\"settings\">${escape(SnapshotCard.settings(context, scene, full = true).joinToString(" · "))}</p>\n</section>\n")
+            append("<p class=\"settings\">${escape(settings(scene, r).joinToString(" · "))}</p>\n</section>\n")
         }
         return Part(escape(name), escape(taken), extremes.first { it.hot }.text, extremes.first { !it.hot }.text, html)
     }
@@ -158,7 +160,6 @@ class SnapshotReport(
             extremes = if (markup.extremes) extremes else emptyList(),
             areas = r.areas(frame, markup.areas),
             line = markup.line?.let { (a, b) -> r.line(frame, a, b) },
-            overlayNotes = listOfNotNull(isotherm?.let { r.isothermNote(it, painted.fused) }),
             unit = unit,
             isotherm = isotherm,
         )
@@ -276,8 +277,35 @@ class SnapshotReport(
         append("</tbody></table>\n</div>\n")
     }
 
-    private fun date(at: Date): String =
-        DateFormat.format(DateFormat.getBestDateTimePattern(locale, "ddMMyyyyHHmm"), at).toString()
+    /**
+     * What the readings depend on and what was painted on the picture, in words: the
+     * reader has never seen the app, so the card's shorthand would say nothing to them.
+     */
+    private fun settings(scene: CardScene, r: Readings): List<String> = buildList {
+        val planck = scene.planck
+        add(context.getString(R.string.report_emissivity, r.number(planck.emissivity, 2)))
+        add(context.getString(R.string.report_reflected, r.whole((planck.reflectedTemperature - KELVIN).roundToInt())))
+        if (!planck.correction.isIdentity) {
+            add(context.getString(R.string.report_correction, planck.correction.label(locale, unit)))
+        }
+        scene.isotherm?.let {
+            val (lo, hi) = it.celsiusBand()
+            val band = when (it.mode) {
+                IsothermMode.ABOVE -> context.getString(R.string.report_above, r.whole(lo))
+                IsothermMode.BELOW -> context.getString(R.string.report_below, r.whole(hi))
+                IsothermMode.BETWEEN -> context.getString(R.string.report_between, r.whole(lo), r.whole(hi))
+            }
+            add(context.getString(if (scene.fused) R.string.report_fusion else R.string.report_green, band))
+        }
+        if (!scene.fused && !scene.blend.isThermal) add(context.getString(R.string.report_mixed, scene.blend.visiblePercent))
+        scene.geometry?.let { add(context.getString(R.string.report_sensor, it.width, it.height)) }
+    }
+
+    /** With the month as a word: 12/01 is two different days, depending on who reads it. */
+    private fun date(at: Date): String {
+        val order = if (locale.language == "en") Locale.UK else locale
+        return SimpleDateFormat(DateFormat.getBestDateTimePattern(order, "dMMMyyyyHHmm"), order).format(at)
+    }
 
     private fun text(id: Int, vararg args: Any): String = escape(context.getString(id, *args))
 

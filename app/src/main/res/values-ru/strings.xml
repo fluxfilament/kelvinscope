@@ -416,6 +416,17 @@
     <string name="report_point">Наведите курсор на снимок или коснитесь его, чтобы узнать температуру.</string>
     <string name="report_method">Точка, максимум и минимум всего кадра и температура под курсором — среднее по 3×3 пикселям. Все показания зависят от излучательной способности и отражённой температуры, указанных под снимком.</string>
     <string name="report_made">Создано в Kelvinscope %1$s · %2$s</string>
+    <string name="report_photos">Видимые фото</string>
+    <string name="report_emissivity">Излучательная способность %1$s</string>
+    <string name="report_reflected">Отражённая температура %1$s</string>
+    <string name="report_correction">Поправка %1$s</string>
+    <string name="report_above">выше %1$s</string>
+    <string name="report_below">ниже %1$s</string>
+    <string name="report_between">от %1$s до %2$s</string>
+    <string name="report_green">Зелёным отмечено: %1$s</string>
+    <string name="report_fusion">Тепло поверх фото: %1$s</string>
+    <string name="report_mixed">Подмешано видимое фото, %1$d %%</string>
+    <string name="report_sensor">Сенсор %1$d×%2$d пикселей</string>
     <string name="reports_title">Отчёты</string>
     <string name="reports_empty">Отчётов пока нет. Подержите палец на снимке в галерее, отметьте остальные и нажмите «Отчёт».</string>
     <string name="report_not_read">Не удалось прочитать отчёт: %1$s</string>

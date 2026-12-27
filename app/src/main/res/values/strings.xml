@@ -418,6 +418,17 @@
     <string name="report_point">Point at a picture or touch it to read the temperature there.</string>
     <string name="report_method">A spot, Max and Min of the whole picture and the temperature under the pointer are means of 3×3 pixels. All readings depend on the emissivity and reflected temperature given under each snapshot.</string>
     <string name="report_made">Made with Kelvinscope %1$s · %2$s</string>
+    <string name="report_photos">Visible photos</string>
+    <string name="report_emissivity">Emissivity %1$s</string>
+    <string name="report_reflected">Reflected temperature %1$s</string>
+    <string name="report_correction">Correction %1$s</string>
+    <string name="report_above">above %1$s</string>
+    <string name="report_below">below %1$s</string>
+    <string name="report_between">from %1$s to %2$s</string>
+    <string name="report_green">Marked green: %1$s</string>
+    <string name="report_fusion">Heat shown over the photo: %1$s</string>
+    <string name="report_mixed">Visible photo mixed in, %1$d %%</string>
+    <string name="report_sensor">Sensor %1$d×%2$d pixels</string>
     <string name="reports_title">Reports</string>
     <string name="reports_empty">No reports yet. Hold a snapshot in the gallery, tap the others, then “Report”.</string>
     <string name="report_not_read">Could not read the report: %1$s</string>

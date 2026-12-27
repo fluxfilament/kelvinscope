@@ -399,17 +399,22 @@ class GalleryScreen(
         showHeader()
     }
 
-    /** Asks for the title, and about the coordinates when any of the snapshots has them. */
+    /** What the picked snapshots have that a report may leave out. */
+    private class Extras(val places: Boolean, val photos: Boolean)
+
+    /** Asks for the title, and about the coordinates and photos when any of the snapshots has them. */
     private fun prepareReport() {
         // Oldest first: a report is read in the order things were looked at.
         val chosen = items.filter { it.base in picked }.sortedBy { it.base }
         if (chosen.isEmpty()) return
-        inBackground({ chosen.any { store.open(it).place != null } }) { outcome ->
+        inBackground({
+            Extras(chosen.any { store.open(it).place != null }, chosen.any { it.visible != null })
+        }) { outcome ->
             outcome.onFailure(::reportFailed).onSuccess { askTitle(chosen, it) }
         }
     }
 
-    private fun askTitle(chosen: List<GalleryItem>, placed: Boolean) {
+    private fun askTitle(chosen: List<GalleryItem>, extras: Extras) {
         val title = EditText(activity).apply {
             id = R.id.reportTitle
             setText(R.string.report_title)
@@ -421,12 +426,19 @@ class GalleryScreen(
         val place = CheckBox(activity).apply {
             id = R.id.reportPlace
             setText(R.string.report_place)
-            visibility = if (placed) View.VISIBLE else View.GONE
+            visibility = if (extras.places) View.VISIBLE else View.GONE
+        }
+        val photos = CheckBox(activity).apply {
+            id = R.id.reportPhotos
+            setText(R.string.report_photos)
+            isChecked = true
+            visibility = if (extras.photos) View.VISIBLE else View.GONE
         }
         val fields = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(8), dp(20), 0)
             addView(title)
+            addView(photos)
             addView(place)
         }
         AlertDialog.Builder(activity)
@@ -435,19 +447,19 @@ class GalleryScreen(
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(R.string.report_create) { _, _ ->
                 val typed = title.text.toString().trim().ifEmpty { activity.getString(R.string.report_title) }
-                makeReport(chosen, typed, place.isChecked)
+                makeReport(chosen, typed, place.isChecked, photos.isChecked)
             }
             .show()
     }
 
-    private fun makeReport(chosen: List<GalleryItem>, title: String, withPlace: Boolean) {
+    private fun makeReport(chosen: List<GalleryItem>, title: String, withPlace: Boolean, withPhotos: Boolean) {
         toast(activity.getString(R.string.report_working))
         val unit = unit()
         val name = SnapshotReport.nameFor(Date())
         inBackground({
             val bytes = ByteArrayOutputStream()
             bytes.writer(Charsets.UTF_8).use { out ->
-                SnapshotReport(activity, unit, title, withPlace, version()).write(chosen.size, out) { store.open(chosen[it]) }
+                SnapshotReport(activity, unit, title, withPlace, withPhotos, version()).write(chosen.size, out) { store.open(chosen[it]) }
             }
             val file = bytes.toByteArray()
             store.saveReport(file, name) to ShareProvider.lend(activity, name, file)
