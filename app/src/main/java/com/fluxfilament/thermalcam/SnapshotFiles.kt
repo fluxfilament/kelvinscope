@@ -44,6 +44,23 @@ class OpenedSnapshot(
     /** When it was taken: from the counts file, else from the name, else null. */
     val takenAt: Date? get() = takenAt(counts.meta["taken_at"], base)
 
+    /** The conversion as last set in the editor, or [planck] when that was never touched. */
+    val edited: Planck get() = planck.copy(
+        emissivity = markup?.emissivity ?: planck.emissivity,
+        reflectedTemperature = markup?.reflectedC?.let { it + KELVIN } ?: planck.reflectedTemperature,
+    )
+
+    /** [counts] with the header saying what the editor says: [edited] and the note. */
+    val editedCounts: RawCounts.Decoded get() {
+        val markup = markup ?: return counts
+        val meta = LinkedHashMap(counts.meta)
+        // Only what was edited: the header's own digits stay as they are.
+        markup.emissivity?.let { meta["emissivity"] = it.toString() }
+        markup.reflectedC?.let { meta["reflected_k"] = (it + KELVIN).toString() }
+        if (markup.note == null) meta.remove("note") else meta["note"] = markup.note
+        return RawCounts.Decoded(counts.width, counts.height, counts.raw, meta)
+    }
+
     /** Where it was taken, [SnapshotPlace.format]ted; null when that was not kept. */
     val place: String? get() {
         val (lat, lon) = markup?.place ?: run {
@@ -55,6 +72,8 @@ class OpenedSnapshot(
     }
 
     companion object {
+        private const val KELVIN = 273.15
+
         fun takenAt(meta: String?, base: String): Date? =
             parse("yyyy-MM-dd'T'HH:mm:ssXXX", meta)
                 ?: parse("yyyyMMdd-HHmmss", base.removePrefix("flir-").take(15))

@@ -304,7 +304,7 @@ class GalleryScreen(
             if (item.picture != null) {
                 menu.add(R.string.gallery_share).setOnMenuItemClickListener { share(item.picture); true }
                 if (item.counts != null) {
-                    menu.add(R.string.gallery_share_flir).setOnMenuItemClickListener { shareFlir(item); true }
+                    menu.add(R.string.gallery_share_thermal).setOnMenuItemClickListener { shareThermal(item); true }
                 }
             }
             if (item.counts != null) {
@@ -344,20 +344,20 @@ class GalleryScreen(
      * visible photo and lent from the cache: nothing is written beside the originals.
      * The place question is the card's, and the answer covers the counts' header too.
      */
-    private fun shareFlir(item: GalleryItem) {
+    private fun shareThermal(item: GalleryItem) {
         val card = item.picture ?: return
         inBackground({ PngText.read(store.read(card))[SnapshotPlace.PNG_KEY] }) { outcome ->
             outcome.onFailure(::failed).onSuccess { place ->
                 if (place == null) {
-                    sendFlir(item, card, keepPlace = false)
+                    sendThermal(item, card, keepPlace = false)
                 } else {
-                    askPlace({ sendFlir(item, card, keepPlace = false) }, { sendFlir(item, card, keepPlace = true) })
+                    askPlace({ sendThermal(item, card, keepPlace = false) }, { sendThermal(item, card, keepPlace = true) })
                 }
             }
         }
     }
 
-    private fun sendFlir(item: GalleryItem, card: StoredFile, keepPlace: Boolean) {
+    private fun sendThermal(item: GalleryItem, card: StoredFile, keepPlace: Boolean) {
         val name = FlirJpeg.fileName(item.base)
         inBackground({
             val png = store.read(card)
@@ -367,9 +367,8 @@ class GalleryScreen(
                 SnapshotCard.withoutPlace(activity, png, bare = card.inRaw)
             }
             picture?.let {
-                val counts = RawCounts.decode(store.read(item.counts ?: throw IOException("no counts")))
-                val visible = item.visible?.let { file -> runCatching { store.read(file) }.getOrNull() }
-                ShareProvider.lend(activity, name, FlirJpeg.build(counts, jpeg(it), visible, keepPlace))
+                val snapshot = store.open(item)
+                ShareProvider.lend(activity, name, FlirJpeg.build(snapshot.editedCounts, jpeg(it), snapshot.visible, keepPlace))
             }
         }) { outcome ->
             outcome.onFailure(::failed).onSuccess { uri ->

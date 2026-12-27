@@ -29,7 +29,7 @@ import java.io.FileNotFoundException
 
 /**
  * Lends another app a file made only to be sent: the card without the coordinates, the
- * snapshot as a FLIR JPEG, or a report on its way to a browser or a mail.
+ * snapshot as a thermal JPEG, or a report on its way to a browser or a mail.
  *
  * Such a copy has no place among the snapshots, so it lives in the app's cache. The
  * provider is not exported; an app reads one file, and only when handed its address.

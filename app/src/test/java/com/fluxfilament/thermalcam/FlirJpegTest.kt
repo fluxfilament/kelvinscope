@@ -33,7 +33,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The JPEG FLIR a snapshot is shared as: the container byte for byte, and the counts
+ * The thermal JPEG a snapshot is shared as: the container byte for byte, and the counts
  * coming back out of it bit for bit.
  *
  * The snapshots are made up here (a real PGM carries a place and a real JPEG the
@@ -127,6 +127,29 @@ class FlirJpegTest {
         assertEquals(0, p[6].toInt()) // part number
         assertEquals(0, p[7].toInt()) // number of the last part, not the count
         assertTrue(apps.size == 3)
+    }
+
+    /** [picture] with a colour profile as long as the one Android's encoder writes. */
+    private fun androidPicture(): ByteArray {
+        val plain = picture()
+        val jfifEnd = 4 + (((plain[4].toInt() and 0xFF) shl 8) or (plain[5].toInt() and 0xFF))
+        // As little as exiftool takes for a profile: length, "acsp", and one tag, a "cprt" text.
+        val profile = ByteBuffer.allocate(456).putInt(0, 456).putInt(36, 0x61637370)
+            .putInt(128, 1).putInt(132, 0x63707274).putInt(136, 144).putInt(140, 16).putInt(144, 0x74657874).array()
+        val body = "ICC_PROFILE\u0000\u0001\u0001".toByteArray(Charsets.ISO_8859_1) + profile
+        return plain.copyOf(jfifEnd) + byteArrayOf(0xFF.toByte(), 0xE2.toByte(), 1, 0xD8.toByte()) + body +
+            plain.copyOfRange(jfifEnd, plain.size)
+    }
+
+    /** See [FlirJpeg.insertSegments]: exiftool skips a record at the EXIF directory's address. */
+    @Test
+    fun theExifDirectoryIsNeverWhereARecordStarts() {
+        val jpeg = FlirJpeg.build(snapshot(), androidPicture(), picture(), keepPlace = false)
+        assertEquals(listOf(0xE0, 0xE1, 0xE2, 0xE1), appSegments(jpeg).map { it.first })
+        val exif = String(jpeg, Charsets.ISO_8859_1).indexOf("Exif\u0000\u0000")
+        val end = exif + appSegments(jpeg)[1].second.size
+        val first = index(fffOf(jpeg)).filter { it.type != 0 }.minOf { it.offset }
+        assertTrue("EXIF up to $end, first record at $first", end < first)
     }
 
     @Test
@@ -305,8 +328,10 @@ class FlirJpegTest {
         for ((name, snap) in cases) {
             val pgm = RawCounts.encode(snap.width, snap.height, snap.raw, RawCounts.planckOf(snap.meta)!!, snap.meta)
             File(dir, "$name.pgm").writeBytes(pgm)
-            val jpeg = FlirJpeg.build(snap, picture(), picture(48, 64), keepPlace = false)
-            File(dir, "$name-flir.jpg").writeBytes(jpeg)
+            // One as a computer's encoder leaves it, the others as Android's does.
+            val card = if (name == "rot0") picture() else androidPicture()
+            val jpeg = FlirJpeg.build(snap, card, picture(48, 64), keepPlace = false)
+            File(dir, "$name-thermal.jpg").writeBytes(jpeg)
             assertNotNull(ImageIO.read(ByteArrayInputStream(jpeg)))
         }
     }

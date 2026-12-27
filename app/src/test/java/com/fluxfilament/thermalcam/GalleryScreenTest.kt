@@ -629,10 +629,10 @@ class GalleryScreenTest {
         shoot(a, "reports-empty-ru")
     }
 
-    private fun MainActivity.shareFlir() {
+    private fun MainActivity.shareThermal() {
         while (shadowOf(this).nextStartedActivity != null) Unit
         val gallery = MainActivity::class.java.getDeclaredField("gallery").apply { isAccessible = true }.get(this)
-        GalleryScreen::class.java.getDeclaredMethod("shareFlir", GalleryItem::class.java).apply { isAccessible = true }
+        GalleryScreen::class.java.getDeclaredMethod("shareThermal", GalleryItem::class.java).apply { isAccessible = true }
             .invoke(gallery, GalleryIndex.group(GalleryStore(this, prefs).files()).single())
     }
 
@@ -676,28 +676,28 @@ class GalleryScreenTest {
     }
 
     @Test
-    fun theFlirJpegIsOfferedOnlyForASnapshotWithCounts() {
+    fun theThermalJpegIsOfferedOnlyForASnapshotWithCounts() {
         put("flir-20261220-183005")
-        assertEquals(listOf("Share", "Share as FLIR JPEG", "Add to a report", "Delete"), opened().menuTitles())
+        assertEquals(listOf("Share", "Share as Thermal JPEG", "Add to a report", "Delete"), opened().menuTitles())
     }
 
     @Test
-    fun aCardWithoutCountsHasNoFlirJpeg() {
+    fun aCardWithoutCountsHasNoThermalJpeg() {
         put("flir-20261220-183005", counts = false)
         assertEquals(listOf("Share", "Delete"), opened().menuTitles())
     }
 
     @Test
-    fun aSnapshotIsSharedAsAFlirJpegMadeInTheCache() {
+    fun aSnapshotIsSharedAsAThermalJpegMadeInTheCache() {
         put("flir-20261220-183005")
         val before = albumBytes()
         val a = opened()
-        a.shareFlir()
+        a.shareThermal()
         val send = a.sent()
         assertEquals(Intent.ACTION_SEND, send.action)
         assertEquals("image/jpeg", send.type)
         assertTrue(send.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
-        assertTrue(send.clipData!!.getItemAt(0).uri.toString().endsWith("flir-20261220-183005-flir.jpg"))
+        assertTrue(send.clipData!!.getItemAt(0).uri.toString().endsWith("flir-20261220-183005-thermal.jpg"))
         val jpeg = a.lent(send)
         assertEquals(0xFF, jpeg[0].toInt() and 0xFF)
         assertEquals(0xD8, jpeg[1].toInt() and 0xFF)
@@ -710,17 +710,17 @@ class GalleryScreenTest {
     }
 
     @Test
-    fun theFlirJpegLeavesThePlaceOutWhenAsked() {
+    fun theThermalJpegLeavesThePlaceOutWhenAsked() {
         putWithPlace("flir-20261220-183005")
         val before = albumBytes()
         val a = opened()
-        a.shareFlir()
+        a.shareThermal()
         var dialog: AlertDialog? = null
         waitFor("the question") { dialog = ShadowDialog.getLatestDialog() as? AlertDialog; dialog != null }
         assertEquals("sent before the answer", null, shadowOf(a).peekNextStartedActivity())
         shadowOf(dialog).clickOnItem(0)
         val jpeg = a.lent(a.sent())
-        File("build/screenshots").apply { mkdirs() }.resolve("flir-jpeg-shared.jpg").writeBytes(jpeg)
+        File("build/screenshots").apply { mkdirs() }.resolve("thermal-jpeg-shared.jpg").writeBytes(jpeg)
         val text = String(jpeg, Charsets.ISO_8859_1)
         assertTrue(text.contains("rotation=90\n"))
         assertFalse("coordinates in the counts' header", text.contains("latitude") || text.contains("longitude"))
@@ -732,10 +732,30 @@ class GalleryScreenTest {
     }
 
     @Test
-    fun theFlirJpegKeepsThePlaceWhenAsked() {
+    fun theThermalJpegSaysWhatTheEditorSays() {
+        put("flir-20261220-183005", "as shot")
+        val json = File(album, "raw/flir-20261220-183005.json")
+        json.writeText(SnapshotMarkup.parse(json.readText())!!.copy(emissivity = 0.61, reflectedC = 31, note = "edited").encode())
+        val before = albumBytes()
+        val a = opened()
+        a.shareThermal()
+        val jpeg = a.lent(a.sent())
+        val text = String(jpeg, Charsets.ISO_8859_1)
+        assertTrue(text.contains("emissivity=0.61\n"))
+        assertTrue(text.contains("note=edited\n"))
+        assertFalse(text.contains("as shot"))
+        // CameraInfo, little-endian: emissivity and, 8 bytes on, the reflected temperature.
+        val pair = java.nio.ByteBuffer.allocate(12).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            .putFloat(0.61f).putFloat(1f).putFloat((31 + 273.15).toFloat()).array()
+        assertTrue(java.util.Collections.indexOfSubList(jpeg.toList(), pair.toList()) > 0)
+        assertEquals("the snapshot was changed", before, albumBytes())
+    }
+
+    @Test
+    fun theThermalJpegKeepsThePlaceWhenAsked() {
         putWithPlace("flir-20261220-183005")
         val a = opened()
-        a.shareFlir()
+        a.shareThermal()
         waitFor("the question") { ShadowDialog.getLatestDialog() is AlertDialog }
         shadowOf(ShadowDialog.getLatestDialog() as AlertDialog).clickOnItem(1)
         val text = String(a.lent(a.sent()), Charsets.ISO_8859_1)

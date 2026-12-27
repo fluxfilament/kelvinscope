@@ -437,5 +437,5 @@
     <string name="review_curtain">Vorhang %1$d %%</string>
     <string name="review_curtain_description">Welchen Teil des Bildes das Foto von links verdeckt</string>
     <string name="review_photo_none">Zu dieser Aufnahme gibt es kein sichtbares Foto. Es wird seit Version 0.5.0 mitgespeichert.</string>
-    <string name="gallery_share_flir">Als FLIR-JPEG teilen</string>
+    <string name="gallery_share_thermal">Als Thermal JPEG teilen</string>
 </resources>

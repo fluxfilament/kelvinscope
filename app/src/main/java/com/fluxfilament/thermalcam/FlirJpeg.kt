@@ -81,7 +81,7 @@ object FlirJpeg {
     private const val USB_SCALE = 4
 
     /** File name for the shared copy of snapshot [base]. */
-    fun fileName(base: String) = "$base-flir.jpg"
+    fun fileName(base: String) = "$base-thermal.jpg"
 
     /**
      * The JPEG FLIR of [counts]. [picture] is the card already encoded as a JPEG (the
@@ -116,7 +116,7 @@ object FlirJpeg {
         val header = kept.entries.joinToString("") { "${it.key}=${it.value.replace('\n', ' ')}\n" }
         records += Record(KELVINSCOPE_RECORD, 1, 100, header.toByteArray(Charsets.UTF_8))
         val segments = segments(fff(records))
-        return insertAfterAppSegments(picture, listOf(exif(takenAt)) + segments)
+        return insertSegments(picture, exif(takenAt), segments)
     }
 
     class Record(val type: Int, val subtype: Int, val version: Int, val data: ByteArray)
@@ -402,22 +402,35 @@ object FlirJpeg {
     }
 
     /**
-     * [segments] put after SOI and the APPn segments already there (JFIF), as FLIR
-     * does. An EXIF segment of the encoder's own is dropped: ours replaces it.
+     * [exif] put right after the JFIF segment, and [flir] after all the APPn segments
+     * already there, as FLIR does. An EXIF segment of the encoder's own is dropped:
+     * ours replaces it.
+     *
+     * EXIF must not come after the colour profile Android's encoder writes. exiftool
+     * remembers a directory by its address, in the file for EXIF but in the FFF for a
+     * record, and passes over one it takes for seen. Behind that profile the EXIF
+     * directory sat at 512, which is where RawData always starts: no counts came out.
+     * In front of it the address stays far below the first record's.
      */
-    internal fun insertAfterAppSegments(jpeg: ByteArray, segments: List<ByteArray>): ByteArray {
+    internal fun insertSegments(jpeg: ByteArray, exif: ByteArray, flir: List<ByteArray>): ByteArray {
         require(jpeg.size > 4 && u8(jpeg, 0) == 0xFF && u8(jpeg, 1) == 0xD8) { "not a JPEG" }
-        val out = ByteArrayOutputStream(jpeg.size + segments.sumOf { it.size })
+        val out = ByteArrayOutputStream(jpeg.size + exif.size + flir.sumOf { it.size })
         out.write(jpeg, 0, 2)
         var i = 2
+        var exifOut = false
         while (i + 4 <= jpeg.size && u8(jpeg, i) == 0xFF && u8(jpeg, i + 1) in 0xE0..0xEF) {
             val end = i + 2 + ((u8(jpeg, i + 2) shl 8) or u8(jpeg, i + 3))
             val isExif = u8(jpeg, i + 1) == 0xE1 && end - i > 10 &&
                 String(jpeg, i + 4, 4, Charsets.US_ASCII) == "Exif"
+            if (!exifOut && u8(jpeg, i + 1) != 0xE0) {
+                out.write(exif)
+                exifOut = true
+            }
             if (!isExif) out.write(jpeg, i, end - i)
             i = end
         }
-        for (s in segments) out.write(s)
+        if (!exifOut) out.write(exif)
+        for (s in flir) out.write(s)
         out.write(jpeg, i, jpeg.size - i)
         return out.toByteArray()
     }

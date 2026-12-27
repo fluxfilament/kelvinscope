@@ -27,11 +27,12 @@ What goes into the file:
 Usage, from the repository root:
   python3 tools/fff_write_check.py SNAPSHOT.pgm [--card CARD.png] [-o OUT.jpg]
       [--raw-format png|raw] [--no-extra] [--exiftool PATH] [--write-only]
-  python3 tools/fff_write_check.py SNAPSHOT.pgm --check SHARED-flir.jpg [--exiftool PATH]
+  python3 tools/fff_write_check.py SNAPSHOT.pgm --check SHARED-thermal.jpg [--exiftool PATH]
 
---check reads a JPEG the app wrote ("Share -> JPEG FLIR", or the samples
+--check reads a JPEG the app wrote ("Share as Thermal JPEG", or the samples
 FlirJpegTest leaves in app/build/flir-jpeg/) instead of writing one, and runs
-the same checks against the PGM it was made from.
+the same checks against the PGM it was made from, with the emissivity and
+reflected temperature of the .json beside it when they were edited.
 
 Needs Pillow. The checks use exiftool when found (--exiftool, $EXIFTOOL or
 PATH; an unpacked release tarball runs with plain perl, no install needed) and
@@ -327,6 +328,14 @@ def expected(pgm):
 def existing(pgm, jpeg):
     """--check: a file written elsewhere (the app's FlirJpeg), PNG RawData assumed."""
     w, h, full, meta = expected(pgm)
+    markup = os.path.splitext(pgm)[0] + ".json"
+    if os.path.exists(markup):
+        with open(markup, encoding="utf-8") as fh:
+            edited = json.load(fh)
+        if edited.get("emissivity") is not None:
+            meta["emissivity"] = str(edited["emissivity"])
+        if edited.get("reflected_c") is not None:
+            meta["reflected_k"] = str(edited["reflected_c"] + 273.15)
     return dict(width=w, height=h, full=full, meta=meta, raw_format="png",
                 raw_image_bytes=None, fff_bytes=len(fff_parse.collect_fff(open(jpeg, "rb").read())),
                 jpeg_bytes=os.path.getsize(jpeg))

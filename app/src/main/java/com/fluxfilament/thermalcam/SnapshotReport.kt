@@ -95,10 +95,7 @@ class SnapshotReport(
             counts.width, counts.height, counts.raw, counts.raw.min(), counts.raw.max(), FrameStatus("{}"), s.visible,
         )
         val markup = s.markup ?: SnapshotMarkup(note = counts.meta["note"])
-        val planck = s.planck.copy(
-            emissivity = markup.emissivity ?: s.planck.emissivity,
-            reflectedTemperature = markup.reflectedC?.let { it + KELVIN } ?: s.planck.reflectedTemperature,
-        )
+        val planck = s.edited
         val rotation = counts.meta["rotation"]?.toIntOrNull() ?: ViewTransform.DEFAULT_ROTATION
         val mirrored = counts.meta["mirrored"]?.toBooleanStrictOrNull() ?: false
         val r = Readings(context, planck, unit, locale)

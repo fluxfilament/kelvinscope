@@ -439,5 +439,5 @@
     <string name="review_curtain">Rideau %1$d %%</string>
     <string name="review_curtain_description">Part de l\'image couverte par la photo, depuis la gauche</string>
     <string name="review_photo_none">Cette capture n\'a pas de photo visible. Elle est enregistrée avec la capture depuis la version 0.5.0.</string>
-    <string name="gallery_share_flir">Partager en JPEG FLIR</string>
+    <string name="gallery_share_thermal">Partager en Thermal JPEG</string>
 </resources>

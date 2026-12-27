@@ -81,12 +81,12 @@ camera the app works with.
   HTML file with the pictures, photos and tables, which shows the temperature
   under the pointer and needs neither the app nor the internet. The folder is chosen once in the system dialog;
   there is no storage permission.
-- **Share as FLIR JPEG.** A snapshot can also be sent as a radiometric JPEG
+- **Share as Thermal JPEG.** A snapshot can also be sent as a radiometric JPEG
   in FLIR's layout, made on the spot from its card, counts and visible photo
   and never saved beside them. Any gallery shows the card; exiftool, flyr,
   Thermimage and other FLIR readers find the counts, the Planck constants,
-  emissivity, reflected temperature and IR window inside (checked with
-  exiftool by `tools/fff_write_check.py --check`). Your calibration
+  emissivity, reflected temperature and IR window inside, the first two as last
+  set in the snapshot editor (checked with exiftool by `tools/fff_write_check.py --check`). Your calibration
   *correction* has no place in FLIR's format, so only Kelvinscope sees it:
   other programs show the temperatures without it, and the file's text
   field says so. FLIR's own desktop software has not been tried.
