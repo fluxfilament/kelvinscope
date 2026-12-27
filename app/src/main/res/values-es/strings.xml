@@ -388,4 +388,5 @@
     <string name="review_curtain">Cortina %1$d %%</string>
     <string name="review_curtain_description">Qué parte de la imagen cubre la foto, desde la izquierda</string>
     <string name="review_photo_none">Esta captura no tiene foto visible. Se guarda con la captura desde la versión 0.5.0.</string>
+    <string name="gallery_share_flir">Compartir como JPEG FLIR</string>
 </resources>

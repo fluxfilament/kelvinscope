@@ -78,6 +78,15 @@ camera the app works with.
   can be mixed in after the shot, drawn aside like a curtain and lined up
   with the heat for that snapshot alone. The folder is chosen once in the system dialog;
   there is no storage permission.
+- **Share as FLIR JPEG.** A snapshot can also be sent as a radiometric JPEG
+  in FLIR's layout, made on the spot from its card, counts and visible photo
+  and never saved beside them. Any gallery shows the card; exiftool, flyr,
+  Thermimage and other FLIR readers find the counts, the Planck constants,
+  emissivity, reflected temperature and IR window inside (checked with
+  exiftool by `tools/fff_write_check.py --check`). Your calibration
+  *correction* has no place in FLIR's format, so only Kelvinscope sees it:
+  other programs show the temperatures without it, and the file's text
+  field says so. FLIR's own desktop software has not been tried.
 - **Recording:** a temperature log of every spot, Max and Min once a
   second to a CSV file, with a graph of the last ten minutes on the
   picture; a time-lapse saved as a GIF and PGM frames.

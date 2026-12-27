@@ -73,7 +73,7 @@
                 android:resource="@xml/device_filter" />
         </activity>
 
-        <!-- Only for a card shared without its coordinates; see ShareProvider. -->
+        <!-- Only for files made to be shared (a card without its coordinates, a JPEG FLIR); see ShareProvider. -->
         <provider
             android:name=".ShareProvider"
             android:authorities="${applicationId}.share"
