@@ -441,4 +441,5 @@
     <string name="review_curtain">Curtain %1$d %%</string>
     <string name="review_curtain_description">How much of the picture the photo covers, from the left</string>
     <string name="review_photo_none">This snapshot has no visible photo. Snapshots are saved with one since version 0.5.0.</string>
+    <string name="gallery_share_flir">Share as FLIR JPEG</string>
 </resources>

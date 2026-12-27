@@ -629,6 +629,119 @@ class GalleryScreenTest {
         shoot(a, "reports-empty-ru")
     }
 
+    private fun MainActivity.shareFlir() {
+        while (shadowOf(this).nextStartedActivity != null) Unit
+        val gallery = MainActivity::class.java.getDeclaredField("gallery").apply { isAccessible = true }.get(this)
+        GalleryScreen::class.java.getDeclaredMethod("shareFlir", GalleryItem::class.java).apply { isAccessible = true }
+            .invoke(gallery, GalleryIndex.group(GalleryStore(this, prefs).files()).single())
+    }
+
+    private fun MainActivity.lent(send: Intent): ByteArray {
+        val uri = send.clipData!!.getItemAt(0).uri
+        assertEquals("$packageName.share", uri.authority)
+        val provider = Robolectric.buildContentProvider(ShareProvider::class.java).create(uri.authority).get()
+        assertEquals("image/jpeg", provider.getType(uri))
+        return ParcelFileDescriptor.AutoCloseInputStream(provider.openFile(uri, "r")).use { it.readBytes() }
+    }
+
+    /** Every file in the album, by path, with its bytes. */
+    private fun albumBytes(): Map<String, List<Byte>> =
+        album.walkTopDown().filter { it.isFile }.associate { it.relativeTo(album).path to it.readBytes().toList() }
+
+    /** A snapshot whose card and counts both carry [PLACE], with a visible photo. */
+    private fun putWithPlace(base: String) {
+        File(album, "$base.png").writeBytes(card(PLACE))
+        val s = ScreenshotTest.scene()
+        val meta = mapOf("rotation" to "90", "mirrored" to "true", "latitude" to "52.5208", "longitude" to "13.4094")
+        File(album, "raw").mkdirs()
+        File(album, "raw/$base.pgm").writeBytes(RawCounts.encode(s.width, s.height, s.raw, Planck.DEVELOPMENT_UNIT, meta))
+        val photo = Bitmap.createBitmap(64, 48, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF336699.toInt()) }
+        File(album, "raw/$base-visible.jpg").writeBytes(
+            ByteArrayOutputStream().also { photo.compress(Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray(),
+        )
+    }
+
+    private fun MainActivity.menuTitles(): List<String> {
+        val view = findViewById<View>(R.id.galleryList)
+        val more = mutableListOf<View>()
+        fun collect(v: View) {
+            if (v.id == R.id.tileMore) more += v
+            if (v is ViewGroup) for (i in 0 until v.childCount) collect(v.getChildAt(i))
+        }
+        collect(view)
+        more.single().performClick()
+        idle()
+        val menu = org.robolectric.shadows.ShadowPopupMenu.getLatestPopupMenu().menu
+        return (0 until menu.size()).map { menu.getItem(it).title.toString() }
+    }
+
+    @Test
+    fun theFlirJpegIsOfferedOnlyForASnapshotWithCounts() {
+        put("flir-20261220-183005")
+        assertEquals(listOf("Share", "Share as FLIR JPEG", "Add to a report", "Delete"), opened().menuTitles())
+    }
+
+    @Test
+    fun aCardWithoutCountsHasNoFlirJpeg() {
+        put("flir-20261220-183005", counts = false)
+        assertEquals(listOf("Share", "Delete"), opened().menuTitles())
+    }
+
+    @Test
+    fun aSnapshotIsSharedAsAFlirJpegMadeInTheCache() {
+        put("flir-20261220-183005")
+        val before = albumBytes()
+        val a = opened()
+        a.shareFlir()
+        val send = a.sent()
+        assertEquals(Intent.ACTION_SEND, send.action)
+        assertEquals("image/jpeg", send.type)
+        assertTrue(send.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+        assertTrue(send.clipData!!.getItemAt(0).uri.toString().endsWith("flir-20261220-183005-flir.jpg"))
+        val jpeg = a.lent(send)
+        assertEquals(0xFF, jpeg[0].toInt() and 0xFF)
+        assertEquals(0xD8, jpeg[1].toInt() and 0xFF)
+        assertTrue(FffReader.read(jpeg).sameAs(CameraConstants.BUILT_IN))
+        // A picture any decoder opens: the card, 800 x 600 turned upright.
+        val picture = android.graphics.BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)
+        assertEquals(600, picture.width)
+        assertEquals(800, picture.height)
+        assertEquals("the originals were changed or added to", before, albumBytes())
+    }
+
+    @Test
+    fun theFlirJpegLeavesThePlaceOutWhenAsked() {
+        putWithPlace("flir-20261220-183005")
+        val before = albumBytes()
+        val a = opened()
+        a.shareFlir()
+        var dialog: AlertDialog? = null
+        waitFor("the question") { dialog = ShadowDialog.getLatestDialog() as? AlertDialog; dialog != null }
+        assertEquals("sent before the answer", null, shadowOf(a).peekNextStartedActivity())
+        shadowOf(dialog).clickOnItem(0)
+        val jpeg = a.lent(a.sent())
+        File("build/screenshots").apply { mkdirs() }.resolve("flir-jpeg-shared.jpg").writeBytes(jpeg)
+        val text = String(jpeg, Charsets.ISO_8859_1)
+        assertTrue(text.contains("rotation=90\n"))
+        assertFalse("coordinates in the counts' header", text.contains("latitude") || text.contains("longitude"))
+        assertFalse("coordinates in the picture's caption", text.contains(PLACE))
+        // The visible photo rides along as the EmbeddedImage.
+        val photo = File(album, "raw/flir-20261220-183005-visible.jpg").readBytes()
+        assertTrue(java.util.Collections.indexOfSubList(jpeg.toList(), photo.toList()) > 0)
+        assertEquals(before, albumBytes())
+    }
+
+    @Test
+    fun theFlirJpegKeepsThePlaceWhenAsked() {
+        putWithPlace("flir-20261220-183005")
+        val a = opened()
+        a.shareFlir()
+        waitFor("the question") { ShadowDialog.getLatestDialog() is AlertDialog }
+        shadowOf(ShadowDialog.getLatestDialog() as AlertDialog).clickOnItem(1)
+        val text = String(a.lent(a.sent()), Charsets.ISO_8859_1)
+        assertTrue(text.contains("latitude=52.5208\n"))
+    }
+
     private companion object {
         const val AUTHORITY = "com.android.externalstorage.documents"
         const val PLACE = "52.5208, 13.4094"

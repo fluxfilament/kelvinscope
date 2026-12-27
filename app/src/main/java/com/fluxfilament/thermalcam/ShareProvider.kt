@@ -28,8 +28,8 @@ import java.io.File
 import java.io.FileNotFoundException
 
 /**
- * Lends another app a file made only to be sent: a card's copy without the coordinates,
- * or a report on its way to a browser or a mail.
+ * Lends another app a file made only to be sent: the card without the coordinates, the
+ * snapshot as a FLIR JPEG, or a report on its way to a browser or a mail.
  *
  * Such a copy has no place among the snapshots, so it lives in the app's cache. The
  * provider is not exported; an app reads one file, and only when handed its address.
@@ -74,7 +74,12 @@ class ShareProvider : ContentProvider() {
     }
 
     override fun getType(uri: Uri) =
-        if (uri.lastPathSegment?.endsWith("." + SnapshotReport.EXTENSION) == true) SnapshotReport.MIME else "image/png"
+        when (uri.lastPathSegment?.substringAfterLast('.')) {
+            SnapshotReport.EXTENSION -> SnapshotReport.MIME
+            "jpg" -> FlirJpeg.MIME
+            else -> "image/png"
+        }
+
     override fun insert(uri: Uri, values: ContentValues?): Uri? = null
     override fun update(uri: Uri, values: ContentValues?, selection: String?, args: Array<String>?) = 0
     override fun delete(uri: Uri, selection: String?, args: Array<String>?) = 0

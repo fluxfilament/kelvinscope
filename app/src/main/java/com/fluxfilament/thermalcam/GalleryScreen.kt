@@ -40,6 +40,7 @@ import android.widget.Space
 import android.widget.TextView
 import android.widget.Toast
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.text.ParseException
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -302,6 +303,9 @@ class GalleryScreen(
         PopupMenu(activity, anchor).apply {
             if (item.picture != null) {
                 menu.add(R.string.gallery_share).setOnMenuItemClickListener { share(item.picture); true }
+                if (item.counts != null) {
+                    menu.add(R.string.gallery_share_flir).setOnMenuItemClickListener { shareFlir(item); true }
+                }
             }
             if (item.counts != null) {
                 menu.add(R.string.gallery_to_report).setOnMenuItemClickListener { toggle(item); true }
@@ -315,20 +319,74 @@ class GalleryScreen(
     private fun share(card: StoredFile) {
         inBackground({ PngText.read(store.read(card))[SnapshotPlace.PNG_KEY] }) { outcome ->
             outcome.onFailure(::failed).onSuccess { place ->
-                if (place == null) sendCard(card.name, store.uri(card)) else askPlace(card)
+                if (place == null) {
+                    sendCard(card.name, store.uri(card))
+                } else {
+                    askPlace({ shareWithoutPlace(card) }, { sendCard(card.name, store.uri(card)) })
+                }
             }
         }
     }
 
-    private fun askPlace(card: StoredFile) {
+    private fun askPlace(without: () -> Unit, with: () -> Unit) {
         val choices = arrayOf(
             activity.getString(R.string.share_without_place),
             activity.getString(R.string.share_with_place),
         )
         AlertDialog.Builder(activity)
             .setTitle(R.string.share_place_title)
-            .setItems(choices) { _, which -> if (which == 0) shareWithoutPlace(card) else sendCard(card.name, store.uri(card)) }
+            .setItems(choices) { _, which -> if (which == 0) without() else with() }
             .show()
+    }
+
+    /**
+     * The snapshot as a FLIR radiometric JPEG, made now from its card, counts and
+     * visible photo and lent from the cache: nothing is written beside the originals.
+     * The place question is the card's, and the answer covers the counts' header too.
+     */
+    private fun shareFlir(item: GalleryItem) {
+        val card = item.picture ?: return
+        inBackground({ PngText.read(store.read(card))[SnapshotPlace.PNG_KEY] }) { outcome ->
+            outcome.onFailure(::failed).onSuccess { place ->
+                if (place == null) {
+                    sendFlir(item, card, keepPlace = false)
+                } else {
+                    askPlace({ sendFlir(item, card, keepPlace = false) }, { sendFlir(item, card, keepPlace = true) })
+                }
+            }
+        }
+    }
+
+    private fun sendFlir(item: GalleryItem, card: StoredFile, keepPlace: Boolean) {
+        val name = FlirJpeg.fileName(item.base)
+        inBackground({
+            val png = store.read(card)
+            val picture = if (keepPlace || PngText.read(png)[SnapshotPlace.PNG_KEY] == null) {
+                png
+            } else {
+                SnapshotCard.withoutPlace(activity, png, bare = card.inRaw)
+            }
+            picture?.let {
+                val counts = RawCounts.decode(store.read(item.counts ?: throw IOException("no counts")))
+                val visible = item.visible?.let { file -> runCatching { store.read(file) }.getOrNull() }
+                ShareProvider.lend(activity, name, FlirJpeg.build(counts, jpeg(it), visible, keepPlace))
+            }
+        }) { outcome ->
+            outcome.onFailure(::failed).onSuccess { uri ->
+                // Never with the place instead: the user has just said not to send it.
+                if (uri == null) {
+                    toast(activity.getString(R.string.share_place_failed))
+                } else {
+                    Outgoing.send(activity, name, uri, FlirJpeg.MIME)
+                }
+            }
+        }
+    }
+
+    /** The card as the JPEG the FLIR file's picture has to be. */
+    private fun jpeg(png: ByteArray): ByteArray {
+        val bitmap = BitmapFactory.decodeByteArray(png, 0, png.size) ?: throw IOException("card not readable")
+        return ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }.toByteArray()
     }
 
     private fun shareWithoutPlace(card: StoredFile) {
@@ -502,5 +560,8 @@ class GalleryScreen(
 
         /** Thumbnails are decoded to at least this wide: a third of a phone's screen. */
         const val THUMB_PX = 240
+
+        /** Signs on the card stay clean at 2x zoom; see the protocol notes of 20.12. */
+        const val JPEG_QUALITY = 95
     }
 }

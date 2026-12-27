@@ -28,6 +28,16 @@ versions follow [Semantic Versioning](https://semver.org/).
   Once the folder is chosen, a snapshot's markup is written beside its counts
   instead of to `Download`. Sharing a card with coordinates on it asks first
   whether to send it with them or a copy without; the saved card stays as it is.
+- Share as FLIR JPEG, in the gallery's menu of a snapshot with counts: a
+  radiometric JPEG in FLIR's layout (APP1 "FLIR" segments with an FFF blob:
+  the counts as RawData, CameraInfo with the snapshot's constants, the
+  visible photo as EmbeddedImage, a TextInfo note that the calibration
+  correction is seen only by Kelvinscope, and the `.pgm` header as a record
+  of its own), made from the saved files when shared and lent from the
+  cache; the originals are not touched. The place question is the card's,
+  and "without" also leaves the coordinates out of the file.
+  `tools/fff_write_check.py --check` reads such a file with exiftool and
+  flyr against its `.pgm`.
 - Editing a saved snapshot. "Save" keeps the changed tools, emissivity,
   reflected temperature, isotherm, palette, scale and note in the snapshot's
   `.json` and adds a card; one button takes it all back to how it was at the
