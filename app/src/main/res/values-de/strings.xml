@@ -262,6 +262,13 @@
     <string name="review_areas">Bereiche</string>
     <string name="review_area_minus_description">Messbereich entfernen</string>
     <string name="review_area_plus_description">Messbereich hinzufügen</string>
+    <string name="review_picked_spot">Punkt %1$d</string>
+    <string name="review_picked_area">Bereich %1$d</string>
+    <string name="review_picked_left">Um einen Pixel nach links</string>
+    <string name="review_picked_right">Um einen Pixel nach rechts</string>
+    <string name="review_picked_up">Um einen Pixel nach oben</string>
+    <string name="review_picked_down">Um einen Pixel nach unten</string>
+    <string name="review_picked_delete">Gewählten Punkt oder Bereich löschen</string>
     <string name="review_extremes">Max/Min</string>
     <string name="review_scale_fixed">Skala fixieren</string>
     <string name="review_saved_values">Bei der Aufnahme: ε %1$s, reflektiert %2$s</string>

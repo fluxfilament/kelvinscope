@@ -20,6 +20,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.text.InputFilter
 import android.text.InputType
@@ -101,6 +102,8 @@ class ReviewScreen(
 
     private val picture: ThermalView = activity.findViewById(R.id.reviewPicture)
     private val info: TextView = activity.findViewById(R.id.reviewInfo)
+    private val pickedRow: View = activity.findViewById(R.id.reviewPickedRow)
+    private val pickedLabel: TextView = activity.findViewById(R.id.reviewPickedLabel)
     private val asShotButton: View = activity.findViewById(R.id.reviewAsShot)
     private val palettes: LinearLayout = activity.findViewById(R.id.reviewPalettes)
     private val scaleBar: ScaleBarView = activity.findViewById(R.id.reviewScaleBar)
@@ -152,6 +155,9 @@ class ReviewScreen(
     private var rotation = 0
     private var mirrored = false
     private var showLine = false
+
+    /** The spot or area the arrows move and "Delete" removes. */
+    private var picked: Picked? = null
     private var showExtremes = false
     private var isotherm = Isotherm(IsothermMode.ABOVE, 40, 60)
     private var isothermOn = false
@@ -198,10 +204,27 @@ class ReviewScreen(
         picture.onAreaMoved = { index, du, dv -> areas.move(index, du, dv); drawTools() }
         picture.onAreaResized = { index, u, v -> areas.resize(index, u, v); drawTools() }
 
+        picture.onPicked = { tool, tapped ->
+            pick(tool)
+            // A drag may be made with any tab open; a tap has no other purpose.
+            if (tool != null && tapped) {
+                choose(Panel.TOOLS)
+                pickedRow.post { pickedRow.requestRectangleOnScreen(Rect(0, 0, pickedRow.width, pickedRow.height)) }
+            }
+        }
+        nudging(R.id.reviewPickedLeft, -1, 0)
+        nudging(R.id.reviewPickedRight, 1, 0)
+        nudging(R.id.reviewPickedUp, 0, -1)
+        nudging(R.id.reviewPickedDown, 0, 1)
+
         fun onTap(id: Int, action: () -> Unit) = activity.findViewById<View>(id).setOnClickListener {
             action()
             bind()
             drawTools()
+        }
+        onTap(R.id.reviewPickedDelete) {
+            picked?.let { if (it.area) areas.removeAt(it.index) else spots.removeAt(it.index) }
+            pick(null)
         }
         onTap(R.id.reviewSpotMinus) { spots.remove() }
         onTap(R.id.reviewSpotPlus) { spots.add() }
@@ -287,6 +310,7 @@ class ReviewScreen(
             emissivity = markup.emissivity ?: if (own) opened.planck.emissivity else live!!.emissivity,
             reflectedTemperature = markup.reflectedC?.let { it + KELVIN } ?: opened.planck.reflectedTemperature,
         )
+        pick(null)
         note = if (own) markup.note else opened.counts.meta["note"]
         spots.restore(markup.spots)
         areas.restore(markup.areas)
@@ -396,6 +420,51 @@ class ReviewScreen(
                 bind()
             }
             .show()
+    }
+
+    private fun pick(tool: Picked?) {
+        picked = tool
+        picture.picked = tool
+        pickedRow.visibility = if (tool == null) View.GONE else View.VISIBLE
+        if (tool != null) {
+            val name = if (tool.area) R.string.review_picked_area else R.string.review_picked_spot
+            pickedLabel.text = activity.getString(name, tool.index + 1)
+        }
+    }
+
+    /** Moves the picked tool by one pixel of the sensor, in the direction the viewer sees. */
+    private fun nudge(right: Int, down: Int) {
+        val tool = picked ?: return
+        val frame = frame ?: return
+        val (columns, rows) = ViewTransform.toSensor(right, down, rotation, mirrored)
+        if (tool.area) {
+            areas.move(tool.index, columns.toFloat() / frame.width, rows.toFloat() / frame.height)
+        } else {
+            // From pixel to pixel, by their centres: every press is another reading.
+            val spot = spots.positions()[tool.index]
+            fun next(at: Float, size: Int, by: Int): Float {
+                val pixel = (at * size).toInt().coerceIn(0, size - 1)
+                return if (by == 0) at else ((pixel + by).coerceIn(0, size - 1) + 0.5f) / size
+            }
+            spots.move(tool.index, next(spot.u, frame.width, columns), next(spot.v, frame.height, rows))
+        }
+        drawTools()
+    }
+
+    /** An arrow: a tap is one step, holding repeats, like - and + beside a slider. */
+    private fun nudging(id: Int, right: Int, down: Int) {
+        val arrow = activity.findViewById<View>(id)
+        arrow.setOnClickListener { nudge(right, down) }
+        arrow.setOnLongClickListener {
+            it.post(object : Runnable {
+                override fun run() {
+                    if (!arrow.isPressed || picked == null) return
+                    nudge(right, down)
+                    arrow.postDelayed(this, NUDGE_REPEAT_MS)
+                }
+            })
+            true
+        }
     }
 
     /** Lets go of the snapshot once its screen is left. */
@@ -539,6 +608,8 @@ class ReviewScreen(
     /** Sets every control to the state it stands for. */
     private fun bind() {
         val r = readings()
+        // The count's - may have taken the picked one away.
+        picked?.let { if (it.index >= if (it.area) areas.count else spots.count) pick(null) }
         showInfo()
         asShotButton.visibility = if (current() == shot) View.GONE else View.VISIBLE
         spotCount.text = spots.count.toString()
@@ -800,6 +871,8 @@ class ReviewScreen(
 
     private companion object {
         const val KELVIN = 273.15
+
+        private const val NUDGE_REPEAT_MS = 80L
 
         /** The most of the screen's width the labels before the photo's sliders may take. */
         private const val LABEL_SHARE = 0.4f

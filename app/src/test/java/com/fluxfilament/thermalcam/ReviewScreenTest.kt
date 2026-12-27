@@ -36,6 +36,7 @@ import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.SeekBar
@@ -660,6 +661,119 @@ class ReviewScreenTest {
         shoot("ru-large")
     }
 
+    /** A finger over the snapshot, from a place on the sensor and on by some pixels of the view. */
+    private fun MainActivity.touch(u: Float, v: Float, dx: Float = 0f, dy: Float = 0f, lift: Int = MotionEvent.ACTION_UP) {
+        idle()
+        val p = floatArrayOf(u * 80f, v * 60f)
+        ViewTransform.matrixFor(80f, 60f, picture.width.toFloat(), picture.height.toFloat(), 90, false, Matrix()).mapPoints(p)
+        fun send(action: Int, x: Float, y: Float) =
+            MotionEvent.obtain(0, 0, action, x, y, 0).let { picture.dispatchTouchEvent(it); it.recycle() }
+        picture.draw(Canvas(Bitmap.createBitmap(picture.width, picture.height, Bitmap.Config.ARGB_8888)))
+        send(MotionEvent.ACTION_DOWN, p[0], p[1])
+        if (dx != 0f || dy != 0f) send(MotionEvent.ACTION_MOVE, p[0] + dx, p[1] + dy)
+        send(lift, p[0] + dx, p[1] + dy)
+        idle()
+    }
+
+    private fun MainActivity.press(id: Int) = findViewById<View>(id).performClick()
+
+    @Test
+    fun aTapPicksASpotWithoutMovingItAndDeleteRemovesJustThatOne() {
+        val a = start()
+        media.put("s.json", markup.copy(spots = listOf(Spot(0.25f, 0.25f), Spot(0.7f, 0.5f), Spot(0.5f, 0.8f))).encode().toByteArray())
+        a.open(media.put("s.pgm", pgm()))
+        val before = a.picture.places()
+        assertFalse(a.shown(R.id.reviewPickedRow))
+        a.press(R.id.reviewTabPhoto)
+        // Beside the spot, as a finger lands.
+        a.touch(0.72f, 0.52f)
+        assertEquals(before, a.picture.places())
+        assertEquals(Picked(false, 1), a.picture.picked)
+        assertTrue("the tools' tab", a.shown(R.id.reviewPanelTools))
+        assertTrue(a.shown(R.id.reviewPickedRow))
+        assertEquals("Spot 2", a.text(R.id.reviewPickedLabel))
+        a.press(R.id.reviewPickedDelete)
+        assertEquals(listOf(before[0], before[2]), a.picture.places())
+        assertEquals("2", a.text(R.id.reviewSpotCount))
+        assertFalse(a.shown(R.id.reviewPickedRow))
+        assertNull(a.picture.picked)
+        a.save()
+        val written = SnapshotMarkup.parse(media.text("s.json"))!!
+        assertEquals(listOf(before[0], before[2]), written.spots)
+        assertEquals(3, written.asShot!!.spots.size)
+    }
+
+    @Test
+    fun theArrowsMoveAPixelTheWayTheyPoint() {
+        val a = start()
+        media.put("s.json", markup.encode().toByteArray())
+        a.open(media.put("s.pgm", pgm()))
+        a.touch(0.7f, 0.5f)
+        // Turned by 90 degrees: the viewer's right is the sensor's up, the viewer's down its right.
+        a.press(R.id.reviewPickedRight)
+        assertEquals(Spot(0.7f, 29.5f / 60), a.picture.places()[1])
+        a.press(R.id.reviewPickedDown)
+        assertEquals(Spot(57.5f / 80, 29.5f / 60), a.picture.places()[1])
+        a.press(R.id.reviewPickedLeft)
+        a.press(R.id.reviewPickedUp)
+        assertEquals(Spot(56.5f / 80, 30.5f / 60), a.picture.places()[1])
+        repeat(100) { a.press(R.id.reviewPickedUp) }
+        assertEquals("stops at the edge", 0.5f / 80, a.picture.places()[1].u, 1e-6f)
+    }
+
+    @Test
+    fun aDragCarriesTheSpotFromWhereItIs() {
+        val a = start()
+        media.put("s.json", markup.encode().toByteArray())
+        a.open(media.put("s.pgm", pgm()))
+        val scale = minOf(a.picture.width / 60f, a.picture.height / 80f)
+        a.touch(0.72f, 0.5f, dy = 10 * scale)
+        val spot = a.picture.places()[1]
+        assertEquals(0.7f + 10f / 80, spot.u, 0.002f)
+        assertEquals(0.5f, spot.v, 0.002f)
+        assertEquals(Picked(false, 1), a.picture.picked)
+        a.touch(0.25f, 0.25f, lift = MotionEvent.ACTION_CANCEL)
+        assertEquals("a cancelled touch is no tap", Picked(false, 1), a.picture.picked)
+    }
+
+    @Test
+    fun anAreaIsPickedMovedAndDeletedToo() {
+        val a = start()
+        media.put("s.json", markup.copy(spots = emptyList()).encode().toByteArray())
+        a.open(media.put("s.pgm", pgm()))
+        a.touch(0.2f, 0.2f)
+        assertEquals("Area 1", a.text(R.id.reviewPickedLabel))
+        a.press(R.id.reviewPickedDown)
+        assertEquals(0.1f + 1f / 80, a.picture.areas.single().area.left, 1e-5f)
+        // Elsewhere: nothing is picked any more.
+        a.touch(0.6f, 0.6f)
+        assertNull(a.picture.picked)
+        assertFalse(a.shown(R.id.reviewPickedRow))
+        a.touch(0.2f, 0.2f)
+        a.press(R.id.reviewAreaMinus)
+        assertNull("gone with the count", a.picture.picked)
+        assertTrue(a.picture.areas.isEmpty())
+    }
+
+    @Test
+    fun aTouchOnTheLiveScreenStillPutsTheSpotUnderTheFinger() {
+        val a = start()
+        waitFor("the live picture") { a.livePicture.spots.isNotEmpty() }
+        val live = a.livePicture
+        live.draw(Canvas(Bitmap.createBitmap(live.width, live.height, Bitmap.Config.ARGB_8888)))
+        // Spot 1 stands in the middle; the finger comes down a little below it.
+        val x = live.width / 2f
+        val y = live.height / 2f + 20f
+        var put: Pair<Int, Spot>? = null
+        live.onSpotMoved = { index, u, v -> put = index to Spot(u, v) }
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            MotionEvent.obtain(0, 0, action, x, y, 0).let { live.dispatchTouchEvent(it); it.recycle() }
+        }
+        assertEquals(0, put!!.first)
+        assertNotEquals(live.places()[0], put!!.second)
+        assertNull(live.picked)
+    }
+
     private fun percentStaysWithItsNumber(lines: Int) {
         val a = start()
         a.openPhoto(gray.copy(photo = PhotoMarkup(100, 100, 1f, -0.1f, -0.1f)))
@@ -700,9 +814,10 @@ class ReviewScreenTest {
         for ((name, tab) in listOf(
             "tools" to R.id.reviewTabTools, "emissivity" to R.id.reviewTabEmissivity,
             "isotherm" to R.id.reviewTabIsotherm, "scale" to R.id.reviewTabScale,
-            "photo" to R.id.reviewTabPhoto,
+            "photo" to R.id.reviewTabPhoto, "picked" to R.id.reviewTabTools,
         )) {
             a.findViewById<View>(tab).performClick()
+            if (name == "picked") a.touch(0.7f, 0.5f)
             idle()
             val root = a.window.decorView
             val b = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)

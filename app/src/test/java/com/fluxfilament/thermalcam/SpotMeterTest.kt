@@ -116,4 +116,17 @@ class SpotMeterTest {
         assertEquals(2, meter.count)
         assertEquals(Spot(0.5f, 0.5f), meter.positions()[0])
     }
+
+    @Test
+    fun aSpotAddedAfterARemovalDoesNotLandOnAnother() {
+        val meter = SpotMeter()
+        meter.setCount(3)
+        val (_, second, third) = meter.positions()
+        meter.removeAt(0)
+        assertEquals(listOf(second, third), meter.positions())
+        meter.add()
+        assertEquals(3, meter.positions().toSet().size)
+        meter.setCount(SpotMeter.MAX)
+        assertEquals(SpotMeter.MAX, meter.positions().toSet().size)
+    }
 }

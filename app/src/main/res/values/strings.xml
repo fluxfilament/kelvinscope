@@ -265,6 +265,13 @@
     <string name="review_areas">Areas</string>
     <string name="review_area_minus_description">Remove a measurement area</string>
     <string name="review_area_plus_description">Add a measurement area</string>
+    <string name="review_picked_spot">Spot %1$d</string>
+    <string name="review_picked_area">Area %1$d</string>
+    <string name="review_picked_left">Move left by a pixel</string>
+    <string name="review_picked_right">Move right by a pixel</string>
+    <string name="review_picked_up">Move up by a pixel</string>
+    <string name="review_picked_down">Move down by a pixel</string>
+    <string name="review_picked_delete">Delete the picked spot or area</string>
     <string name="review_extremes">Max/Min</string>
     <string name="review_scale_fixed">Fixed scale</string>
     <string name="review_saved_values">At the shot: ε %1$s, reflected %2$s</string>

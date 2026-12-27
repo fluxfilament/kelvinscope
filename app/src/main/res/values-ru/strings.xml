@@ -262,6 +262,13 @@
     <string name="review_areas">Области</string>
     <string name="review_area_minus_description">Убрать область замера</string>
     <string name="review_area_plus_description">Добавить область замера</string>
+    <string name="review_picked_spot">Точка %1$d</string>
+    <string name="review_picked_area">Область %1$d</string>
+    <string name="review_picked_left">Сдвинуть влево на пиксель</string>
+    <string name="review_picked_right">Сдвинуть вправо на пиксель</string>
+    <string name="review_picked_up">Сдвинуть вверх на пиксель</string>
+    <string name="review_picked_down">Сдвинуть вниз на пиксель</string>
+    <string name="review_picked_delete">Удалить выбранную точку или область</string>
     <string name="review_extremes">Max/Min</string>
     <string name="review_scale_fixed">Закрепить шкалу</string>
     <string name="review_saved_values">При съёмке: ε %1$s, отражённая %2$s</string>

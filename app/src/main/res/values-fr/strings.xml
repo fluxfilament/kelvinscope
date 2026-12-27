@@ -263,6 +263,13 @@
     <string name="review_areas">Zones</string>
     <string name="review_area_minus_description">Retirer une zone de mesure</string>
     <string name="review_area_plus_description">Ajouter une zone de mesure</string>
+    <string name="review_picked_spot">Point %1$d</string>
+    <string name="review_picked_area">Zone %1$d</string>
+    <string name="review_picked_left">Déplacer d’un pixel à gauche</string>
+    <string name="review_picked_right">Déplacer d’un pixel à droite</string>
+    <string name="review_picked_up">Déplacer d’un pixel vers le haut</string>
+    <string name="review_picked_down">Déplacer d’un pixel vers le bas</string>
+    <string name="review_picked_delete">Supprimer le point ou la zone choisis</string>
     <string name="review_extremes">Max/Min</string>
     <string name="review_scale_fixed">Échelle fixe</string>
     <string name="review_saved_values">À la prise : ε %1$s, réfléchie %2$s</string>

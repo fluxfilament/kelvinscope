@@ -27,6 +27,7 @@ import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import kotlin.math.hypot
 
 /** One spot as the view needs it: where it sits, its number, and what it reads. */
@@ -47,6 +48,9 @@ class LineLabel(
 
 /** A measurement area with its readings, one line per figure. */
 class AreaLabel(val area: Area, val number: Int, val text: String)
+
+/** A spot, or an area when [area], by its index: the one picked out on the picture. */
+data class Picked(val area: Boolean, val index: Int)
 
 /** A Max or Min marker on the picture; not draggable, it follows the scene. */
 class ExtremeLabel(val u: Float, val v: Float, val hot: Boolean, val text: String)
@@ -140,6 +144,36 @@ class ThermalView @JvmOverloads constructor(
 
     /** Called with the spot's index and its new position in sensor coordinates. */
     var onSpotMoved: ((Int, Float, Float) -> Unit)? = null
+
+    /**
+     * Set where one spot or area can be picked out. Called with the one touched, or null
+     * for a touch on nothing pickable, and whether it was a tap rather than a drag.
+     *
+     * With it set a tap moves nothing, and a drag carries the tool along at the distance
+     * it was grabbed at instead of putting it under the finger: it was placed already,
+     * and touching it to pick it out must not change what it measures.
+     */
+    var onPicked: ((Picked?, Boolean) -> Unit)? = null
+
+    /** The spot or area drawn as picked out. */
+    var picked: Picked? = null
+        set(value) {
+            if (field == value) return
+            field = value
+            invalidate()
+        }
+
+    private val pickedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 2.5f * resources.displayMetrics.density
+        color = context.getColor(R.color.ff_accent)
+    }
+
+    /** Where the finger came down, and from there to the point it grabbed. */
+    private val down = FloatArray(2)
+    private val grab = FloatArray(2)
+    private var moved = false
+    private val slop = ViewConfiguration.get(context).scaledTouchSlop
 
     private val density = resources.displayMetrics.density
     private val matrix = Matrix()
@@ -249,14 +283,17 @@ class ThermalView @JvmOverloads constructor(
         )
         canvas.drawBitmap(bmp, matrix, imagePaint)
         zone?.let { drawZone(canvas, bmp, it) }
-        for (area in areas) drawArea(canvas, bmp, area)
+        for ((i, area) in areas.withIndex()) drawArea(canvas, bmp, area, isPicked(true, i))
         line?.let { drawLine(canvas, bmp, it) }
         trend?.let { drawTrend(canvas, it) }
         drawBlocks(canvas, bmp)
         for (mark in extremes) drawExtreme(canvas, bmp, mark)
-        for (spot in spots) drawSpot(canvas, bmp, spot)
+        for ((i, spot) in spots.withIndex()) drawSpot(canvas, bmp, spot, isPicked(false, i))
         if (stale) canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), stalePaint)
     }
+
+    /** Compared by parts: this runs for every frame, and must not allocate. */
+    private fun isPicked(area: Boolean, index: Int): Boolean = picked?.let { it.area == area && it.index == index } ?: false
 
     private fun drawExtreme(canvas: Canvas, bmp: Bitmap, mark: ExtremeLabel) {
         point[0] = mark.u * bmp.width
@@ -517,6 +554,9 @@ class ThermalView @JvmOverloads constructor(
     }
 
     private companion object {
+        /** The ring round a picked spot, in dp: just outside its crosshair. */
+        const val PICKED_RADIUS = 15f
+
         /** Max, Min, then spots 1-9. */
         val TREND_COLOURS = intArrayOf(
             0xFFFF5A4A.toInt(), 0xFF4FC3E0.toInt(),
@@ -538,10 +578,10 @@ class ThermalView @JvmOverloads constructor(
         matrix.mapPoints(into)
     }
 
-    private fun drawArea(canvas: Canvas, bmp: Bitmap, label: AreaLabel) {
+    private fun drawArea(canvas: Canvas, bmp: Bitmap, label: AreaLabel, picked: Boolean) {
         mapArea(bmp, label.area, areaRect)
         canvas.drawRect(areaRect, areaShadow)
-        canvas.drawRect(areaRect, areaPaint)
+        canvas.drawRect(areaRect, if (picked) pickedPaint else areaPaint)
         handlePoint(bmp, label.area, point)
         canvas.drawCircle(point[0], point[1], 5f * density, areaShadow)
         canvas.drawCircle(point[0], point[1], 5f * density, handlePaint)
@@ -558,13 +598,17 @@ class ThermalView @JvmOverloads constructor(
         canvas.drawRect(zoneRect, zonePaint)
     }
 
-    private fun drawSpot(canvas: Canvas, bmp: Bitmap, spot: SpotLabel) {
+    private fun drawSpot(canvas: Canvas, bmp: Bitmap, spot: SpotLabel, picked: Boolean) {
         point[0] = spot.u * bmp.width
         point[1] = spot.v * bmp.height
         matrix.mapPoints(point)
         val x = point[0]
         val y = point[1]
 
+        if (picked) {
+            canvas.drawCircle(x, y, PICKED_RADIUS * density, lineShadow)
+            canvas.drawCircle(x, y, PICKED_RADIUS * density, pickedPaint)
+        }
         glyphs.drawMarker(canvas, x, y)
 
         canvas.save()
@@ -593,54 +637,91 @@ class ThermalView @JvmOverloads constructor(
         val bmp = bitmap ?: return false
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                dragging = nearestSpot(bmp, event.x, event.y)
-                if (dragging < 0) {
-                    draggingLineEnd = pickLineEnd(bmp, event.x, event.y)
-                    if (draggingLineEnd >= 0) {
-                        parent?.requestDisallowInterceptTouchEvent(true)
-                        return true
-                    }
-                    // Spots first: they are small and placed on purpose; an area is
-                    // big enough to be grabbed anywhere else.
-                    pickArea(bmp, event.x, event.y)
-                    if (draggingArea < 0) return false
-                    lastTouch[0] = event.x
-                    lastTouch[1] = event.y
+                grabAt(bmp, event.x, event.y)
+                if (!grabbing()) {
+                    onPicked?.invoke(null, false)
+                    return false
                 }
                 parent?.requestDisallowInterceptTouchEvent(true)
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
-                if (draggingLineEnd >= 0) {
-                    reportLineMove(bmp, event.x, event.y)
-                    return true
-                }
-                if (draggingArea >= 0) {
-                    reportAreaDrag(bmp, event.x, event.y)
-                    return true
-                }
-                if (dragging < 0) return false
-                reportMove(bmp, event.x, event.y)
+                if (!grabbing()) return false
+                if (startedMoving(event)) reportDrag(bmp, event)
                 return true
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                if (draggingLineEnd >= 0) {
-                    reportLineMove(bmp, event.x, event.y)
-                    draggingLineEnd = -1
-                    return true
+                if (!grabbing()) return false
+                if (startedMoving(event)) {
+                    reportDrag(bmp, event)
+                } else if (event.actionMasked == MotionEvent.ACTION_UP) {
+                    onPicked?.invoke(grabbed(), true)
                 }
-                if (draggingArea >= 0) {
-                    reportAreaDrag(bmp, event.x, event.y)
-                    draggingArea = -1
-                    return true
-                }
-                if (dragging < 0) return false
-                reportMove(bmp, event.x, event.y)
                 dragging = -1
+                draggingLineEnd = -1
+                draggingArea = -1
                 return true
             }
         }
         return false
+    }
+
+    /** Finds what is under a finger coming down at ([x], [y]). */
+    private fun grabAt(bmp: Bitmap, x: Float, y: Float) {
+        draggingLineEnd = -1
+        draggingArea = -1
+        // Spots first: they are small and placed on purpose; an area is big enough to
+        // be grabbed anywhere else.
+        dragging = nearestSpot(bmp, x, y)
+        if (dragging < 0) draggingLineEnd = pickLineEnd(bmp, x, y)
+        if (dragging < 0 && draggingLineEnd < 0) pickArea(bmp, x, y)
+        lastTouch[0] = x
+        lastTouch[1] = y
+        down[0] = x
+        down[1] = y
+        // Without picking the tool comes to the finger and follows it from the start.
+        moved = onPicked == null
+        grab[0] = 0f
+        grab[1] = 0f
+        if (moved || !grabbing()) return
+        when {
+            dragging >= 0 -> {
+                point[0] = spots[dragging].u * bmp.width
+                point[1] = spots[dragging].v * bmp.height
+                matrix.mapPoints(point)
+            }
+            draggingLineEnd >= 0 -> System.arraycopy(lineEnds, 2 * draggingLineEnd, point, 0, 2)
+            resizingArea -> handlePoint(bmp, areas[draggingArea].area, point)
+            else -> return
+        }
+        grab[0] = point[0] - x
+        grab[1] = point[1] - y
+    }
+
+    private fun grabbing(): Boolean = dragging >= 0 || draggingLineEnd >= 0 || draggingArea >= 0
+
+    private fun grabbed(): Picked? = when {
+        dragging >= 0 -> Picked(false, dragging)
+        draggingArea >= 0 -> Picked(true, draggingArea)
+        else -> null
+    }
+
+    /** Whether the finger has gone far enough to mean a drag; says so when it first has. */
+    private fun startedMoving(event: MotionEvent): Boolean {
+        if (moved) return true
+        moved = hypot(event.x - down[0], event.y - down[1]) > slop
+        if (moved) onPicked?.invoke(grabbed(), false)
+        return moved
+    }
+
+    private fun reportDrag(bmp: Bitmap, event: MotionEvent) {
+        val x = event.x + grab[0]
+        val y = event.y + grab[1]
+        when {
+            draggingLineEnd >= 0 -> reportLineMove(bmp, x, y)
+            draggingArea >= 0 -> reportAreaDrag(bmp, x, y)
+            else -> reportMove(bmp, x, y)
+        }
     }
 
     private fun reportMove(bmp: Bitmap, viewX: Float, viewY: Float) {

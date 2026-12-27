@@ -16,6 +16,8 @@
  */
 package com.fluxfilament.thermalcam
 
+import kotlin.math.abs
+
 /** A measurement area in fractions of the sensor frame, like a spot's position. */
 data class Area(val left: Float, val top: Float, val right: Float, val bottom: Float) {
     val width: Float get() = right - left
@@ -51,9 +53,21 @@ class MeasureAreas {
     fun setCount(n: Int) {
         val wanted = n.coerceIn(0, MAX)
         val list = areas.toMutableList()
-        while (list.size < wanted) list += DEFAULTS[list.size]
+        while (list.size < wanted) {
+            // Its own place, or a free one after an area was removed from the middle.
+            val places = listOf(DEFAULTS[list.size]) + DEFAULTS
+            list += places.firstOrNull { place -> list.none { near(it, place) } } ?: places.first()
+        }
         while (list.size > wanted) list.removeAt(list.size - 1)
         areas = list
+    }
+
+    private fun near(a: Area, b: Area): Boolean =
+        abs(a.left + a.right - b.left - b.right) < 2 * TAKEN && abs(a.top + a.bottom - b.top - b.bottom) < 2 * TAKEN
+
+    /** Removes area [index]; the ones after it move up a number. */
+    fun removeAt(index: Int) {
+        if (index in areas.indices) areas = areas.filterIndexed { i, _ -> i != index }
     }
 
     /** Moves area [index] by ([du], [dv]), keeping its size and keeping it on the frame. */
@@ -84,6 +98,9 @@ class MeasureAreas {
 
         /** Small enough to be dragged with a finger, big enough to hold a few pixels. */
         const val MIN_SIZE = 0.08f
+
+        /** An area centred this near a default one takes its place. */
+        private const val TAKEN = 0.05f
 
         private val DEFAULTS = listOf(
             Area(0.35f, 0.35f, 0.65f, 0.65f),

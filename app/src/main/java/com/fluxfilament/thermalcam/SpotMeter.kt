@@ -17,6 +17,7 @@
 package com.fluxfilament.thermalcam
 
 import android.graphics.Matrix
+import kotlin.math.hypot
 
 /**
  * A point the user has put on the picture to read the temperature under it.
@@ -59,11 +60,23 @@ class SpotMeter {
         spots = saved.take(MAX)
     }
 
-    /** Adds the next spot at its default place. False when already at the maximum. */
+    /**
+     * Adds the next spot at its default place, or at the first free one when another
+     * spot stands there, as after removing one from the middle. False when already at
+     * the maximum.
+     */
     fun add(): Boolean {
         if (spots.size >= MAX) return false
-        spots = spots + defaultFor(spots.size)
+        val places = listOf(spots.size) + (0 until MAX)
+        spots = spots + (places.map(::defaultFor).firstOrNull(::free) ?: defaultFor(spots.size))
         return true
+    }
+
+    private fun free(place: Spot): Boolean = spots.none { hypot(it.u - place.u, it.v - place.v) < TAKEN }
+
+    /** Removes spot [index]; the ones after it move up a number. */
+    fun removeAt(index: Int) {
+        if (index in spots.indices) spots = spots.filterIndexed { i, _ -> i != index }
     }
 
     /** Removes the highest-numbered spot. False when none are left. */
@@ -135,6 +148,9 @@ class SpotMeter {
 
     companion object {
         const val MAX = 9
+
+        /** A spot this near a default place, in fractions of the frame, takes it. */
+        private const val TAKEN = 0.05f
 
         /**
          * Screen cells for spots one to nine: the middle first, then clockwise from

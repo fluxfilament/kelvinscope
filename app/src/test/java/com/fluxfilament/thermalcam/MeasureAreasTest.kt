@@ -75,4 +75,13 @@ class MeasureAreasTest {
         assertEquals(MeasureAreas.MAX, areas.count)
         assertEquals(moved, areas.positions()[0])
     }
+
+    @Test
+    fun anAreaAddedAfterARemovalDoesNotLandOnAnother() {
+        val areas = MeasureAreas()
+        areas.setCount(3)
+        areas.removeAt(0)
+        areas.setCount(3)
+        assertEquals(3, areas.positions().toSet().size)
+    }
 }

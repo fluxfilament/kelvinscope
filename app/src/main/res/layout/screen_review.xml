@@ -183,7 +183,7 @@
 
     <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="152dp"
+        android:layout_height="168dp"
         android:paddingStart="16dp"
         android:paddingTop="4dp"
         android:paddingEnd="16dp"
@@ -332,6 +332,70 @@
                     android:textSize="13.5sp"
                     android:thumbTint="@color/switch_thumb"
                     android:trackTint="@color/switch_track" />
+            </LinearLayout>
+
+            <!-- The spot or area picked out by a tap: moved a pixel at a time, or deleted. -->
+            <LinearLayout
+                android:id="@+id/reviewPickedRow"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/reviewPickedLabel"
+                    style="@style/Ff.Mono"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:maxLines="2"
+                    android:textColor="@color/ff_accent"
+                    android:textSize="13sp" />
+
+                <ImageButton
+                    android:id="@+id/reviewPickedLeft"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_tool"
+                    android:contentDescription="@string/review_picked_left"
+                    android:src="@drawable/ic_back" />
+
+                <ImageButton
+                    android:id="@+id/reviewPickedUp"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_tool"
+                    android:contentDescription="@string/review_picked_up"
+                    android:rotation="90"
+                    android:src="@drawable/ic_back" />
+
+                <ImageButton
+                    android:id="@+id/reviewPickedDown"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_tool"
+                    android:contentDescription="@string/review_picked_down"
+                    android:rotation="270"
+                    android:src="@drawable/ic_back" />
+
+                <ImageButton
+                    android:id="@+id/reviewPickedRight"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_tool"
+                    android:contentDescription="@string/review_picked_right"
+                    android:rotation="180"
+                    android:src="@drawable/ic_back" />
+
+                <ImageButton
+                    android:id="@+id/reviewPickedDelete"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_tool"
+                    android:contentDescription="@string/review_picked_delete"
+                    android:src="@drawable/ic_delete" />
             </LinearLayout>
         </LinearLayout>
 

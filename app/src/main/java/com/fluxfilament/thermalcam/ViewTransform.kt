@@ -20,6 +20,7 @@ import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.graphics.RectF
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * How the sensor image is turned before anyone looks at it.
@@ -95,6 +96,15 @@ object ViewTransform {
         val toSensor = Matrix()
         matrixFor(1f, 1f, 1f, 1f, rotation, mirrored, Matrix()).invert(toSensor)
         return RectF(from, 0f, 1f, 1f).also { toSensor.mapRect(it) }
+    }
+
+    /** A step of ([right], [down]) as the viewer sees it, as columns and rows of the sensor. */
+    fun toSensor(right: Int, down: Int, rotation: Int, mirrored: Boolean): Pair<Int, Int> {
+        val toSensor = Matrix()
+        matrixFor(1f, 1f, 1f, 1f, rotation, mirrored, Matrix()).invert(toSensor)
+        val step = floatArrayOf(right.toFloat(), down.toFloat())
+        toSensor.mapVectors(step)
+        return step[0].roundToInt() to step[1].roundToInt()
     }
 
     /**

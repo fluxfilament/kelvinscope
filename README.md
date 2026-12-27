@@ -74,7 +74,8 @@ camera the app works with.
   if the card has them), delete or measure again:
   a snapshot opens with the tools and emissivity it was taken with. All of
   them and the note can be changed and saved, and taken back to how they were
-  at the shot; the measured counts are never written to. The visible photo
+  at the shot; the measured counts are never written to. Tap a spot or an area to
+  move it a pixel at a time or delete just that one. The visible photo
   can be mixed in after the shot, drawn aside like a curtain and lined up
   with the heat for that snapshot alone. The folder is chosen once in the system dialog;
   there is no storage permission.

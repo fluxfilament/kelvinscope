@@ -33,6 +33,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   `.json` and adds a card; one button takes it all back to how it was at the
   shot, which the `.json` remembers. The `.pgm` is never written to. Leaving
   with unsaved changes asks first.
+- One spot or area of a saved snapshot at a time. A tap picks it out, and then
+  arrows move it by one pixel of the sensor and a button deletes it; the ones
+  after it move up a number. Touching a tool there no longer shifts it: it
+  moves only when dragged, and stays where it was relative to the finger.
 - The visible photo over a saved snapshot, on a tab of its own: its share from
   heat alone to the photo alone, a curtain that uncovers the heat from the
   right, and the alignment, which belongs to that snapshot and leaves the
