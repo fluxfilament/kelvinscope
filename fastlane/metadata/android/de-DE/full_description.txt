@@ -2,10 +2,11 @@
 <p><b>Nicht mit Teledyne FLIR verbunden oder von Teledyne FLIR unterstützt.</b> FLIR und FLIR ONE sind Marken von Teledyne FLIR und werden hier nur genannt, um zu sagen, mit welcher Kamera die App funktioniert.</p>
 <ul>
 <li>Live-Bild in der Auflösung des Sensors (80×60 bei gen 3, 160×120 bei Pro).</li>
-<li>Temperaturen in °C: bis zu neun Messpunkte, Messbereiche mit Max/Min/Mittelwert, Max/Min-Markierungen, Isotherme.</li>
+<li>Temperaturen in °C oder °F: bis zu neun Messpunkte, Messbereiche mit Max/Min/Mittelwert, Max/Min-Markierungen, Isotherme.</li>
 <li>Automatischer oder fester Temperaturbereich mit Skala unter dem Bild, fünf Paletten.</li>
 <li>Überlagerung mit dem sichtbaren Bild der zweiten Linse, mit Einstellung von Sichtfeld und Ausrichtung.</li>
 <li>Aufnahmen als Karte mit Bild, Messpunkten, Skala und Einstellungen, dazu die 16-Bit-Rohdaten zum erneuten Messen.</li>
+<li>Galerie: Aufnahmen später öffnen, Werkzeuge und Emissionsgrad ändern, das sichtbare Foto beimischen, aus mehreren einen HTML-Bericht erstellen oder als Thermal JPEG mit Temperaturdaten teilen.</li>
 <li>Temperaturprotokoll als CSV, Kalibrierung mit Eis, kochendem Wasser oder Kontaktthermometer.</li>
 <li>Kein Netzwerk. Vibration für den Alarm; der Standort ist optional und wird nur abgefragt, wenn Sie den Aufnahmeort einschalten (standardmäßig aus).</li>
 </ul>

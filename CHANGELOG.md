@@ -6,6 +6,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-27
+
 ### Added
 - Place of the snapshot, a switch in Settings, off by default. Turned on, it
   asks for the location permission (only then; precise location is needed,
@@ -30,11 +32,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   whether to send it with them or a copy without; the saved card stays as it is.
 - Share as Thermal JPEG, in the gallery's menu of a snapshot with counts: a
   radiometric JPEG in FLIR's layout (APP1 "FLIR" segments with an FFF blob:
-  the counts as RawData, CameraInfo with the snapshot's constants and
-  the emissivity and reflected temperature last set in the editor, the
-  visible photo as EmbeddedImage, a TextInfo note that the calibration
-  correction is seen only by Kelvinscope, and the `.pgm` header as a record
-  of its own), made from the saved files when shared and lent from the
+  the counts as RawData, CameraInfo with the snapshot's constants and the
+  emissivity and reflected temperature last set in the editor, the visible
+  photo as EmbeddedImage, a TextInfo note that the calibration correction is
+  seen only by Kelvinscope, and the `.pgm` header as a record of its own), made from the saved files when shared and lent from the
   cache; the originals are not touched. The place question is the card's,
   and "without" also leaves the coordinates out of the file.
   `tools/fff_write_check.py --check` reads such a file with exiftool and
@@ -45,12 +46,12 @@ versions follow [Semantic Versioning](https://semver.org/).
   shot, which the `.json` remembers. The `.pgm` is never written to. Leaving
   with unsaved changes asks first.
 - A report on saved snapshots. Hold a snapshot in the gallery, tap the others,
-  then "Report": one HTML file in `Pictures/Kelvinscope/reports` with the thermal
-  pictures and visible photos side by side, the readings in tables and the
-  settings they depend on. Pointing at a picture shows the temperature there.
-  Nothing in it is loaded from the internet, and it prints. Coordinates go in
-  only when asked for, and the photos can be left out. "Reports" in the gallery lists those made, to open,
-  share or delete.
+  then "Report": one HTML file in `Pictures/Kelvinscope/reports` with the
+  thermal pictures and visible photos side by side, the readings in tables and
+  the settings they depend on. Pointing at a picture shows the temperature
+  there. Nothing in it is loaded from the internet, and it prints. Coordinates
+  go in only when asked for, and the photos can be left out. "Reports" in the
+  gallery lists those made, to open, share or delete.
 - One spot or area of a saved snapshot at a time. A tap picks it out, and then
   arrows move it by one pixel of the sensor and a button deletes it; the ones
   after it move up a number. Touching a tool there no longer shifts it: it
@@ -306,7 +307,8 @@ First public release.
   never been run.
 - No gallery yet: snapshots are opened from the phone's own gallery.
 
-[Unreleased]: https://github.com/fluxfilament/kelvinscope/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/fluxfilament/kelvinscope/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/fluxfilament/kelvinscope/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/fluxfilament/kelvinscope/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/fluxfilament/kelvinscope/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/fluxfilament/kelvinscope/compare/v0.1.1...v0.2.0

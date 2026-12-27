@@ -64,32 +64,34 @@ camera the app works with.
   share from 5 % to visible only, with field-of-view and alignment
   adjustment.
 - **Snapshots.** Each press saves a card to `Pictures/Kelvinscope` with the
-  picture, spots, scale and settings on it. The bare sensor picture,
-  nothing drawn over, goes to `Pictures/Kelvinscope/raw` under the same
-  name, with the sensor's 16-bit counts (`.pgm`), the markup (`.json`: spots,
-  areas, line, isotherm, palette, scale window, the overlay and its alignment) and the camera's visible photo
-  (`-visible.jpg`, the camera's own bytes marked with which way up they go). A `.pgm` can be exported as a
-  CSV table of degrees.
-- **Gallery.** Saved snapshots by day, to share (without the coordinates,
-  if the card has them), delete or measure again:
-  a snapshot opens with the tools and emissivity it was taken with. All of
-  them and the note can be changed and saved, and taken back to how they were
-  at the shot; the measured counts are never written to. Tap a spot or an area to
-  move it a pixel at a time or delete just that one. The visible photo
-  can be mixed in after the shot, drawn aside like a curtain and lined up
-  with the heat for that snapshot alone. Several of them make a report: one
-  HTML file with the pictures, photos and tables, which shows the temperature
-  under the pointer and needs neither the app nor the internet. The folder is chosen once in the system dialog;
-  there is no storage permission.
+  picture, spots, scale and settings on it. `Pictures/Kelvinscope/raw` gets,
+  under the same name, the bare sensor picture, the sensor's 16-bit counts
+  (`.pgm`), the markup (`.json`: spots, areas, line, isotherm, palette, scale
+  window, the overlay and its alignment) and the camera's visible photo
+  (`-visible.jpg`, the camera's own bytes marked with which way up they go).
+  A `.pgm` can be exported as a CSV table of degrees.
+- **Gallery.** Saved snapshots by day, to open, share (without the
+  coordinates, if the card has them) or delete. The folder is chosen once in
+  the system dialog; there is no storage permission.
+- **Measure again later.** A snapshot opens with the tools and emissivity it
+  was taken with. All of them and the note can be changed and saved, and
+  taken back to how they were at the shot; the measured counts are never
+  written to. Tap a spot or an area to move it a pixel at a time or delete
+  just that one. The visible photo can be mixed in after the shot, drawn
+  aside like a curtain and lined up with the heat for that snapshot alone.
+- **Reports.** Several snapshots make one HTML file with the pictures, photos
+  and tables. It shows the temperature under the pointer, prints, and needs
+  neither the app nor the internet. The gallery lists the reports made.
 - **Share as Thermal JPEG.** A snapshot can also be sent as a radiometric JPEG
   in FLIR's layout, made on the spot from its card, counts and visible photo
-  and never saved beside them. Any gallery shows the card; exiftool, flyr,
-  Thermimage and other FLIR readers find the counts, the Planck constants,
-  emissivity, reflected temperature and IR window inside, the first two as last
-  set in the snapshot editor (checked with exiftool by `tools/fff_write_check.py --check`). Your calibration
-  *correction* has no place in FLIR's format, so only Kelvinscope sees it:
-  other programs show the temperatures without it, and the file's text
-  field says so. FLIR's own desktop software has not been tried.
+  and never saved beside them. Any gallery shows the card; the counts, the
+  Planck constants, IR window, and the emissivity and reflected temperature
+  last set in the editor are inside for programs that read FLIR's files.
+  Checked with exiftool by `tools/fff_write_check.py --check`; FLIR's own
+  desktop software has not been tried. Your calibration *correction* has no
+  place in FLIR's format, so other programs show the temperatures without it,
+  and the file's text field says so. Send it as a file: messengers that
+  compress pictures throw the counts away.
 - **Recording:** a temperature log of every spot, Max and Min once a
   second to a CSV file, with a graph of the last ten minutes on the
   picture; a time-lapse saved as a GIF and PGM frames.
@@ -104,17 +106,18 @@ camera the app works with.
   it.** Vibration, for the alarm, is granted at install with no prompt.
   Location is optional: it is requested only when you turn on *Place of the
   snapshot* in Settings (off by default), is used only while the app is
-  open, and only to write the coordinates onto your own snapshots. Snapshots go through the system
-  media store, and a JPEG for calibration is opened through the system
-  file picker, one file at a time. Settings are left out of the cloud
-  backup; a direct transfer to a new phone carries them.
+  open, and only to write the coordinates onto your own snapshots. Snapshots
+  go through the system media store and the one folder you choose for the
+  gallery, and a JPEG for calibration is opened through the system file
+  picker, one file at a time. Settings are left out of the cloud backup; a
+  direct transfer to a new phone carries them.
 
 ## What has been tested, and what has not
 
 | | |
 |---|---|
 | Tested | one FLIR ONE gen 3 (USB-C) on a Samsung Galaxy S21 |
-| Not tested | FLIR ONE **Pro** (Lepton 3, 160×120): the frame size comes from the camera, so it should work, but it has never been run |
+| Reported working | FLIR ONE **Pro** (Lepton 3, 160×120), by its users; not tested by the author |
 | Unknown | other FLIR ONE models with the same USB ID (`09cb:1996`) |
 | Not supported | iPhone and Lightning models |
 
