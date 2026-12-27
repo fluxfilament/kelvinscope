@@ -38,6 +38,7 @@ import android.widget.Toast
 import java.util.Date
 import java.util.Locale
 import kotlin.concurrent.thread
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /**
@@ -557,7 +558,7 @@ class ReviewScreen(
         snapshot?.planck?.let {
             savedValues.text = activity.getString(
                 R.string.review_saved_values, r.number(it.emissivity, 2), r.whole(reflectedC(it)),
-            )
+            ).replace(" °", "\u00A0°")
         }
 
         isothermSwitch.isChecked = isothermOn
@@ -580,19 +581,39 @@ class ReviewScreen(
         bindPhoto(r)
     }
 
+    /** A label with a share in it. Where it has to break, the % stays with its number. */
+    private fun share(label: Int, value: Any): String = activity.getString(label, value).replace(" %", "\u00A0%")
+
+    /**
+     * The four labels take the width of the widest text they can show, so the sliders
+     * line up and stay put as the values change. With a long word or large type that
+     * would leave no slider, so there they stop short and break after the word.
+     */
+    private fun alignPhotoLabels(r: Readings) {
+        val widest = r.signedPercent(-Compositor.ALIGN_RANGE)
+        val samples = listOf(
+            share(R.string.mix_label, 100), share(R.string.review_curtain, 100),
+            share(R.string.align_label, widest), share(R.string.shift_label, widest),
+        )
+        val limit = activity.resources.displayMetrics.widthPixels * LABEL_SHARE
+        val width = ceil(samples.maxOf { mixLabel.paint.measureText(it) }).coerceAtMost(limit).toInt()
+        for (label in listOf(mixLabel, offsetLabel, acrossLabel, curtainLabel)) label.width = width
+    }
+
     private fun bindPhoto(r: Readings) {
+        alignPhotoLabels(r)
         photoNone.visibility = if (hasPhoto) View.GONE else View.VISIBLE
         photoControls.visibility = if (hasPhoto) View.VISIBLE else View.GONE
         // It paints the isotherm's band, so without one there is nothing to switch.
         fusionSwitch.visibility = if (isothermOn) View.VISIBLE else View.GONE
         fusionSwitch.isChecked = fusionAsked
-        mixLabel.text = activity.getString(R.string.mix_label, photo.mix)
+        mixLabel.text = share(R.string.mix_label, photo.mix)
         mixSeek.progress = photo.mix
-        curtainLabel.text = activity.getString(R.string.review_curtain, photo.curtain)
+        curtainLabel.text = share(R.string.review_curtain, photo.curtain)
         curtainSeek.progress = photo.curtain
-        offsetLabel.text = activity.getString(R.string.align_label, r.signedPercent(photo.offset))
+        offsetLabel.text = share(R.string.align_label, r.signedPercent(photo.offset))
         offsetSeek.progress = (photo.offset * PER_MILLE).roundToInt() + ALIGN_STEPS
-        acrossLabel.text = activity.getString(R.string.shift_label, r.signedPercent(photo.across))
+        acrossLabel.text = share(R.string.shift_label, r.signedPercent(photo.across))
         acrossSeek.progress = (photo.across * PER_MILLE).roundToInt() + ALIGN_STEPS
         val shown = fused() || photo.mix > 0
         enableRow(mixSeek, !fused())
@@ -779,6 +800,9 @@ class ReviewScreen(
 
     private companion object {
         const val KELVIN = 273.15
+
+        /** The most of the screen's width the labels before the photo's sliders may take. */
+        private const val LABEL_SHARE = 0.4f
 
         /** The alignment sliders move in tenths of a percent, [ALIGN_STEPS] either way. */
         const val PER_MILLE = 1000f

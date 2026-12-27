@@ -287,7 +287,7 @@ class ReviewScreenTest {
         a.open(media.put("old.pgm", pgm()))
         assertEquals(live, a.picture.places())
         assertEquals("ε 0.95", a.text(R.id.reviewEmissivityLabel))
-        assertEquals("At the shot: ε 0.80, reflected 10 °C", a.text(R.id.reviewSavedValues))
+        assertEquals("At the shot: ε 0.80, reflected 10\u00A0°C", a.text(R.id.reviewSavedValues))
         assertFalse(a.findViewById<Switch>(R.id.reviewScaleSwitch).isChecked)
         // Copies, not the live tools themselves.
         a.picture.onSpotMoved!!(0, 0.1f, 0.1f)
@@ -365,7 +365,7 @@ class ReviewScreenTest {
         assertNull(a.picture.line)
         assertEquals("ε 0.81", a.text(R.id.reviewEmissivityLabel))
         assertEquals("refl. 11 °C", a.text(R.id.reviewReflectedLabel))
-        assertEquals("At the shot: ε 0.80, reflected 10 °C", a.text(R.id.reviewSavedValues))
+        assertEquals("At the shot: ε 0.80, reflected 10\u00A0°C", a.text(R.id.reviewSavedValues))
         a.window.decorView.let { root ->
             idle()
             val b = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
@@ -648,6 +648,46 @@ class ReviewScreenTest {
     @Test
     @Config(qualifiers = "de-w360dp-h640dp-port-xhdpi")
     fun panelsForTheEyeSmallGerman() = shoot("de-small")
+
+    @Test
+    @Config(qualifiers = "pt-w360dp-h640dp-port-xhdpi")
+    fun panelsForTheEyeSmallPortuguese() = shoot("pt-small")
+
+    @Test
+    @Config(qualifiers = "ru-w360dp-h640dp-port-xhdpi")
+    fun panelsForTheEyeLargeType() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        shoot("ru-large")
+    }
+
+    private fun percentStaysWithItsNumber(lines: Int) {
+        val a = start()
+        a.openPhoto(gray.copy(photo = PhotoMarkup(100, 100, 1f, -0.1f, -0.1f)))
+        a.findViewById<View>(R.id.reviewTabPhoto).performClick()
+        idle()
+        val labels = listOf(R.id.reviewMixLabel, R.id.reviewOffsetLabel, R.id.reviewAcrossLabel, R.id.reviewCurtainLabel)
+            .map { a.findViewById<TextView>(it) }
+        for (label in labels) {
+            val layout = label.layout
+            assertTrue("${label.text}: ${layout.lineCount} lines", layout.lineCount <= lines)
+            val last = label.text.substring(layout.getLineStart(layout.lineCount - 1))
+            assertTrue("<$last>", last.any { it.isDigit() } && last.endsWith("%"))
+            assertEquals("the sliders line up", labels[0].width, label.width)
+        }
+        val tops = labels.map { l -> IntArray(2).also { l.getLocationOnScreen(it) }[1] }
+        assertEquals("the curtain comes last", tops.maxOrNull(), tops.last())
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w360dp-h640dp-port-xhdpi")
+    fun photoLabelsFitOneLine() = percentStaysWithItsNumber(1)
+
+    @Test
+    @Config(qualifiers = "pt-w360dp-h640dp-port-xhdpi")
+    fun longPhotoLabelsBreakAfterTheWord() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        percentStaysWithItsNumber(2)
+    }
 
     private fun shoot(suffix: String) {
         media.put(
